@@ -1144,3 +1144,23 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .house-navigation nav select{background:inherit;color:inherit}
 .ames-account-header:has(.house-navigation){position:relative;z-index:20;padding:0 16px;overflow:visible}
 html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){background:var(--site-surface)!important;color:var(--site-ink)!important}
+
+/* The piece gets the screen: its stage fills the view down to the name, and the name rises into the empty space
+   under the piece (the details fold into the drop-down beside the name, PieceDetails.tsx). The name and the row under
+   it stop above the page-turn tabs and the Boutique's category bar at the foot of the screen. */
+.ames-app-shell :is([data-gem-detail], [data-boutique-detail]) > .ames-jewelry-stage {
+  height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 194px), calc(100vw + 70px))) !important;
+}
+.ames-app-shell [data-boutique-detail] > .ames-jewelry-stage {
+  height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 200px), calc(100vw + 130px))) !important;
+}
+.ames-piece-info { position: relative; z-index: 5; margin-top: -28px; }
+/* the studio frames a piece a little above the stage's centre: the name rises into the space left under it */
+.ames-app-shell [data-gem-detail] > .ames-piece-info { margin-top: -84px; }
+/* a phone held upright: a ring or bracelet is as wide as the screen, so the stage is about as tall as it is wide */
+/* the Boutique stage carries Try on at its foot: the name stays just below it */
+.ames-app-shell [data-boutique-detail] > .ames-piece-info { margin-top: -14px; }
+@media (max-height: 480px) {
+  .ames-app-shell :is([data-gem-detail], [data-boutique-detail]) > .ames-jewelry-stage { height: clamp(185px, 62dvh, 300px) !important; }
+  .ames-piece-info { margin-top: -16px; }
+}

@@ -3,6 +3,7 @@
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
 import MakeItYours from './MakeItYours';
+import PieceDetails from './PieceDetails';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import FittingHand from './FittingHand';
@@ -158,9 +159,8 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
           : <DesignStage design={design} wear={wear} eager />}
       </div>
 
-      <div className="mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
-        <p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{design.code} · {t('Made to order')}</p>
-        <h2 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 27, color: '#ffffff', lineHeight: 1.1 }}>{t(design.name)}</h2>
+      <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
+        <PieceDetails eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{design.code} · {t('Made to order')}</p>} title={t(design.name)}>
         <p className="mt-2 text-sm" style={{ color: '#ffffff' }}>{t(design.summary)}</p>
 
         {design.convertible && (
@@ -215,6 +215,7 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
 
         <SampleQuote key={configuration} configuration={configuration} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
         {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill mt-5 inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}
+        </PieceDetails>
       </div>
     </div>
   );

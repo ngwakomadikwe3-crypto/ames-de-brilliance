@@ -3,6 +3,7 @@
 // metal / stone / accent choices that change every piece at once, per-piece overrides, remove a piece, the
 // package price (pieces minus the house's set discount, from two pieces up) and one quote request for it all.
 import { useEffect, useMemo, useState } from 'react';
+import PieceDetails from './PieceDetails';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import CollectionScene from './CollectionScene';
@@ -86,9 +87,8 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
       </div>
       {why && <p className="mx-auto mt-1 px-6 text-center text-[10px]" style={{ color: '#ffffff', maxWidth: 820 }} data-hero-fallback>{t(why)}</p>}
 
-      <div className="mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 820 }}>
-        <p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {entry.pieces.join(' · ')}</p>
-        <h2 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 28, color: '#ffffff', lineHeight: 1.1 }}>{t(entry.name)}</h2>
+      <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 820 }}>
+        <PieceDetails eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {entry.pieces.join(' · ')}</p>} title={t(entry.name)}>
         <p className="mt-2 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>
 
         {/* shared choices: the whole set at once */}
@@ -183,6 +183,7 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
           ? <SampleQuote key={request} configuration={request.slice(0, 2000)} stone={entry.name} setting={(included.find(p => p.design.category === 'necklace') ?? included[0]).design.category}
               cut="" metal={state.shared.metal ?? included[0].choice.metal} />
           : <p className="mt-4 text-sm" style={{ color: '#ffffff' }}>{t('Add a piece back to request this set.')}</p>}
+        </PieceDetails>
       </div>
     </div>
   );

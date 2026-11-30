@@ -16,6 +16,7 @@ import SampleQuote from './SampleQuote';
 import ModelViewer from './ModelViewer';
 import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
+import PieceDetails from './PieceDetails';
 import type { PublicStoneRecord } from '../lib/stone-verification';
 import illustratedPosters from '../lib/loose-gemstone-posters.json';
 import registry from '../lib/house-gemstones.json';
@@ -254,19 +255,18 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
         style={{ width: '100%', height: '100%' }} /> :
       <EngineJewelryViewer key={src} src={src} poster={cut ? undefined : `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt={stone.name} autoLoad opticsProfile="gemstone-studio" cameraPreset="gemstone" turntableEnabled style={{ width: '100%', height: '100%' }} />}
     </div>
-    <div className="mx-auto w-full px-6 pb-8 pt-2" style={{ maxWidth: 620 }}
+    <div className="ames-piece-info mx-auto w-full px-6 pb-8 pt-2" style={{ maxWidth: 620 }}
       onTouchStart={e => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
       onTouchEnd={e => { const s0 = swipe.current, t = e.changedTouches[0]; swipe.current = null; if (!s0 || list.length < 2) return;
         const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) onGo(dx < 0 ? next : prev); }}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 style={{ fontFamily:'var(--font-satoshi)', fontSize: 27, color: '#ffffff', lineHeight: 1.1 }}>{t(stone.name)}</h2>
-      </div>
-      {setting==='watch' && <WatchMovement/>}
+      <PieceDetails title={t(stone.name)} always={<>
       {/* The piece to see this stone in: one visible row, not a hidden list. */}
       <div role="group" aria-label="View in 3D" className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1" data-setting-row>
         {Object.entries({ring:'Ring',bracelet:'Bracelet',earrings:'Earrings',necklace:'Necklace',watch:'Watch',loose:'Loose stone'}).map(([id,name])=>
           <button key={id} type="button" aria-pressed={setting===id} onClick={()=>setSetting(id)} className={'min-h-10 shrink-0 rounded-full px-4 text-sm '+(setting===id?'font-medium shadow-lg':'border border-white/25')} style={setting===id?{background:'#ffffff',color:'#0c3b2e'}:undefined}>{t(name)}</button>)}
       </div>
+      </>}>
+      {setting==='watch' && <WatchMovement/>}
       {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
       <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',sizes.configuration].filter(Boolean).join(' · ')}>
       {setting !== 'loose' && stone.id !== 'stone-diamond' && <HouseChoices label="Stones" value={mixed} onChange={setMixed} choices={{'':'All '+stone.name.toLowerCase(),mixed:stone.name+' with diamonds'}}/>}
@@ -287,6 +287,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
         onAskSame(stone.id, setting==='loose' ? 'Tell me about '+stone.name+' as a loose gemstone with the '+(cut||stone.cut)+' cut.' : 'Tell me about this '+stone.name+' '+setting+' in '+metal.replace('-', ' ')+(detail?', '+detail:'')+'.');
       }}>Ask SAME</button>}
       {facts && <details className="mt-3 text-sm"><summary className="cursor-pointer py-3">About this stone</summary><GemFacts id={stone.id} /></details>}
+      </PieceDetails>
     </div>
   </div>;
 }

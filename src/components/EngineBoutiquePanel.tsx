@@ -12,6 +12,7 @@ import SizeGuide from './SizeGuide';
 import {SizeChoices,useSizes} from './SizeChoices';
 import MakeItYours from './MakeItYours';
 import ModelViewer from './ModelViewer';
+import PieceDetails from './PieceDetails';
 
 import housePieces from '../lib/boutique-house-pieces.json';
 import PurchaseActions from './PurchaseActions';
@@ -78,8 +79,8 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
             autoRotate cameraControls ar={false} jewelryPresentation metalPreview={piece.assetId === 'dev-test-earring-001' ? 'yellow-gold' : undefined} cameraOrbit={piece.category === 'ring' ? '35deg 40deg 105%' : '35deg 75deg 105%'}
             fallbackTitle={piece.name} fallbackSubtitle="3D preview unavailable" style={{ width: '100%', height: '100%' }} />}</FittingHand>
       </div>
-      <div className="shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
-        <h2  style={{ fontFamily: 'var(--font-satoshi)', fontSize: 27, color: '#ffffff', lineHeight: 1.1 }}>{t(piece.name)}</h2>
+      <div className="ames-piece-info shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
+        <PieceDetails title={t(piece.name)}>
         {piece.category==='watch' && <WatchMovement/>}
         {!piece.listing && <p className="mt-2 text-xs">{t('Part of the HOUSEofAMES collection. Our manufacturing partners make each commissioned piece for HOUSEofAMES.')}</p>}
         {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
@@ -104,6 +105,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
         <div className="mt-4 space-y-3">{piece.listing?.price && piece.listing.stock !== 0 && <PurchaseActions assetId={piece.assetId} />}{piece.listing&&<FollowJeweller target={'listing:'+piece.listing.id}/>}</div>
         {/* Save, comments and SAME together in one row instead of scattered links and pills. */}
         <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
+        </PieceDetails>
       </div>
     </div>
   );
