@@ -2,6 +2,7 @@
  "size_us": 7,
  "rings": {
   "sixclaw-round": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -10,16 +11,17 @@
    "centre_cut": "round",
    "centre_ct": 0.98,
    "grams": {
-    "925 silver": 1.88,
-    "18k white gold": 2.66,
-    "18k yellow gold": 2.81,
-    "18k rose gold": 2.74,
-    "platinum 950": 3.75
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.82,
+    "platinum 950": 3.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-round.glb",
-   "bytes": 290976
+   "bytes": 291004
   },
   "sixclaw-oval": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -28,16 +30,17 @@
    "centre_cut": "oval",
    "centre_ct": 0.52,
    "grams": {
-    "925 silver": 1.85,
-    "18k white gold": 2.63,
-    "18k yellow gold": 2.77,
-    "18k rose gold": 2.7,
-    "platinum 950": 3.7
+    "925 silver": 1.9,
+    "18k white gold": 2.7,
+    "18k yellow gold": 2.84,
+    "18k rose gold": 2.77,
+    "platinum 950": 3.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-oval.glb",
-   "bytes": 266868
+   "bytes": 266896
   },
   "sixclaw-pear": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -46,16 +49,17 @@
    "centre_cut": "pear",
    "centre_ct": 0.39,
    "grams": {
-    "925 silver": 1.81,
-    "18k white gold": 2.57,
-    "18k yellow gold": 2.71,
-    "18k rose gold": 2.64,
-    "platinum 950": 3.62
+    "925 silver": 1.86,
+    "18k white gold": 2.64,
+    "18k yellow gold": 2.78,
+    "18k rose gold": 2.71,
+    "platinum 950": 3.72
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-pear.glb",
-   "bytes": 282232
+   "bytes": 282260
   },
   "sixclaw-marquise": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -64,16 +68,17 @@
    "centre_cut": "marquise",
    "centre_ct": 0.23,
    "grams": {
-    "925 silver": 1.84,
-    "18k white gold": 2.6,
-    "18k yellow gold": 2.75,
-    "18k rose gold": 2.68,
-    "platinum 950": 3.67
+    "925 silver": 1.89,
+    "18k white gold": 2.68,
+    "18k yellow gold": 2.82,
+    "18k rose gold": 2.75,
+    "platinum 950": 3.77
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-marquise.glb",
-   "bytes": 376944
+   "bytes": 376972
   },
   "sixclaw-heart": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -89,9 +94,10 @@
     "platinum 950": 3.72
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-heart.glb",
-   "bytes": 203356
+   "bytes": 203384
   },
   "sixclaw-cushion": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -100,16 +106,17 @@
    "centre_cut": "cushion",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 1.88,
-    "18k white gold": 2.66,
-    "18k yellow gold": 2.81,
-    "18k rose gold": 2.74,
-    "platinum 950": 3.75
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.82,
+    "platinum 950": 3.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-cushion.glb",
-   "bytes": 310116
+   "bytes": 310144
   },
   "sixclaw-princess": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -118,16 +125,17 @@
    "centre_cut": "princess",
    "centre_ct": 1.28,
    "grams": {
-    "925 silver": 1.9,
-    "18k white gold": 2.7,
-    "18k yellow gold": 2.84,
-    "18k rose gold": 2.77,
-    "platinum 950": 3.8
+    "925 silver": 1.99,
+    "18k white gold": 2.82,
+    "18k yellow gold": 2.98,
+    "18k rose gold": 2.9,
+    "platinum 950": 3.97
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-princess.glb",
-   "bytes": 516068
+   "bytes": 516096
   },
   "sixclaw-radiant": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -136,16 +144,17 @@
    "centre_cut": "radiant",
    "centre_ct": 0.78,
    "grams": {
-    "925 silver": 1.87,
-    "18k white gold": 2.65,
-    "18k yellow gold": 2.79,
-    "18k rose gold": 2.72,
-    "platinum 950": 3.73
+    "925 silver": 1.92,
+    "18k white gold": 2.73,
+    "18k yellow gold": 2.88,
+    "18k rose gold": 2.81,
+    "platinum 950": 3.85
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-radiant.glb",
-   "bytes": 291964
+   "bytes": 291992
   },
   "sixclaw-emerald": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -154,16 +163,17 @@
    "centre_cut": "emerald",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 1.87,
-    "18k white gold": 2.65,
-    "18k yellow gold": 2.79,
-    "18k rose gold": 2.72,
-    "platinum 950": 3.73
+    "925 silver": 1.92,
+    "18k white gold": 2.73,
+    "18k yellow gold": 2.88,
+    "18k rose gold": 2.8,
+    "platinum 950": 3.84
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-emerald.glb",
-   "bytes": 342344
+   "bytes": 342372
   },
   "sixclaw-asscher": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -172,14 +182,14 @@
    "centre_cut": "asscher",
    "centre_ct": 1.68,
    "grams": {
-    "925 silver": 1.89,
-    "18k white gold": 2.69,
-    "18k yellow gold": 2.83,
-    "18k rose gold": 2.76,
-    "platinum 950": 3.79
+    "925 silver": 1.95,
+    "18k white gold": 2.77,
+    "18k yellow gold": 2.92,
+    "18k rose gold": 2.84,
+    "platinum 950": 3.9
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-asscher.glb",
-   "bytes": 391468
+   "bytes": 391496
   }
  }
 }

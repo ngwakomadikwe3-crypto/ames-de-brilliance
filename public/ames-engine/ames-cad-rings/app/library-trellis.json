@@ -1,0 +1,195 @@
+{
+ "size_us": 7,
+ "rings": {
+  "trellis-round": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "round",
+   "centre_ct": 0.98,
+   "grams": {
+    "925 silver": 2.03,
+    "18k white gold": 2.89,
+    "18k yellow gold": 3.04,
+    "18k rose gold": 2.96,
+    "platinum 950": 4.06
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-round.glb",
+   "bytes": 311160
+  },
+  "trellis-oval": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "oval",
+   "centre_ct": 0.52,
+   "grams": {
+    "925 silver": 1.98,
+    "18k white gold": 2.81,
+    "18k yellow gold": 2.96,
+    "18k rose gold": 2.88,
+    "platinum 950": 3.95
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-oval.glb",
+   "bytes": 434728
+  },
+  "trellis-pear": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "pear",
+   "centre_ct": 0.39,
+   "grams": {
+    "925 silver": 2.01,
+    "18k white gold": 2.85,
+    "18k yellow gold": 3.0,
+    "18k rose gold": 2.92,
+    "platinum 950": 4.01
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-pear.glb",
+   "bytes": 445668
+  },
+  "trellis-marquise": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "marquise",
+   "centre_ct": 0.23,
+   "grams": {
+    "925 silver": 2.06,
+    "18k white gold": 2.92,
+    "18k yellow gold": 3.08,
+    "18k rose gold": 3.0,
+    "platinum 950": 4.12
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-marquise.glb",
+   "bytes": 597496
+  },
+  "trellis-heart": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "heart",
+   "centre_ct": 0.78,
+   "grams": {
+    "925 silver": 2.04,
+    "18k white gold": 2.89,
+    "18k yellow gold": 3.05,
+    "18k rose gold": 2.97,
+    "platinum 950": 4.07
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-heart.glb",
+   "bytes": 263372
+  },
+  "trellis-cushion": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "cushion",
+   "centre_ct": 0.96,
+   "grams": {
+    "925 silver": 2.04,
+    "18k white gold": 2.9,
+    "18k yellow gold": 3.05,
+    "18k rose gold": 2.98,
+    "platinum 950": 4.08
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-cushion.glb",
+   "bytes": 304012
+  },
+  "trellis-princess": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "princess",
+   "centre_ct": 1.28,
+   "grams": {
+    "925 silver": 2.1,
+    "18k white gold": 2.98,
+    "18k yellow gold": 3.14,
+    "18k rose gold": 3.06,
+    "platinum 950": 4.19
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-princess.glb",
+   "bytes": 496228
+  },
+  "trellis-radiant": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "radiant",
+   "centre_ct": 0.78,
+   "grams": {
+    "925 silver": 2.03,
+    "18k white gold": 2.89,
+    "18k yellow gold": 3.04,
+    "18k rose gold": 2.96,
+    "platinum 950": 4.06
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-radiant.glb",
+   "bytes": 339092
+  },
+  "trellis-emerald": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "emerald",
+   "centre_ct": 0.96,
+   "grams": {
+    "925 silver": 2.02,
+    "18k white gold": 2.86,
+    "18k yellow gold": 3.02,
+    "18k rose gold": 2.94,
+    "platinum 950": 4.03
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-emerald.glb",
+   "bytes": 399132
+  },
+  "trellis-asscher": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "trellis",
+   "centre_cut": "asscher",
+   "centre_ct": 1.68,
+   "grams": {
+    "925 silver": 2.04,
+    "18k white gold": 2.9,
+    "18k yellow gold": 3.06,
+    "18k rose gold": 2.98,
+    "platinum 950": 4.09
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/trellis-asscher.glb",
+   "bytes": 429104
+  }
+ }
+}

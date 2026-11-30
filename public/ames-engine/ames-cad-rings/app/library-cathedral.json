@@ -2,6 +2,7 @@
  "size_us": 7,
  "rings": {
   "cathedral-round": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -10,16 +11,17 @@
    "centre_cut": "round",
    "centre_ct": 0.98,
    "grams": {
-    "925 silver": 2.34,
-    "18k white gold": 3.32,
-    "18k yellow gold": 3.5,
-    "18k rose gold": 3.41,
-    "platinum 950": 4.68
+    "925 silver": 2.4,
+    "18k white gold": 3.4,
+    "18k yellow gold": 3.59,
+    "18k rose gold": 3.49,
+    "platinum 950": 4.79
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-round.glb",
-   "bytes": 270252
+   "bytes": 270280
   },
   "cathedral-oval": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -28,16 +30,17 @@
    "centre_cut": "oval",
    "centre_ct": 0.52,
    "grams": {
-    "925 silver": 2.34,
-    "18k white gold": 3.31,
-    "18k yellow gold": 3.49,
-    "18k rose gold": 3.4,
-    "platinum 950": 4.67
+    "925 silver": 2.39,
+    "18k white gold": 3.38,
+    "18k yellow gold": 3.57,
+    "18k rose gold": 3.48,
+    "platinum 950": 4.77
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-oval.glb",
-   "bytes": 209112
+   "bytes": 209140
   },
   "cathedral-pear": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -46,16 +49,17 @@
    "centre_cut": "pear",
    "centre_ct": 0.39,
    "grams": {
-    "925 silver": 2.36,
-    "18k white gold": 3.35,
-    "18k yellow gold": 3.53,
-    "18k rose gold": 3.44,
-    "platinum 950": 4.71
+    "925 silver": 2.41,
+    "18k white gold": 3.41,
+    "18k yellow gold": 3.6,
+    "18k rose gold": 3.51,
+    "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-pear.glb",
-   "bytes": 265824
+   "bytes": 265852
   },
   "cathedral-marquise": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -64,16 +68,17 @@
    "centre_cut": "marquise",
    "centre_ct": 0.23,
    "grams": {
-    "925 silver": 2.38,
-    "18k white gold": 3.37,
-    "18k yellow gold": 3.55,
-    "18k rose gold": 3.46,
-    "platinum 950": 4.75
+    "925 silver": 2.43,
+    "18k white gold": 3.44,
+    "18k yellow gold": 3.63,
+    "18k rose gold": 3.54,
+    "platinum 950": 4.85
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-marquise.glb",
-   "bytes": 319956
+   "bytes": 319984
   },
   "cathedral-heart": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -89,9 +94,10 @@
     "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-heart.glb",
-   "bytes": 250396
+   "bytes": 250424
   },
   "cathedral-cushion": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -100,16 +106,17 @@
    "centre_cut": "cushion",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 2.34,
-    "18k white gold": 3.32,
-    "18k yellow gold": 3.5,
-    "18k rose gold": 3.41,
-    "platinum 950": 4.68
+    "925 silver": 2.4,
+    "18k white gold": 3.41,
+    "18k yellow gold": 3.59,
+    "18k rose gold": 3.5,
+    "platinum 950": 4.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-cushion.glb",
-   "bytes": 297960
+   "bytes": 297988
   },
   "cathedral-princess": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -118,16 +125,17 @@
    "centre_cut": "princess",
    "centre_ct": 1.28,
    "grams": {
-    "925 silver": 2.35,
-    "18k white gold": 3.34,
-    "18k yellow gold": 3.52,
-    "18k rose gold": 3.43,
-    "platinum 950": 4.7
+    "925 silver": 2.44,
+    "18k white gold": 3.46,
+    "18k yellow gold": 3.65,
+    "18k rose gold": 3.55,
+    "platinum 950": 4.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-princess.glb",
-   "bytes": 533640
+   "bytes": 533668
   },
   "cathedral-radiant": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -136,16 +144,17 @@
    "centre_cut": "radiant",
    "centre_ct": 0.78,
    "grams": {
-    "925 silver": 2.34,
-    "18k white gold": 3.32,
-    "18k yellow gold": 3.5,
-    "18k rose gold": 3.41,
-    "platinum 950": 4.68
+    "925 silver": 2.4,
+    "18k white gold": 3.4,
+    "18k yellow gold": 3.59,
+    "18k rose gold": 3.5,
+    "platinum 950": 4.79
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-radiant.glb",
-   "bytes": 256556
+   "bytes": 256584
   },
   "cathedral-emerald": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -154,16 +163,17 @@
    "centre_cut": "emerald",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 2.35,
-    "18k white gold": 3.33,
-    "18k yellow gold": 3.51,
-    "18k rose gold": 3.42,
-    "platinum 950": 4.69
+    "925 silver": 2.4,
+    "18k white gold": 3.41,
+    "18k yellow gold": 3.59,
+    "18k rose gold": 3.5,
+    "platinum 950": 4.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-emerald.glb",
-   "bytes": 318208
+   "bytes": 318236
   },
   "cathedral-asscher": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 2.0,
@@ -172,14 +182,14 @@
    "centre_cut": "asscher",
    "centre_ct": 1.68,
    "grams": {
-    "925 silver": 2.35,
-    "18k white gold": 3.34,
-    "18k yellow gold": 3.52,
-    "18k rose gold": 3.43,
-    "platinum 950": 4.7
+    "925 silver": 2.41,
+    "18k white gold": 3.42,
+    "18k yellow gold": 3.6,
+    "18k rose gold": 3.51,
+    "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-asscher.glb",
-   "bytes": 417916
+   "bytes": 417944
   }
  }
 }

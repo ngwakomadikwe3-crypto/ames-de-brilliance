@@ -66,11 +66,22 @@ with tempfile.TemporaryDirectory() as tmp:
         check(.015 < dims < .03, f'{slug} GLB in metres ({dims:.4f})')
 
 # the other settings build in every cut family and keep their centre stone named for the app
-for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone):
+for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone, c.ring_trellis, c.ring_toi_et_moi):
     for cut in ('round', 'pear', 'emerald'):
         p = fn(cut=cut)
         names = [n for n, _, _ in p.stones]
         check('Centre stone' in names, f'{p.name} {cut} centre stone')
         check(all(s.is_valid for _, s in p.metal for s in s.solids()), f'{p.name} {cut} metal valid')
+        check(all(s.volume > 0 for _, s in p.metal), f'{p.name} {cut} every metal part is a closed solid')
+
+# band styles keep the exact bore, and the eternity band goes all the way round
+for style in ('tapered', 'knife'):
+    p = c.ring_solitaire(size=7, band_style=style)
+    band = p.metal[0][1]
+    r = min(math.hypot(v.X, v.Z) for v in band.vertices())
+    check(abs(r - c.us_inner_diameter(7) / 2) < .25, f'{style} band bore {r:.2f}')
+    check(band.is_valid and band.volume > 50, f'{style} band solid')
+e = c.ring_eternity()
+check(e.info['stones'] >= 24 and len(e.stones) >= 24, 'eternity stones all round')
 
 print(f'AMES CAD: {ok} checks passed')

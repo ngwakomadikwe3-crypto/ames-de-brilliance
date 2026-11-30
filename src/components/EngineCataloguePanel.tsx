@@ -5,7 +5,7 @@ import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import {HouseChoices,diamondCuts} from './HouseChoices';
 
 /** Ring settings: the original pavé solitaire, then the AMES CAD library (scripts/cad3). */
-const RING_STYLES: Record<string,string> = {'':'Pavé solitaire',solitaire:'Solitaire',sixclaw:'Six-claw',halo:'Halo',hiddenhalo:'Hidden halo',cathedral:'Cathedral',bezel:'Bezel',threestone:'Three-stone'};
+const RING_STYLES: Record<string,string> = {'':'Pavé solitaire',solitaire:'Solitaire',sixclaw:'Six-claw',halo:'Halo',hiddenhalo:'Hidden halo',cathedral:'Cathedral',bezel:'Bezel',threestone:'Three-stone',trellis:'Trellis',toietmoi:'Toi et moi'};
 import {useAtelierLanguage} from './AtelierLanguage';
 import SizeGuide from './SizeGuide';
 import {SizeChoices,useSizes} from './SizeChoices';

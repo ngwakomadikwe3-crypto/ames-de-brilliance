@@ -2,6 +2,7 @@
  "size_us": 7,
  "rings": {
   "halo-round": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -12,16 +13,17 @@
    "centre_cut": "round",
    "centre_ct": 0.77,
    "grams": {
-    "925 silver": 1.94,
-    "18k white gold": 2.75,
-    "18k yellow gold": 2.9,
-    "18k rose gold": 2.82,
-    "platinum 950": 3.87
+    "925 silver": 1.97,
+    "18k white gold": 2.8,
+    "18k yellow gold": 2.95,
+    "18k rose gold": 2.87,
+    "platinum 950": 3.94
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-round.glb",
-   "bytes": 482692
+   "bytes": 482728
   },
   "halo-oval": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -32,16 +34,17 @@
    "centre_cut": "oval",
    "centre_ct": 0.41,
    "grams": {
-    "925 silver": 1.89,
-    "18k white gold": 2.68,
-    "18k yellow gold": 2.83,
-    "18k rose gold": 2.75,
-    "platinum 950": 3.78
+    "925 silver": 1.92,
+    "18k white gold": 2.73,
+    "18k yellow gold": 2.87,
+    "18k rose gold": 2.8,
+    "platinum 950": 3.84
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-oval.glb",
-   "bytes": 460120
+   "bytes": 460160
   },
   "halo-pear": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -52,16 +55,17 @@
    "centre_cut": "pear",
    "centre_ct": 0.31,
    "grams": {
-    "925 silver": 1.9,
-    "18k white gold": 2.69,
-    "18k yellow gold": 2.84,
-    "18k rose gold": 2.77,
-    "platinum 950": 3.79
+    "925 silver": 1.93,
+    "18k white gold": 2.74,
+    "18k yellow gold": 2.88,
+    "18k rose gold": 2.81,
+    "platinum 950": 3.85
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-pear.glb",
-   "bytes": 509884
+   "bytes": 509940
   },
   "halo-marquise": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -72,16 +76,17 @@
    "centre_cut": "marquise",
    "centre_ct": 0.18,
    "grams": {
-    "925 silver": 1.9,
-    "18k white gold": 2.7,
-    "18k yellow gold": 2.85,
-    "18k rose gold": 2.77,
-    "platinum 950": 3.8
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.82,
+    "platinum 950": 3.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-marquise.glb",
-   "bytes": 619940
+   "bytes": 619960
   },
   "halo-heart": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -99,9 +104,10 @@
     "platinum 950": 3.88
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-heart.glb",
-   "bytes": 473104
+   "bytes": 473120
   },
   "halo-cushion": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -112,16 +118,17 @@
    "centre_cut": "cushion",
    "centre_ct": 0.76,
    "grams": {
-    "925 silver": 1.94,
-    "18k white gold": 2.75,
-    "18k yellow gold": 2.9,
-    "18k rose gold": 2.83,
-    "platinum 950": 3.87
+    "925 silver": 1.98,
+    "18k white gold": 2.8,
+    "18k yellow gold": 2.96,
+    "18k rose gold": 2.88,
+    "platinum 950": 3.95
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-cushion.glb",
-   "bytes": 497356
+   "bytes": 497384
   },
   "halo-princess": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -132,16 +139,17 @@
    "centre_cut": "princess",
    "centre_ct": 1.01,
    "grams": {
-    "925 silver": 1.97,
-    "18k white gold": 2.79,
-    "18k yellow gold": 2.94,
-    "18k rose gold": 2.87,
-    "platinum 950": 3.93
+    "925 silver": 2.02,
+    "18k white gold": 2.87,
+    "18k yellow gold": 3.03,
+    "18k rose gold": 2.95,
+    "platinum 950": 4.04
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-princess.glb",
-   "bytes": 638408
+   "bytes": 638448
   },
   "halo-radiant": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -152,16 +160,17 @@
    "centre_cut": "radiant",
    "centre_ct": 0.61,
    "grams": {
-    "925 silver": 1.92,
-    "18k white gold": 2.73,
-    "18k yellow gold": 2.88,
-    "18k rose gold": 2.8,
-    "platinum 950": 3.84
+    "925 silver": 1.96,
+    "18k white gold": 2.78,
+    "18k yellow gold": 2.93,
+    "18k rose gold": 2.86,
+    "platinum 950": 3.91
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-radiant.glb",
-   "bytes": 495940
+   "bytes": 495968
   },
   "halo-emerald": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -172,16 +181,17 @@
    "centre_cut": "emerald",
    "centre_ct": 0.75,
    "grams": {
-    "925 silver": 1.92,
-    "18k white gold": 2.72,
-    "18k yellow gold": 2.87,
-    "18k rose gold": 2.79,
-    "platinum 950": 3.83
+    "925 silver": 1.95,
+    "18k white gold": 2.77,
+    "18k yellow gold": 2.92,
+    "18k rose gold": 2.84,
+    "platinum 950": 3.9
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-emerald.glb",
-   "bytes": 546480
+   "bytes": 546520
   },
   "halo-asscher": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
@@ -192,14 +202,14 @@
    "centre_cut": "asscher",
    "centre_ct": 1.33,
    "grams": {
-    "925 silver": 1.96,
-    "18k white gold": 2.77,
-    "18k yellow gold": 2.93,
-    "18k rose gold": 2.85,
-    "platinum 950": 3.91
+    "925 silver": 1.99,
+    "18k white gold": 2.82,
+    "18k yellow gold": 2.98,
+    "18k rose gold": 2.9,
+    "platinum 950": 3.98
    },
    "glb": "/ames-engine/ames-cad-rings/web/halo-asscher.glb",
-   "bytes": 613328
+   "bytes": 613392
   }
  }
 }

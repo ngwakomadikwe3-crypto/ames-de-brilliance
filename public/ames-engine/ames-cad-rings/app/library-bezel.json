@@ -2,6 +2,7 @@
  "size_us": 7,
  "rings": {
   "bezel-round": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -17,9 +18,10 @@
     "platinum 950": 4.32
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-round.glb",
-   "bytes": 97540
+   "bytes": 97568
   },
   "bezel-oval": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -35,9 +37,10 @@
     "platinum 950": 3.96
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-oval.glb",
-   "bytes": 96836
+   "bytes": 96864
   },
   "bezel-pear": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -53,9 +56,10 @@
     "platinum 950": 3.86
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-pear.glb",
-   "bytes": 97196
+   "bytes": 97224
   },
   "bezel-marquise": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -71,9 +75,10 @@
     "platinum 950": 3.73
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-marquise.glb",
-   "bytes": 98116
+   "bytes": 98144
   },
   "bezel-heart": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -89,9 +94,10 @@
     "platinum 950": 4.21
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-heart.glb",
-   "bytes": 83224
+   "bytes": 83252
   },
   "bezel-cushion": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -107,9 +113,10 @@
     "platinum 950": 4.29
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-cushion.glb",
-   "bytes": 97796
+   "bytes": 97824
   },
   "bezel-princess": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -125,9 +132,10 @@
     "platinum 950": 4.46
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-princess.glb",
-   "bytes": 77956
+   "bytes": 77984
   },
   "bezel-radiant": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -143,9 +151,10 @@
     "platinum 950": 4.14
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-radiant.glb",
-   "bytes": 85156
+   "bytes": 85184
   },
   "bezel-emerald": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -161,9 +170,10 @@
     "platinum 950": 3.93
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-emerald.glb",
-   "bytes": 77680
+   "bytes": 77708
   },
   "bezel-asscher": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -179,7 +189,7 @@
     "platinum 950": 4.19
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-asscher.glb",
-   "bytes": 75692
+   "bytes": 75720
   }
  }
 }

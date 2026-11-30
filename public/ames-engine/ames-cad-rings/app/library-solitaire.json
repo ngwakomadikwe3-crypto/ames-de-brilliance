@@ -2,6 +2,7 @@
  "size_us": 7,
  "rings": {
   "solitaire-round": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -10,16 +11,17 @@
    "centre_cut": "round",
    "centre_ct": 0.98,
    "grams": {
-    "925 silver": 1.95,
-    "18k white gold": 2.77,
-    "18k yellow gold": 2.92,
-    "18k rose gold": 2.85,
-    "platinum 950": 3.9
+    "925 silver": 2.01,
+    "18k white gold": 2.85,
+    "18k yellow gold": 3.01,
+    "18k rose gold": 2.93,
+    "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-round.glb",
-   "bytes": 238880
+   "bytes": 238908
   },
   "solitaire-oval": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -28,16 +30,17 @@
    "centre_cut": "oval",
    "centre_ct": 0.52,
    "grams": {
-    "925 silver": 1.94,
-    "18k white gold": 2.75,
-    "18k yellow gold": 2.9,
-    "18k rose gold": 2.82,
-    "platinum 950": 3.87
+    "925 silver": 1.99,
+    "18k white gold": 2.82,
+    "18k yellow gold": 2.97,
+    "18k rose gold": 2.89,
+    "platinum 950": 3.97
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-oval.glb",
-   "bytes": 221916
+   "bytes": 221944
   },
   "solitaire-pear": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -46,16 +49,17 @@
    "centre_cut": "pear",
    "centre_ct": 0.39,
    "grams": {
-    "925 silver": 1.97,
-    "18k white gold": 2.79,
-    "18k yellow gold": 2.94,
-    "18k rose gold": 2.87,
-    "platinum 950": 3.93
+    "925 silver": 2.01,
+    "18k white gold": 2.86,
+    "18k yellow gold": 3.01,
+    "18k rose gold": 2.93,
+    "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-pear.glb",
-   "bytes": 282076
+   "bytes": 282104
   },
   "solitaire-marquise": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -64,16 +68,17 @@
    "centre_cut": "marquise",
    "centre_ct": 0.23,
    "grams": {
-    "925 silver": 1.99,
-    "18k white gold": 2.82,
-    "18k yellow gold": 2.97,
-    "18k rose gold": 2.9,
-    "platinum 950": 3.97
+    "925 silver": 2.04,
+    "18k white gold": 2.89,
+    "18k yellow gold": 3.05,
+    "18k rose gold": 2.97,
+    "platinum 950": 4.08
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-marquise.glb",
-   "bytes": 375968
+   "bytes": 375996
   },
   "solitaire-heart": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -89,9 +94,10 @@
     "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-heart.glb",
-   "bytes": 203296
+   "bytes": 203324
   },
   "solitaire-cushion": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -100,16 +106,17 @@
    "centre_cut": "cushion",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 1.95,
-    "18k white gold": 2.77,
-    "18k yellow gold": 2.92,
-    "18k rose gold": 2.85,
-    "platinum 950": 3.9
+    "925 silver": 2.01,
+    "18k white gold": 2.86,
+    "18k yellow gold": 3.01,
+    "18k rose gold": 2.94,
+    "platinum 950": 4.03
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-cushion.glb",
-   "bytes": 258740
+   "bytes": 258768
   },
   "solitaire-princess": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -118,16 +125,17 @@
    "centre_cut": "princess",
    "centre_ct": 1.28,
    "grams": {
-    "925 silver": 1.97,
-    "18k white gold": 2.8,
-    "18k yellow gold": 2.95,
-    "18k rose gold": 2.88,
-    "platinum 950": 3.95
+    "925 silver": 2.06,
+    "18k white gold": 2.93,
+    "18k yellow gold": 3.09,
+    "18k rose gold": 3.01,
+    "platinum 950": 4.12
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-princess.glb",
-   "bytes": 467096
+   "bytes": 467124
   },
   "solitaire-radiant": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -136,16 +144,17 @@
    "centre_cut": "radiant",
    "centre_ct": 0.78,
    "grams": {
-    "925 silver": 1.95,
-    "18k white gold": 2.77,
-    "18k yellow gold": 2.92,
-    "18k rose gold": 2.84,
-    "platinum 950": 3.9
+    "925 silver": 2.01,
+    "18k white gold": 2.85,
+    "18k yellow gold": 3.0,
+    "18k rose gold": 2.93,
+    "platinum 950": 4.01
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-radiant.glb",
-   "bytes": 243396
+   "bytes": 243424
   },
   "solitaire-emerald": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -154,16 +163,17 @@
    "centre_cut": "emerald",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 1.95,
-    "18k white gold": 2.77,
-    "18k yellow gold": 2.92,
-    "18k rose gold": 2.84,
-    "platinum 950": 3.9
+    "925 silver": 2.01,
+    "18k white gold": 2.85,
+    "18k yellow gold": 3.0,
+    "18k rose gold": 2.92,
+    "platinum 950": 4.01
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-emerald.glb",
-   "bytes": 296392
+   "bytes": 296420
   },
   "solitaire-asscher": {
+   "band_style": "comfort",
    "size_us": 7,
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.9,
@@ -172,14 +182,14 @@
    "centre_cut": "asscher",
    "centre_ct": 1.68,
    "grams": {
-    "925 silver": 1.96,
-    "18k white gold": 2.79,
-    "18k yellow gold": 2.94,
-    "18k rose gold": 2.86,
-    "platinum 950": 3.92
+    "925 silver": 2.02,
+    "18k white gold": 2.87,
+    "18k yellow gold": 3.02,
+    "18k rose gold": 2.94,
+    "platinum 950": 4.04
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-asscher.glb",
-   "bytes": 335544
+   "bytes": 335572
   }
  }
 }

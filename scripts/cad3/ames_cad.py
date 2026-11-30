@@ -335,7 +335,7 @@ def shank_comfort(size=7.0, width=2.0, thickness=1.7, *, dome=.35, comfort=.25, 
     return band, r_in
 
 
-def shank_profile_band(size, width_fn, thick_fn, *, n=48, comfort=.22):
+def shank_profile_band(size, width_fn, thick_fn, *, n=48, comfort=.22, ridge=0.0):
     """A band whose width and thickness change round the finger (tapered / knife-edge shoulders).
     width_fn(a), thick_fn(a): mm at angle a from the top (0) to the bottom (pi)."""
     r_in = us_inner_diameter(size) / 2
@@ -353,10 +353,15 @@ def shank_profile_band(size, width_fn, thick_fn, *, n=48, comfort=.22):
             pts.append(rad * (r_in + comfort * (1 - (1 - (y / w) ** 2))) + Vector(0, y, 0))
         for j in range(m + 1):
             y = w - 2 * w * j / m
-            pts.append(rad * (r_in + t - .3 * (y / w) ** 2) + Vector(0, y, 0))
+            # outside: a soft dome, or a knife-edge ridge down the middle
+            out = t - .3 * (y / w) ** 2 if not ridge else t - ridge * abs(y / w) ** 1.15
+            pts.append(rad * (r_in + out) + Vector(0, y, 0))
         sections.append(Polyline(*pts, close=True))
-    sections.append(sections[0])
-    return Solid.make_loft(sections), r_in
+    # two half lofts (a single closed loft through 48 sections is fragile), joined at top and bottom
+    half = n // 2
+    a = Solid.make_loft(sections[:half + 1])
+    b = Solid.make_loft(sections[half:] + [sections[0]])
+    return a.fuse(b), r_in
 
 
 # --- settings -----------------------------------------------------------------------------------------------------
@@ -432,16 +437,17 @@ def _ring_on_outline(stone: Stone, k, z, tube_r):
     """A wire ring following the stone's outline at k times its size (a gallery rail)."""
     pts = [(stone.outline(t) * k * math.cos(t), stone.outline(t) * k * math.sin(t), z) for t in [i * TAU / 72 for i in range(72)]]
     path = Spline(*[Vector(*q) for q in pts], periodic=True)
-    sec = Wire.make_circle(tube_r, Plane(origin=path.position_at(0), z_dir=path.tangent_at(0)))
+    sec = Face(Wire.make_circle(tube_r, Plane(origin=path.position_at(0), z_dir=path.tangent_at(0))))
     from build123d import sweep
     try:
-        return sweep(sec, path)
+        r = sweep(sec, path)
+        return r.solids()[0] if r.solids() else r
     except Exception:          # a sharp point (heart) can defeat the sweep: an oval wire of the same reach instead
         rx, ry = stone.outline(0) * k, stone.outline(math.pi / 2) * k
         return _scale_xy(Solid.make_torus(1, tube_r / min(rx, ry)), rx, ry, min(rx, ry)).moved(Location((0, 0, z)))
 
 
-def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, rails=True, root_z=None, rail_k=.62):
+def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, rails=True, root_z=None, rail_k=.62, trellis=False):
     """Basket head: claws rising from the band, two gallery rails, the centre stone with its girdle at
     seat_z + clearance. Claws sit on the stone's actual outline. Returns (girdle z, rail z)."""
     girdle_z = seat_z + stone.pavilion + .7                        # culet well clear of the band
@@ -453,6 +459,14 @@ def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, 
         root = (min(R * rail_k, 1.0) * .95, seat_z - .25) if root_z is None else (R * rail_k, root_z)
         pts = claw_path(a, R, girdle_z + stone.girdle_top, stone.crown, R * table_of(stone), root=root,
                         rail=(R * rail_k, rail_z) if root_z is None else None, claw_r=claw_r * .8)
+        if trellis:
+            # the claw starts a quarter-turn round from where it ends: neighbouring claws cross like a lattice
+            sweep_back = math.radians(38 if i % 2 else -38)
+            lower = 2 if root_z is None else 1
+            for k in range(lower):
+                x, y, z = pts[k]
+                ca, sa = math.cos(sweep_back), math.sin(sweep_back)
+                pts[k] = (x * ca - y * sa, x * sa + y * ca, z)
         radius = lambda u, cr=claw_r: cr * (1 - .18 * min(1, u / .7) - .08 * max(0, (u - .7) / .3))
         piece.add_metal('Claw %d' % i, tube(pts, radius, sections=26, flat_tip=.82))
     if rails:
@@ -579,9 +593,22 @@ def _ellipsoid(a, b, c):
 
 # --- rings --------------------------------------------------------------------------------------------------------
 
-def _band(piece, size, width, thickness):
-    band, r_in = shank_comfort(size, width, thickness)
-    piece.add_metal('Comfort-fit band', band)
+BANDS = ('comfort', 'tapered', 'knife')
+
+
+def _band(piece, size, width, thickness, style='comfort'):
+    """The shank: 'comfort' (even comfort-fit), 'tapered' (wider and heavier under the head, slimmer under the
+    finger) or 'knife' (a ridge down the outside that catches the light)."""
+    if style == 'comfort':
+        band, r_in = shank_comfort(size, width, thickness)
+    elif style == 'tapered':
+        band, r_in = shank_profile_band(size, lambda a: width * (1.35 - .45 * a / math.pi), lambda a: thickness * (1.08 - .16 * a / math.pi))
+    elif style == 'knife':
+        band, r_in = shank_profile_band(size, lambda a: width * 1.05, lambda a: thickness * 1.1, ridge=.55)
+    else:
+        raise ValueError(style)
+    piece.add_metal({'comfort': 'Comfort-fit band', 'tapered': 'Tapered band', 'knife': 'Knife-edge band'}[style], band)
+    piece.info['band_style'] = style
     piece.info.update(size_us=size, inner_diameter_mm=round(2 * r_in, 2), band_width_mm=width, band_thickness_mm=thickness)
     return r_in, r_in + thickness
 
@@ -599,16 +626,17 @@ def _head_along_finger(piece, head: Piece, stone: Stone):
     piece.info.update(head.info)
 
 
-def ring_solitaire(size=7, cut='round', length=6.5, *, prongs=4, band=(1.9, 1.65)):
-    """Solitaire in a basket: comfort-fit band, two gallery rails, filed claws."""
+def ring_solitaire(size=7, cut='round', length=6.5, *, prongs=4, band=(1.9, 1.65), band_style='comfort', trellis=False):
+    """Solitaire in a basket: comfort-fit band (or tapered / knife-edge), two gallery rails, filed claws.
+    trellis: the claws cross over each other in pairs on their way up (a woven basket)."""
     p = Piece('Solitaire basket')
-    r_in, top = _band(p, size, *band)
+    r_in, top = _band(p, size, *band, style=band_style)
     stone = gem(cut, length)
     head_foot(p, top - .1)
     h = Piece('head')
-    gz, _ = solitaire_head(h, stone, top + .6, prongs=prongs)
+    gz, _ = solitaire_head(h, stone, top + .6, prongs=prongs, trellis=trellis)
     _head_along_finger(p, h, stone)
-    p.info.update(setting='solitaire', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    p.info.update(setting='trellis' if trellis else 'solitaire', centre_cut=cut, centre_ct=round(carat(stone), 2))
     return p
 
 
@@ -722,4 +750,47 @@ def ring_three_stone(size=7, cut='round', length=6.2, *, side=.6, band=(2.0, 1.6
             p.add_stone('Side stone %s' % nm, solid.rotate(Axis.Y, math.degrees(sgn * ang)), c)
         p.add_metal('Side %s foot' % nm, _ellipsoid(1.1, .8, .55).moved(Location((0, 0, top - .1))).rotate(Axis.Y, math.degrees(sgn * ang)))
     p.info.update(setting='threestone', centre_cut=cut, centre_ct=round(carat(stone), 2), side_ct=round(2 * carat(st), 2))
+    return p
+
+
+def ring_trellis(size=7, cut='round', length=6.5, **kw):
+    """Trellis: a solitaire whose claws cross in pairs, a woven basket seen from the side."""
+    p = ring_solitaire(size, cut, length, trellis=True, **kw)
+    p.name = 'Trellis'
+    return p
+
+
+def ring_toi_et_moi(size=7, cut='round', length=5.6, *, second='pear', band=(1.9, 1.6)):
+    """Toi et moi ("you and me"): two stones side by side on a bypass, the centre-cut stone and a pear,
+    each in its own claws, set on a diagonal across the finger."""
+    p = Piece('Toi et moi')
+    r_in, top = _band(p, size, *band)
+    a, b = gem(cut, length), gem(second, length * 1.05)
+    for stone, sign, nm in ((a, -1, 'Centre stone'), (b, 1, 'Second stone')):
+        h = Piece('h')
+        solitaire_head(h, stone, top + .45, prongs=4, claw_r=.44)
+        reach = max(stone.length, stone.width) / 2 + .25
+        # set on a diagonal: each head leans out along the band and is nudged along the finger the other way
+        ang = math.degrees(sign * reach * .82 / (top + 1))
+        turn = 90 + sign * 35 if stone.length > stone.width * 1.02 or stone.cut in ('pear', 'marquise', 'heart') else sign * 35
+        mv = lambda s_, sg=sign, an=ang, tu=turn: s_.rotate(Axis.Z, tu).moved(Location((0, -sg * .9, 0))).rotate(Axis.Y, an)
+        h.add_metal('Foot', _ellipsoid(1.15, .85, .55).moved(Location((0, 0, top - .1))))   # each basket roots in its own low foot
+        for name, solid in h.metal:
+            p.add_metal('%s %s' % (nm, name), mv(solid))
+        for name, solid, c in h.stones:
+            p.add_stone(nm, mv(solid), c)
+    p.info.update(setting='toietmoi', centre_cut=cut, centre_ct=round(carat(a), 2), second_ct=round(carat(b), 2))
+    return p
+
+
+def ring_eternity(size=7, *, melee=2.0, band=(2.4, 1.8)):
+    """Eternity band: round brilliants all the way round, in drilled seats with shared beads (no centre stone)."""
+    p = Piece('Eternity')
+    r_in, top = _band(p, size, *band)
+    outer = r_in + band[1]
+    step = melee * 1.08
+    n = int(TAU * outer / step)
+    step = TAU * outer / n
+    pave_band(p, size, band[1], melee=melee, per_side=n // 2, start=step / 2 / outer, step=step)
+    p.info.update(setting='eternity', stones=n)
     return p
