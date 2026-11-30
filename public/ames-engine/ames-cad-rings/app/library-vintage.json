@@ -1,0 +1,205 @@
+{
+ "size_us": 7,
+ "rings": {
+  "vintage-round": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "round",
+   "centre_ct": 1.57,
+   "grams": {
+    "925 silver": 2.53,
+    "18k white gold": 3.6,
+    "18k yellow gold": 3.79,
+    "18k rose gold": 3.69,
+    "platinum 950": 5.06
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-round.glb",
+   "bytes": 506652
+  },
+  "vintage-oval": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "oval",
+   "centre_ct": 0.83,
+   "grams": {
+    "925 silver": 2.51,
+    "18k white gold": 3.56,
+    "18k yellow gold": 3.75,
+    "18k rose gold": 3.65,
+    "platinum 950": 5.01
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-oval.glb",
+   "bytes": 513608
+  },
+  "vintage-pear": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "pear",
+   "centre_ct": 0.62,
+   "grams": {
+    "925 silver": 2.54,
+    "18k white gold": 3.6,
+    "18k yellow gold": 3.8,
+    "18k rose gold": 3.7,
+    "platinum 950": 5.07
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-pear.glb",
+   "bytes": 559888
+  },
+  "vintage-marquise": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "marquise",
+   "centre_ct": 0.37,
+   "grams": {
+    "925 silver": 2.56,
+    "18k white gold": 3.63,
+    "18k yellow gold": 3.83,
+    "18k rose gold": 3.73,
+    "platinum 950": 5.12
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-marquise.glb",
+   "bytes": 618944
+  },
+  "vintage-heart": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "heart",
+   "centre_ct": 1.25,
+   "grams": {
+    "925 silver": 2.54,
+    "18k white gold": 3.61,
+    "18k yellow gold": 3.81,
+    "18k rose gold": 3.71,
+    "platinum 950": 5.08
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-heart.glb",
+   "bytes": 502628
+  },
+  "vintage-cushion": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "cushion",
+   "centre_ct": 1.54,
+   "grams": {
+    "925 silver": 2.54,
+    "18k white gold": 3.6,
+    "18k yellow gold": 3.8,
+    "18k rose gold": 3.7,
+    "platinum 950": 5.07
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-cushion.glb",
+   "bytes": 602100
+  },
+  "vintage-princess": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "princess",
+   "centre_ct": 2.49,
+   "grams": {
+    "925 silver": 2.61,
+    "18k white gold": 3.7,
+    "18k yellow gold": 3.9,
+    "18k rose gold": 3.8,
+    "platinum 950": 5.21
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-princess.glb",
+   "bytes": 844720
+  },
+  "vintage-radiant": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "radiant",
+   "centre_ct": 1.24,
+   "grams": {
+    "925 silver": 2.53,
+    "18k white gold": 3.59,
+    "18k yellow gold": 3.79,
+    "18k rose gold": 3.69,
+    "platinum 950": 5.06
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-radiant.glb",
+   "bytes": 558180
+  },
+  "vintage-emerald": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "emerald",
+   "centre_ct": 1.53,
+   "grams": {
+    "925 silver": 2.53,
+    "18k white gold": 3.6,
+    "18k yellow gold": 3.79,
+    "18k rose gold": 3.69,
+    "platinum 950": 5.06
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-emerald.glb",
+   "bytes": 613268
+  },
+  "vintage-asscher": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.3,
+   "band_thickness_mm": 1.7,
+   "pave_stones": 18,
+   "setting": "vintage",
+   "centre_cut": "asscher",
+   "centre_ct": 2.69,
+   "grams": {
+    "925 silver": 2.56,
+    "18k white gold": 3.63,
+    "18k yellow gold": 3.83,
+    "18k rose gold": 3.73,
+    "platinum 950": 5.11
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/vintage-asscher.glb",
+   "bytes": 646392
+  }
+ }
+}

@@ -7,6 +7,9 @@ import { Component, useCallback, useEffect, useRef, useState, type ReactNode } f
 import {useReducedMotion} from '@/lib/use-reduced-motion';
 import type { JewelryOpticsProfile, CameraPreset } from "ames-engine";
 
+/** The photographic finish (matched to reference jewellery films) on every mounted piece. false restores the earlier
+ *  studio finish everywhere; a viewer can also ask for either with its `finish` prop. */
+export const PHOTO_FINISH = true;
 const JewelryViewer = dynamic(
   () => import("ames-engine").then(module => module.JewelryViewer),
   { ssr: false },
@@ -30,6 +33,8 @@ type ViewerProps = {
   paused?: boolean;
   chatGestures?: boolean;
   opticsProfile?: JewelryOpticsProfile;
+  /** 'photo' or 'studio' finish; by default mounted pieces take the photographic finish (PHOTO_FINISH). */
+  finish?: 'photo' | 'studio';
   resetToken?: number;
   autoLoad?: boolean;
   src: string;
@@ -58,7 +63,7 @@ function SelectedViewer({
   poster,
   alt,
   style,
-  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false,
+  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false, finish,
 }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -164,6 +169,7 @@ function SelectedViewer({
         cameraPreset={cameraPreset ?? 'three_quarter'} zoom={zoom ?? 1} turntableEnabled={flat ? false : effectiveTurntable} resetToken={(resetToken ?? 0)+gestureReset}
         paused={paused}
         opticsProfile={opticsProfile}
+        finish={finish ?? (opticsProfile === 'mounted-gem-studio' && PHOTO_FINISH ? 'photo' : undefined)}
         controlsEnabled
         transparentBackground
         onModelReady={handleReady}

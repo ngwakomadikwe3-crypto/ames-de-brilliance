@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check(.015 < dims < .03, f'{slug} GLB in metres ({dims:.4f})')
 
 # the other settings build in every cut family and keep their centre stone named for the app
-for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone, c.ring_trellis, c.ring_toi_et_moi, c.ring_tulip, c.ring_split):
+for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone, c.ring_trellis, c.ring_toi_et_moi, c.ring_tulip, c.ring_split, c.ring_vintage):
     for cut in ('round', 'pear', 'emerald', 'princess'):
         p = fn(cut=cut)
         names = [n for n, _, _ in p.stones]

@@ -860,6 +860,47 @@ def ring_tulip(size=7, cut='round', length=6.5, *, band=(1.9, 1.65)):
     return p
 
 
+def milgrain(piece: Piece, r, a_from, a_to, *, y, bead=.11, pitch=.3, name='Milgrain'):
+    """A row of tiny beads (milgrain) along the band at radius r and width offset y, from angle a_from to a_to."""
+    n = max(2, int(abs(a_to - a_from) * r / pitch))
+    for i in range(n + 1):
+        a = a_from + (a_to - a_from) * i / n
+        # each grain its own part named '... bead': the exporter shares one small sphere mesh across all of them
+        piece.add_metal(name + ' bead', Solid.make_sphere(bead).moved(Location((r * math.sin(a), y, r * math.cos(a)))))
+
+
+def ring_vintage(size=7, cut='round', length=7.6, *, band=(2.3, 1.7), melee=1.2, per_side=9):
+    """Vintage cathedral (after a reference jewellery film): a tulip head held up by cathedral arches, a small accent
+    stone set in each arch, pavé down the shoulders and milgrain beading along both edges of the pavé."""
+    p = Piece('Vintage cathedral')
+    r_in, top = _band(p, size, *band)
+    start = math.radians(35)
+    pave_band(p, size, band[1], melee=melee, per_side=per_side, start=start, step=melee + .1)
+    end = start + per_side * (melee + .1) / top
+    for side in (-1, 1):
+        for y in (-1, 1):
+            milgrain(p, top + .03, side * (start - .1), side * (end + .05), y=y * (band[0] / 2 - .12))
+    stone = gem(cut, length)
+    h = Piece('head')
+    rail_z = top + 1.3 + stone.pavilion + .7 - stone.pavilion * .62
+    solitaire_head(h, stone, top + 1.3, prongs=4, claw_r=.52, tulip=True, root_z=rail_z)
+    _head_along_finger(p, h, stone)
+    turned = stone.length > stone.width * 1.02 or stone.cut in ('pear', 'marquise', 'heart')
+    reach = (stone.outline(math.pi / 2) if turned else stone.outline(0)) * .62
+    cathedral_arches(p, top, reach, rail_z, width=band[0] * .8, thick=band[1] * .8, spread=33)
+    # an accent stone in each arch, in a small collar, table facing out to the side
+    acc = gem('round', 1.5)
+    for side in (-1, 1):
+        x0 = side * (reach + .55)
+        z0 = rail_z - 1.0
+        loc = Location((x0, 0, z0)) * Location((0, 0, 0), (0, 1, 0), side * 90)
+        p.add_stone('Accent stone %s' % ('L' if side < 0 else 'R'), acc.solid.moved(loc), 'round', acc.solid, loc)
+        collar = Solid.make_torus(.86, .18).moved(Location((0, 0, -.05))).moved(loc)
+        p.add_metal('Accent collar %s' % ('L' if side < 0 else 'R'), collar)
+    p.info.update(setting='vintage', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
 def ring_split(size=7, cut='round', length=6.5, *, band=(1.9, 1.65), split_at=42):
     """Split shank: each shoulder divides into two slim rails that open out and carry the head between them."""
     p = Piece('Split shank')
