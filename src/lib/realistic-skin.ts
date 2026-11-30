@@ -235,19 +235,20 @@ export function realisticSkin(tone: string, env: Texture | null, chainS: number[
   return { material: m, uniforms, tone: toneColor };
 }
 
-export function realisticNails(tone: string, env: Texture | null) {
+export function realisticNails(tone: string, env: Texture | null, nail?: string | null) {
   const m = new MeshPhysicalMaterial({
     color: '#ffffff', roughness: 0.2, metalness: 0, ior: 1.52, specularIntensity: 0.6,
     clearcoat: 0.75, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.35, transparent: true, side: DoubleSide,
   });
-  const toneColor = new Color(tone);
+  const toneColor = new Color(tone), nailColor = new Color(nail ?? '#000000');
   m.onBeforeCompile = shader => {
     shader.uniforms.toneColor = { value: toneColor };
+    shader.uniforms.nailColor = { value: nailColor }; shader.uniforms.nailSeen = { value: nail ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aNail; varying vec4 vNail; varying vec3 vNailPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNail = aNail; vNailPos = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 toneColor; varying vec4 vNail; varying vec3 vNailPos;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 toneColor; uniform vec3 nailColor; uniform float nailSeen; varying vec4 vNail; varying vec3 vNailPos;\n${NOISE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float u = vNail.x, v = vNail.y, free = vNail.z * 4.0, top = vNail.w;
         float lum = dot(toneColor, vec3(0.299, 0.587, 0.114));
@@ -255,6 +256,8 @@ export function realisticNails(tone: string, env: Texture | null) {
         // (colours here are linear light)
         vec3 bed = mix(toneColor * vec3(1.0, 0.76, 0.78), vec3(0.62, 0.24, 0.25), 0.62);
         bed = mix(bed, bed * vec3(1.05, 1.08, 1.08) + 0.02, smoothstep(0.55, 1.0, abs(v)));
+        // the customer's own nails, as the capture saw them (plate over bed), when it could
+        bed = mix(bed, nailColor * 0.92, 0.55 * nailSeen);
         // lunula: pale half-moon at the base
         float lun = 1.0 - smoothstep(0.85, 1.05, length(vec2(v * 0.9, (u - 0.02) / 0.2)));
         vec3 col = mix(bed, vec3(0.80, 0.70, 0.68), lun * 0.75);
@@ -265,9 +268,12 @@ export function realisticNails(tone: string, env: Texture | null) {
         col *= 0.96 + 0.08 * amesNoise(vNailPos * vec3(6.0, 0.6, 6.0));               // faint lengthwise ridges
         col = mix(col * 0.92, col, top);
         // the nail folds: the plate's sides and cuticle tuck under a slightly darker, redder rim of skin
-        col *= mix(1.0, 0.72, max(smoothstep(0.8, 1.0, abs(v)), 1.0 - smoothstep(0.0, 0.06, u)) * (1.0 - freeEdge));
+        col *= mix(1.0, 0.86, max(smoothstep(0.8, 1.0, abs(v)), 1.0 - smoothstep(0.0, 0.06, u)) * (1.0 - freeEdge));
         diffuseColor.rgb = col;
-        diffuseColor.a = mix(1.0, 0.62, freeEdge);                     // the free edge is see-through`)
+        // the plate's sides and cuticle fade into the nail folds: a hard plate edge against the skin read as a torn,
+        // dark outline on screen (the plate's rim seen edge-on, and the skin poking through where they meet)
+        float fold = smoothstep(1.0, 0.82, abs(v)) * smoothstep(0.0, 0.09, u + freeEdge);
+        diffuseColor.a = mix(1.0, 0.62, freeEdge) * fold;              // the free edge is see-through`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float h = 0.004 * sin(vNail.y * 26.0 + amesNoise(vNailPos * 2.0) * 2.0);
           normal = amesBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)), faceDirection); }`)

@@ -191,7 +191,18 @@ export function buildRealHand(t: HandTemplate, shape: HandShape, skin: Material,
   nails.castShadow = true; nails.receiveShadow = true;
   // the plate sits on the nail bed, nearly coplanar with the skin: drawn after the skin and pulled forward in depth
   nails.renderOrder = 2; if (nail) Object.assign(nail, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  return { mesh, nails, bones, rest: fit.rest, relaxed: t.relaxed.map(q => q.clone()), chainS: t.chainS };
+  return { mesh, nails, bones, rest: fit.rest, relaxed: spreadRelaxed(t.relaxed), chainS: t.chainS };
+}
+
+/** Extra spread for the resting hand, degrees about the back-of-hand normal (index, middle, ring, little).
+ *  The sculpt's relaxed pose leaves the fingers within half a millimetre of each other at their bases, which reads as
+ *  fused skin on screen; a comfortable spread (as the capture asks for) opens a visible gap between every finger. */
+export const SPREAD_EXTRA = [-4.5, 0, 4, 8.5];
+
+export function spreadRelaxed(relaxed: Quaternion[]) {
+  const out = relaxed.map(q => q.clone()), z = new Vector3(0, 0, -1);
+  SPREAD_EXTRA.forEach((deg, f) => { const b = 5 + 4 * f; out[b].premultiply(new Quaternion().setFromAxisAngle(z, (deg * Math.PI) / 180)); });
+  return out;
 }
 
 export { clampPose } from './joint-limits';

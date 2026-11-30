@@ -27,13 +27,17 @@ import { OneEuro } from '../lib/ar/one-euro';
 import { TrackingGate, plausibleStep } from '../lib/ar/tracking-gate';
 import { cameraFor, liftHand, DorsalSide } from '../lib/ar/hand-pose';
 import { fitLoop } from '../lib/ar/model-fit';
-import { fittingFor, handAnchor, fitScale } from '../lib/atelier/fitting-registry';
+import { skinSection, ringBand, braceletLinks, braceletOval, layLinks } from '../lib/hand-fit';
+import { fittingFor, handAnchor } from '../lib/atelier/fitting-registry';
 import { FRAMING_PRESETS, fitPoints, presetFor, zoomRange } from '../lib/try-on-framing';
 import { dress } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { gestureDebugEnabled } from '../lib/gesture-controller';
 import { WandController, Lift, hapticTick, type WandOutput } from '../lib/wand-gestures';
-import HandScan, { type ScanResult } from './HandScan';
+import { type ScanResult } from './HandScan';
+import HandCapture from './HandCapture';
+import HOUSE_PIECES from '../lib/boutique-house-pieces.json';
+const HOUSE = HOUSE_PIECES as { category: string; name: string; interactiveGlb: string }[];
 
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
 const DEFAULT_DISTANCE = 600;                                         // mm from the camera to the hand
@@ -59,7 +63,10 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
   // a new scan (or fine-tuning a saved one) is previewed on the 3D hand with three sliders; nothing is saved until confirmed
   const [draft, setDraft] = useState<{ morph: HandMorph; tone: string; texture?: HandTexture; shape: HandShape; measured: number; isNew: boolean } | null>(null);
   const [tune, setTune] = useState({ size: 1, fingers: 1, tone: 0 });
-  const api = useRef<{ snap: () => Promise<Blob | null>; finger: (f: number) => void; pause: (p: boolean) => void; track: (on: boolean) => void; tone: (hex: string) => void } | null>(null);
+  const api = useRef<{ snap: () => Promise<Blob | null>; finger: (f: number) => void; pause: (p: boolean) => void; track: (on: boolean) => void; tone: (hex: string) => void; companion: (on: boolean) => void } | null>(null);
+  // the other house piece, worn on the same hand: the ring with the bracelet, or the bracelet with the ring
+  const companionPiece = HOUSE.find(p => (category === 'ring' ? p.category === 'bracelet' : category === 'bracelet' ? p.category === 'ring' : false) && p.interactiveGlb !== model);
+  const [together, setTogether] = useState(false);
   const wrist = category === 'watch' || category === 'bracelet';
   const [template, setTemplate] = useState<HandTemplate | 'failed' | null>(null);
   useEffect(() => {
@@ -78,6 +85,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
   useEffect(() => { api.current?.finger(finger); }, [finger]);
   useEffect(() => { api.current?.pause(paused); }, [paused]);
   useEffect(() => { api.current?.track(tracking); }, [tracking]);
+  useEffect(() => { api.current?.companion(together); }, [together]);
   // gesture tips: once, the first time the hand camera is switched on (again only if re-enabled in Customize)
   useEffect(() => { if (tracking && !store.get(TIPS_KEY)) setCoach(true); }, [tracking]);
   useEffect(() => { if (coach && gesture) { setCoach(false); store.set(TIPS_KEY, '1'); } }, [gesture, coach]);
@@ -146,7 +154,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
       const detail = new TextureLoader().load('/hand-twin/skin-detail.jpg');
       detail.wrapS = detail.wrapT = RepeatWrapping; detail.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); disposables.push(detail);
       // skin takes the boutique tent light (the scene environment), like the stones
-      const sk = realisticSkin(skinTone, null, real.chainS, photoTexture, detail), nailMat = realisticNails(skinTone, metalStudio.texture);
+      const sk = realisticSkin(skinTone, null, real.chainS, photoTexture, detail), nailMat = realisticNails(skinTone, metalStudio.texture, current?.morph?.nail);
       liveTone = (hex: string) => { sk.tone.set(hex); (nailMat.userData.tone as Color).set(hex); };
       const r = buildRealHand(real, shape, sk.material, nailMat, current?.texture?.uv);
       skinUniforms = sk.uniforms; relaxed = r.relaxed; built = r; skinMat = sk.material;
@@ -173,7 +181,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
         built.mesh.getVertexPosition(i, v); v.applyMatrix4(built.mesh.matrixWorld).applyMatrix4(toLocal);
         if (v.clone().sub(wristP).dot(along) >= -preset.forearm) pts.push(v.clone());
       }
-      if (piece && mount.parent) { const b = new Box3().setFromObject(piece); if (!b.isEmpty()) for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) pts.push(new Vector3(x, y, z).applyMatrix4(toLocal)); }
+      for (const w of worn) if (w.mount.parent) { const b = new Box3().setFromObject(w.piece); if (!b.isEmpty()) for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) pts.push(new Vector3(x, y, z).applyMatrix4(toLocal)); }
       const f = fitPoints(pts, camera.fov, camera.aspect || 1, preset.fill);
       const ratio = fit.distance ? targetDistance / fit.distance : 1;
       fit = f; fitCentre.set(f.centre.x, f.centre.y, f.centre.z);
@@ -184,37 +192,116 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     };
 
     // --- jewellery on the 3D hand -----------------------------------------------------------------------------------
-    const mount = new Group(); mount.matrixAutoUpdate = false;
-    let fingerIndex = 3, piece: Object3D | null = null, loop: ReturnType<typeof fitLoop> | null = null;
-    let contact: { bone: Bone; at: Vector3; axis: Vector3; radius: number; half: number } | null = null;
-    const attach = () => {
-      if (!piece || !loop) return;
+    // The pieces worn (the one being viewed, and optionally a companion: a ring with a bracelet, on the same hand).
+    type Worn = { category: string; wrist: boolean; piece: Object3D; loop: ReturnType<typeof fitLoop>; unit: number; mount: Group;
+      contact: { bone: Bone; at: Vector3; axis: Vector3; radius: number; half: number } | null; restoreLinks: (() => void) | null };
+    const worn: Worn[] = [];
+    let fingerIndex = 3;
+    const attachOne = (w: Worn) => {
+      const { piece, loop, unit, mount } = w, wrist = w.wrist;
       mount.parent?.remove(mount);
-      const entry = fittingFor(category) ?? fittingFor(wrist ? 'watch' : 'ring')!;
+      w.restoreLinks?.(); w.restoreLinks = null;
+      const entry = fittingFor(w.category) ?? fittingFor(wrist ? 'watch' : 'ring')!;
       const frame = handAnchor(entry, shape, built.rest, fingerIndex);
-      const [sSide, sAlong, sUp] = fitScale(entry, frame, loop);
-      const B = new Matrix4(), S = new Matrix4(), A = new Matrix4(), T = new Matrix4(), bone: Bone = built.bones[frame.bone];
-      A.makeBasis(loop.side, loop.axis, loop.up).transpose().multiply(new Matrix4().makeTranslation(-loop.centre.x, -loop.centre.y, -loop.centre.z));
-      contact = { bone, at: frame.at.clone(), axis: frame.axis.clone(), radius: (frame.halfSide + frame.halfUp) / 2, half: Math.max(1, (loop.width ?? 4) * sAlong / 2) };
-      mount.matrix.copy(T.makeTranslation(frame.at.x, frame.at.y, frame.at.z)).multiply(B.makeBasis(frame.side, frame.axis, frame.up)).multiply(S.makeScale(sSide, sAlong, sUp)).multiply(A);
+      const bone: Bone = built.bones[frame.bone], boneAt = built.rest[frame.bone];
+      // Fit to the rendered skin: slice the hand where the piece sits (hand-fit.ts). The finger's skin is not centred on
+      // its bone and the slice through its base also cuts the web, so measure the nearest skin all round instead.
+      const ownBones = frame.bone === 0 ? [0] : [frame.bone, frame.bone + 1];
+      const sec = skinSection(built.mesh.geometry, ownBones, boneAt.clone().add(frame.at), frame.axis, frame.up, frame.side, 1.2, frame.bone === 0 ? shape.wrist * 0.9 : shape.fingers[fingerIndex] * 0.85);
+      const at = sec ? sec.centre.clone().sub(boneAt) : frame.at.clone();
+      const halfSide = sec?.halfSide ?? frame.halfSide, halfUp = sec?.halfUp ?? frame.halfUp;
+      const A = new Matrix4().makeBasis(loop.side, loop.axis, loop.up).transpose().multiply(new Matrix4().makeTranslation(-loop.centre.x, -loop.centre.y, -loop.centre.z));
+      const B = new Matrix4().makeBasis(frame.side, frame.axis, frame.up);
+      let scale = unit, shiftUp = 0;
+      const links = wrist ? braceletLinks(piece) : [];
+      if (!wrist) {
+        // a ring keeps its proportions (one scale) and its bore meets the skin all round: the far side of the band then
+        // sits just under the finger's surface, which hides it like a real finger does
+        // sized by the finger's width (what the eye sees side to side), seated against the back of the finger; the palm
+        // side of the band then lies in the web of skin there, as a real ring does
+        scale = (halfSide * 1.01) / loop.innerSide;
+        if (sec) shiftUp = sec.top - loop.innerUp * scale;
+      } else if (links.length >= 3) {
+        // a linked bracelet keeps its own length and every link its own shape: the links are laid round an oval that
+        // follows the wrist, as long as the bracelet, hanging so it rests on the back of the wrist
+        const parent = links[0].parent!; parent.updateMatrixWorld(true); piece.updateMatrixWorld(true);
+        const toParent = new Matrix4().copy(parent.matrixWorld).invert().multiply(piece.matrixWorld);
+        const dirTo = (v: Vector3) => v.clone().transformDirection(toParent);
+        const axisP = dirTo(loop.axis), e1 = dirTo(loop.side), e2 = new Vector3().crossVectors(axisP, e1).normalize();
+        const centreP = loop.centre.clone().applyMatrix4(toParent);
+        const rel = links.map(l => l.position.clone().sub(centreP).projectOnPlane(axisP));
+        const R = rel.reduce((x, r) => x + r.length(), 0) / rel.length;
+        let arc = 0; const ang = rel.map(r => Math.atan2(r.dot(e2), r.dot(e1)));
+        ang.forEach((a, i) => { let d = ang[(i + 1) % ang.length] - a; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI; arc += Math.abs(d); });
+        const length = arc * R * unit, linkHalf = Math.max(0.8, (R - Math.min(loop.innerSide, loop.innerUp)) * unit);
+        const ov = braceletOval(length, halfSide, halfUp, linkHalf);
+        // hanging: the oval's centre drops toward the palm, so its top rests on the back of the wrist
+        shiftUp = -ov.drop;
+        w.restoreLinks = layLinks(links, axisP, centreP, { a: ov.a / unit, b: ov.b / unit, e1, e2, shift: new Vector3() });
+      } else {
+        // a rigid bangle keeps its shape and size; it only grows if it could not pass the wrist, and rests on the back
+        const inner = Math.min(loop.innerSide, loop.innerUp) * unit, need = Math.max(halfSide, halfUp) + 1.5;
+        scale = unit * Math.max(1, need / inner);
+        shiftUp = -(Math.min(loop.innerSide, loop.innerUp) * scale - halfUp - 0.4);
+      }
+      w.contact = { bone, at: at.clone(), axis: frame.axis.clone(), radius: (halfSide + halfUp) / 2, half: Math.max(1, (loop.width ?? 4) * scale / 2) };
+      mount.matrix.copy(new Matrix4().makeTranslation(at.x + frame.up.x * shiftUp, at.y + frame.up.y * shiftUp, at.z + frame.up.z * shiftUp))
+        .multiply(B).multiply(new Matrix4().makeScale(scale, scale, scale)).multiply(A);
       bone.add(mount);
-      refit();
     };
+    const attach = () => { worn.forEach(attachOne); refit(); };
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(model, gltf => {
+    const wear = (url: string, cat: string, onWorn?: (w: Worn) => void) => loader.load(url, gltf => {
       if (stopped) return;
-      piece = gltf.scene; dress(piece, metalStudio.texture); piece.updateMatrixWorld(true);
-      let head: Object3D | undefined, clasp: Object3D | undefined;
-      piece.traverse(o => { if (o.name.replace(/_/g, ' ') === 'Watch head') head = o; if (!clasp && o.userData?.ames_link === 0) clasp = o; });
-      loop = fitLoop(piece, head ? { up: head.getWorldPosition(new Vector3()) } : clasp && wrist ? { down: clasp.getWorldPosition(new Vector3()) } : undefined);
+      const piece = gltf.scene; dress(piece, metalStudio.texture); piece.updateMatrixWorld(true);
+      const isWrist = cat === 'watch' || cat === 'bracelet' || cat === 'bangle';
+      let head: Object3D | undefined, clasp: Object3D | undefined, crown: Object3D | undefined, crownSize = 0;
+      piece.traverse(o => {
+        if (o.name.replace(/_/g, ' ') === 'Watch head') head = o; if (!clasp && o.userData?.ames_link === 0) clasp = o;
+        const m = o as Mesh;
+        if (m.isMesh && m.userData?.ames_gemstone_id && !(m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh) {
+          const sz = new Box3().setFromObject(m).getSize(new Vector3()).length(); if (sz > crownSize) { crownSize = sz; crown = m; }
+        }
+      });
+      const size = new Box3().setFromObject(piece).getSize(new Vector3());
+      const unit = Math.max(size.x, size.y, size.z) < 1 ? 1000 : 1;     // metres (the CAD library) or millimetres
+      const centreOf = (o: Object3D) => new Box3().setFromObject(o).getCenter(new Vector3());
+      // a ring: the band alone decides its axis, centre and bore (the stone and setting reach well past it); the largest
+      // stone says which way is up, so the stone faces the back of the hand
+      const loop = isWrist
+        ? fitLoop(piece, head ? { up: head.getWorldPosition(new Vector3()) } : clasp ? { down: clasp.getWorldPosition(new Vector3()) } : undefined)
+        : fitLoop(piece, crown ? { up: centreOf(crown) } : undefined, ringBand(piece));
       piece.traverse(o => { if ((o as Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      mount.add(piece); attach();
+      const mount = new Group(); mount.matrixAutoUpdate = false; mount.add(piece);
+      const w: Worn = { category: cat, wrist: isWrist, piece, loop, unit, mount, contact: null, restoreLinks: null };
+      worn.push(w); attach(); onWorn?.(w);
       admire.play(performance.now() + 350);                               // the piece goes on: the fingers flutter once
     }, undefined, () => setStatus('This piece could not be loaded.'));
+    if (new URLSearchParams(location.search).get('handtest') !== 'bare') wear(model, category);
+    let companion: Worn | null = null;
+    const removeWorn = (w: Worn) => {
+      w.mount.parent?.remove(w.mount); w.restoreLinks?.(); worn.splice(worn.indexOf(w), 1);
+      w.piece.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.geometry?.dispose(); [m.material].flat().forEach(x => (x as Material)?.dispose()); } });
+      refit();
+    };
 
     // --- live puppet + gestures ------------------------------------------------------------------------------------
     const restQuats = relaxed ?? built.bones.map(b => b.quaternion.clone()), targets = restQuats.map(q => q.clone());
     const admire = new HandAdmire();
+    // ?handtest=1 (tests only): an open hand, fingers comfortably spread, no showcase motion, and a hook to turn the
+    // view about the arm (so a recording can show the back, the side and the palm, like a capture)
+    const handTest = new URLSearchParams(location.search).get('handtest');
+    if (handTest) {
+      restQuats.forEach((q, i) => { q.identity(); if (i >= 5 && (i - 5) % 4 === 0) { const f = (i - 5) / 4; q.setFromAxisAngle(new Vector3(0, 0, -1), [-6, 0, 5, 10][f] * Math.PI / 180); } });
+      targets.forEach((q, i) => q.copy(restQuats[i]));
+      (window as unknown as Record<string, unknown>).__amesHandView = (yawDeg: number, pitchDeg = 0) => {
+        viewTarget.setFromAxisAngle(new Vector3(0, 1, 0), yawDeg * Math.PI / 180).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitchDeg * Math.PI / 180)); viewTurn.copy(viewTarget); quietUntil = Infinity;
+      };
+      (window as unknown as Record<string, unknown>).__amesHandBones = (pose: Record<number, [number, number, number]>) => {
+        // bend given bones (degrees about the bone's local x, y, z) on top of the open hand: finger wiggles in tests
+        for (const [b, [x, y, z]] of Object.entries(pose)) targets[+b].copy(restQuats[+b]).multiply(new Quaternion().setFromEuler(new (built.bones[0].rotation.constructor as typeof import('three').Euler)(x * Math.PI / 180, y * Math.PI / 180, z * Math.PI / 180)));
+      };
+    }
     built.bones.forEach((b, i) => b.quaternion.copy(restQuats[i]));       // rest: a relaxed hand, never splayed
     refit(true);
     const handTarget = new Vector3(), handPos = new Vector3();
@@ -326,7 +413,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
       if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 400) {
         const r = canvas.getBoundingClientRect(), ray = new Raycaster();
         ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-        if (ray.intersectObjects([built.mesh, ...(piece ? [piece] : [])], true).length) admire.play(performance.now());
+        if (ray.intersectObjects([built.mesh, ...worn.map(w => w.piece)], true).length) admire.play(performance.now());
       }
       tap = null;
     };
@@ -343,12 +430,16 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
       admire.apply(now, built.bones, built.rest, reduced.matches || handSeen);   // the admire flutter, on top of the pose
       if (skinUniforms) {
         jointBends(built.bones, skinUniforms.bends.value);
-        if (contact && piece) {
-          view.updateMatrixWorld(true);
-          const c = contact.bone.localToWorld(contact.at.clone()), a = contact.bone.localToWorld(contact.at.clone().add(contact.axis)).sub(c).normalize();
-          skinUniforms.contactCentre.value[0].copy(c); skinUniforms.contactAxis.value[0].copy(a);
-          skinUniforms.contactSize.value[0].set(contact.radius, contact.half, wrist ? 3.2 : 2.2, 0); skinUniforms.contactCount.value = 1;
-        } else skinUniforms.contactCount.value = 0;
+        // contact shading where each piece meets the skin (the shader takes two)
+        view.updateMatrixWorld(true);
+        let n = 0;
+        for (const w of worn) {
+          if (!w.contact || n >= 2) continue;
+          const ct = w.contact, c = ct.bone.localToWorld(ct.at.clone()), a = ct.bone.localToWorld(ct.at.clone().add(ct.axis)).sub(c).normalize();
+          skinUniforms.contactCentre.value[n].copy(c); skinUniforms.contactAxis.value[n].copy(a);
+          skinUniforms.contactSize.value[n].set(ct.radius, ct.half, w.wrist ? 3.2 : 2.2, 0); n++;
+        }
+        skinUniforms.contactCount.value = n;
       }
       handPos.lerp(handTarget, ease); hand.position.copy(handPos);
       if (resetting) {
@@ -408,6 +499,11 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
         else stopTracking();
       },
       finger: f => { fingerIndex = f; attach(); admire.play(performance.now() + 250); },
+      companion: on => {
+        if (!companionPiece) return;
+        if (!on) { if (companion) removeWorn(companion); companion = null; return; }
+        if (!companion) wear(companionPiece.interactiveGlb, companionPiece.category, w => { companion = w; });
+      },
       pause: p => { pausedShowcase = p; },
       tone: hex => liveTone(hex),
       snap: async () => {
@@ -419,13 +515,13 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
         return blob;
       },
     };
-    api.current.finger(finger); api.current.pause(paused); api.current.track(tracking);
+    api.current.finger(finger); api.current.pause(paused); api.current.track(tracking); api.current.companion(together);
 
     return () => {
       stopped = true; cancelAnimationFrame(raf); observer.disconnect(); api.current = null;
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('wheel', wheel);
       stopTracking();
-      piece?.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.geometry?.dispose(); [m.material].flat().forEach(x => (x as Material)?.dispose()); } });
+      worn.forEach(w => w.piece.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.geometry?.dispose(); [m.material].flat().forEach(x => (x as Material)?.dispose()); } }));
       disposables.forEach(d => d.dispose());
     };
     // finger, paused and tracking are pushed through api.current; they must not rebuild the scene.
@@ -464,7 +560,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     setPhoto(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
   }
 
-  if (scanning) return <HandScan onDone={finishScan} onCancel={() => setScanning(false)} />;
+  if (scanning) return <HandCapture onDone={finishScan} onCancel={() => setScanning(false)} />;
   // The stage is the product: everything else is a floating icon, a sheet or a menu, opened only when asked.
   const bubble = 'flex h-11 w-11 items-center justify-center rounded-full shadow-lg';
   const bubbleStyle = { background: '#ffffff', color: '#0c3b2e' };
@@ -496,6 +592,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     {/* ••• : utilities */}
     {menu && <div role="menu" className="absolute right-3 top-16 z-20 min-w-48 overflow-hidden rounded-2xl bg-black/85 py-1 text-sm shadow-xl backdrop-blur" data-more-menu>
       <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" onClick={() => { setMenu(false); void takePhoto(); }}>Take photo</button>
+      {companionPiece && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" onClick={() => { setMenu(false); setTogether(t => !t); }} data-wear-together>{together ? `Remove the ${companionPiece.name.toLowerCase()}` : `Wear with the ${companionPiece.name.toLowerCase()}`}</button>}
       {onLiveCamera && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" onClick={() => { setMenu(false); onLiveCamera(); }}>Live camera view</button>}
       {onClose && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" onClick={() => { setMenu(false); onClose(); }}>Piece only</button>}
     </div>}

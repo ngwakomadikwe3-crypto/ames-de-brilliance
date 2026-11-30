@@ -3,12 +3,12 @@ import { Box3, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three';
 // or the watch case), the centre of its bore and the bore's inner semi-axes, all in the model's own units.
 export type LoopFit = { axis: Vector3; up: Vector3; side: Vector3; centre: Vector3; innerUp: number; innerSide: number; width: number };
 
-function samples(root: Object3D, budget = 60000) {
+function samples(root: Object3D, budget = 60000, only?: (o: Object3D) => boolean) {
   const out: Vector3[] = [];
   root.updateMatrixWorld(true);
   const inverse = new Matrix4().copy(root.matrixWorld).invert();
   let total = 0;
-  const usable = (o: Object3D) => (o as Mesh).isMesh && !(o as InstancedMesh).isInstancedMesh;
+  const usable = (o: Object3D) => (o as Mesh).isMesh && !(o as InstancedMesh).isInstancedMesh && (!only || only(o));
   root.traverse(o => { const g = (o as Mesh).geometry; if (usable(o) && g?.attributes?.position) total += g.attributes.position.count; });
   const step = Math.max(1, Math.ceil(total / budget));
   root.traverse(o => {
@@ -23,9 +23,11 @@ function samples(root: Object3D, budget = 60000) {
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 const percentile = (values: number[], q: number) => { if (!values.length) return 0; values.sort((a, b) => a - b); return values[Math.min(values.length - 1, Math.floor(values.length * q))]; };
 
-/** hint: a point (model space) on the "up" side, e.g. the watch head; or below, e.g. the clasp. */
-export function fitLoop(root: Object3D, hint?: { up?: Vector3; down?: Vector3 }): LoopFit {
-  const pts = samples(root);
+/** hint: a point (model space) on the "up" side, e.g. the watch head; or below, e.g. the clasp.
+ *  only: measure just these meshes (a ring's band: the stone and setting can reach far past the band and must not
+ *  move its axis, centre or bore). */
+export function fitLoop(root: Object3D, hint?: { up?: Vector3; down?: Vector3 }, only?: (o: Object3D) => boolean): LoopFit {
+  const pts = samples(root, 60000, only);
   const box = new Box3().setFromPoints(pts), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());
   const dims = [size.x, size.y, size.z];
   const k = dims.indexOf(Math.min(...dims));

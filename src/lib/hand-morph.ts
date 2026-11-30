@@ -31,6 +31,10 @@ export type HandMorph = {
   middle: number; sizeFrom: 'photo' | 'average';
   /** The customer's fine-tuning: finger length multiplier (0.9..1.1) and skin tone lightness shift (-0.25..0.25). */
   fingerLength: number; toneShift: number;
+  /** The wrist's depth over its width, from a side view during the guided capture (absent from a single photo). */
+  wristDepth?: number | null;
+  /** The nails' colour seen on the capture, when the frames were clear enough. */
+  nail?: string | null;
 };
 
 const d2 = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -39,13 +43,13 @@ export const middleLength = <T>(j: T[], d: (a: T, b: T) => number) => d(j[9], j[
 
 /** Width of the skin through `c` across direction `along` (pixels), found where the colour leaves the skin on both
  *  sides, or 0 when an edge is not found within maxPx. */
-export function edgeWidth(img: Pixels, c: { x: number; y: number }, along: { x: number; y: number }, maxPx: number) {
-  const [a, b] = edgeSides(img, c, along, maxPx);
+export function edgeWidth(img: Pixels, c: { x: number; y: number }, along: { x: number; y: number }, maxPx: number, run = 3) {
+  const [a, b] = edgeSides(img, c, along, maxPx, run);
   return a && b ? a + b : 0;
 }
 
 /** The distances (pixels) from `c` to the skin's edge on either side across `along`; 0 where no edge is found. */
-export function edgeSides(img: Pixels, c: { x: number; y: number }, along: { x: number; y: number }, maxPx: number): [number, number] {
+export function edgeSides(img: Pixels, c: { x: number; y: number }, along: { x: number; y: number }, maxPx: number, need = 3): [number, number] {
   const { data, width, height } = img;
   const l = Math.hypot(along.x, along.y); if (l < 1e-6) return [0, 0];
   const nx = along.y / l, ny = -along.x / l;
@@ -59,7 +63,7 @@ export function edgeSides(img: Pixels, c: { x: number; y: number }, along: { x: 
       if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) return 0;
       const k = at(px, py);
       run = Math.hypot(k[0] - ref[0], k[1] - ref[1], k[2] - ref[2]) > 48 ? run + 1 : 0;
-      if (run === 3) return d - 2;
+      if (run === need) return d - (need - 1);
     }
     return 0;
   };
@@ -68,7 +72,8 @@ export function edgeSides(img: Pixels, c: { x: number; y: number }, along: { x: 
 
 /** Measure a hand from a flat photo of its back. image: normalised landmarks; world: the tracker's 3D landmarks
  *  (metres), used only for the starting size. Returns null when the photo cannot be measured. */
-export function measureHand(img: Pixels, image: Pt[], world?: Pt[]): HandMorph | null {
+export function measureHand(img: Pixels, image: Pt[], world?: Pt[], opts: { edgeRun?: number } = {}): HandMorph | null {
+  const run = opts.edgeRun ?? 3;     // pixels of background in a row that end the skin (2 finds the narrow gaps between spread fingers on a video frame)
   if (image.length !== 21) return null;
   const px = image.map(p => ({ x: p.x * img.width, y: p.y * img.height }));
   const M = middleLength(px, d2);
@@ -78,15 +83,15 @@ export function measureHand(img: Pixels, image: Pt[], world?: Pt[]): HandMorph |
   const lerp = (a: number, b: number, t: number) => ({ x: px[a].x + (px[b].x - px[a].x) * t, y: px[a].y + (px[b].y - px[a].y) * t });
   const vec = (a: number, b: number) => ({ x: px[b].x - px[a].x, y: px[b].y - px[a].y });
   const plausible = (w: number, lo: number, hi: number) => (w / M >= lo && w / M <= hi ? w / M : null);
-  const widthBase = BASE.map(([a, b], f) => plausible(edgeWidth(img, lerp(a, b, f ? 0.38 : 0.4), vec(a, b), span * 0.3), 0.13, 0.42));
-  const widthMid = MID_JOINT.map(j => plausible(edgeWidth(img, px[j], vec(PARENT[j], j + 1), span * 0.3), 0.08, 0.38));
+  const widthBase = BASE.map(([a, b], f) => plausible(edgeWidth(img, lerp(a, b, f ? 0.38 : 0.4), vec(a, b), span * 0.3, run), 0.13, 0.42));
+  const widthMid = MID_JOINT.map(j => plausible(edgeWidth(img, px[j], vec(PARENT[j], j + 1), span * 0.3, run), 0.08, 0.38));
   // palm: across the hand 8% of the wrist-to-knuckle line below the knuckles, centred between index and little knuckles
   const knuckles = { x: (px[5].x + px[17].x) / 2, y: (px[5].y + px[17].y) / 2 }, up = vec(0, 9);
   const palmAt = { x: knuckles.x - up.x * 0.08, y: knuckles.y - up.y * 0.08 };
   // the thumb's web can join the palm at this height: then the little-finger side, from the centre, counts twice
-  const [pa, pb] = edgeSides(img, palmAt, up, span * 0.95), palmPx = pa && pb ? pa + pb : 2 * (pa || pb);
+  const [pa, pb] = edgeSides(img, palmAt, up, span * 0.95, run), palmPx = pa && pb ? pa + pb : 2 * (pa || pb);
   const palm = plausible(palmPx, 0.85, 1.35);
-  const wrist = plausible(edgeWidth(img, lerp(0, 9, -0.08), up, span * 0.8), 0.6, 1.05);
+  const wrist = plausible(edgeWidth(img, lerp(0, 9, -0.08), up, span * 0.8, run), 0.6, 1.05);
   // which hand: on the back of a right hand the index finger is to the left of the little finger
   const cross = (px[5].x - px[17].x) * (px[9].y - px[0].y) - (px[5].y - px[17].y) * (px[9].x - px[0].x);
   const worldM = world?.length === 21 ? middleLength(world, d3) * 1000 : 0;
@@ -126,9 +131,11 @@ export function shapeFromMorph(t: TemplateMeasure, morph: HandMorph): HandShape 
     joints[b] = [0, 1, 2].map(k => joints[p][k] + dir[k] / l * len) as Mm3;
   }
   const wrist = t.wrist * factor(morph.wrist, base.wrist) * size;
+  // the depth: measured on a side view when the capture had one, else the base hand's own depth-to-width ratio
+  const depthRatio = morph.wristDepth && morph.wristDepth > 0.5 && morph.wristDepth < 1 ? morph.wristDepth : t.wristDepth / t.wrist;
   return { joints, fingers: t.fingers.map((w, f) => w * factor(morph.widthBase[f], base.widthBase[f]) * size),
     fingersMid: t.fingersMid.map((w, f) => w * factor(morph.widthMid[f], base.widthMid[f]) * size),
-    palm: t.palm * factor(morph.palm, base.palm) * size, wrist, wristDepth: t.wristDepth * (wrist / t.wrist), side: morph.side };
+    palm: t.palm * factor(morph.palm, base.palm) * size, wrist, wristDepth: wrist * depthRatio, side: morph.side };
 }
 
 /** A skin tone made lighter or darker by `shift` (-1..1) keeping its hue and saturation: the tone slider tunes the

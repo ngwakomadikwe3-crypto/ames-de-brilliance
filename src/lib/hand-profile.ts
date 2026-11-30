@@ -38,7 +38,9 @@ export const genericTone = '#b07a5a';
 export function readProfile(): HandProfileV2 | null {
   try {
     const raw = JSON.parse(localStorage.getItem(savedHandKey) || 'null');
-    if (raw?.version === 2 && Array.isArray(raw.shape?.joints) && raw.shape.joints.length === 21) return raw as HandProfileV2;
+    // the record also carries the version 1 fields for older views, and its version 1 `tone` (a 0..100 slider value)
+    // overwrote the version 2 tone (a colour): read the colour back from `colour`
+    if (raw?.version === 2 && Array.isArray(raw.shape?.joints) && raw.shape.joints.length === 21) return (typeof raw.tone === 'string' ? raw : { ...raw, tone: raw.colour ?? genericTone }) as HandProfileV2;
   } catch { /* fall through */ }
   return null;
 }
