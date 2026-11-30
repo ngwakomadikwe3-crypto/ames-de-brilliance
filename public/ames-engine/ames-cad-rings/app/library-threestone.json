@@ -1,0 +1,195 @@
+{
+ "size_us": 7,
+ "rings": {
+  "threestone-round": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "round",
+   "centre_ct": 0.85,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.23,
+    "18k white gold": 3.16,
+    "18k yellow gold": 3.34,
+    "18k rose gold": 3.25,
+    "platinum 950": 4.46
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-round.glb",
+   "bytes": 530420
+  },
+  "threestone-oval": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "oval",
+   "centre_ct": 0.45,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.21,
+    "18k white gold": 3.14,
+    "18k yellow gold": 3.31,
+    "18k rose gold": 3.23,
+    "platinum 950": 4.43
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-oval.glb",
+   "bytes": 522336
+  },
+  "threestone-pear": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "pear",
+   "centre_ct": 0.34,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.24,
+    "18k white gold": 3.19,
+    "18k yellow gold": 3.36,
+    "18k rose gold": 3.27,
+    "platinum 950": 4.49
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-pear.glb",
+   "bytes": 583868
+  },
+  "threestone-marquise": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "marquise",
+   "centre_ct": 0.2,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.27,
+    "18k white gold": 3.22,
+    "18k yellow gold": 3.39,
+    "18k rose gold": 3.3,
+    "platinum 950": 4.53
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-marquise.glb",
+   "bytes": 704012
+  },
+  "threestone-heart": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "heart",
+   "centre_ct": 0.68,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.29,
+    "18k white gold": 3.25,
+    "18k yellow gold": 3.42,
+    "18k rose gold": 3.33,
+    "platinum 950": 4.57
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-heart.glb",
+   "bytes": 506104
+  },
+  "threestone-cushion": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "cushion",
+   "centre_ct": 0.84,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.23,
+    "18k white gold": 3.17,
+    "18k yellow gold": 3.34,
+    "18k rose gold": 3.25,
+    "platinum 950": 4.46
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-cushion.glb",
+   "bytes": 554632
+  },
+  "threestone-princess": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "princess",
+   "centre_ct": 1.11,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.25,
+    "18k white gold": 3.19,
+    "18k yellow gold": 3.37,
+    "18k rose gold": 3.28,
+    "platinum 950": 4.5
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-princess.glb",
+   "bytes": 771136
+  },
+  "threestone-radiant": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "radiant",
+   "centre_ct": 0.67,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.23,
+    "18k white gold": 3.16,
+    "18k yellow gold": 3.33,
+    "18k rose gold": 3.25,
+    "platinum 950": 4.45
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-radiant.glb",
+   "bytes": 541524
+  },
+  "threestone-emerald": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "emerald",
+   "centre_ct": 0.83,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.23,
+    "18k white gold": 3.16,
+    "18k yellow gold": 3.34,
+    "18k rose gold": 3.25,
+    "platinum 950": 4.45
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-emerald.glb",
+   "bytes": 598904
+  },
+  "threestone-asscher": {
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 2.0,
+   "band_thickness_mm": 1.65,
+   "setting": "threestone",
+   "centre_cut": "asscher",
+   "centre_ct": 1.46,
+   "side_ct": 0.37,
+   "grams": {
+    "925 silver": 2.24,
+    "18k white gold": 3.18,
+    "18k yellow gold": 3.35,
+    "18k rose gold": 3.27,
+    "platinum 950": 4.48
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/threestone-asscher.glb",
+   "bytes": 646720
+  }
+ }
+}

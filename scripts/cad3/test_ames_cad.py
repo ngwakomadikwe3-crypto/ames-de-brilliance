@@ -65,4 +65,12 @@ with tempfile.TemporaryDirectory() as tmp:
         dims = max(max(o.dimensions) for o in bpy.data.objects if o.type == 'MESH')
         check(.015 < dims < .03, f'{slug} GLB in metres ({dims:.4f})')
 
+# the other settings build in every cut family and keep their centre stone named for the app
+for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone):
+    for cut in ('round', 'pear', 'emerald'):
+        p = fn(cut=cut)
+        names = [n for n, _, _ in p.stones]
+        check('Centre stone' in names, f'{p.name} {cut} centre stone')
+        check(all(s.is_valid for _, s in p.metal for s in s.solids()), f'{p.name} {cut} metal valid')
+
 print(f'AMES CAD: {ok} checks passed')

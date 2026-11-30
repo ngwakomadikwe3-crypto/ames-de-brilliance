@@ -18,7 +18,8 @@ sys.path.insert(0, str(HERE))
 import ames_cad as c  # noqa: E402
 import ames_export as x  # noqa: E402
 
-SETTINGS = {'solitaire': c.ring_solitaire, 'halo': c.ring_halo, 'cathedral': c.ring_cathedral}
+SETTINGS = {'solitaire': c.ring_solitaire, 'halo': c.ring_halo, 'cathedral': c.ring_cathedral, 'bezel': c.ring_bezel,
+            'hiddenhalo': c.ring_hidden_halo, 'sixclaw': c.ring_six_claw, 'threestone': c.ring_three_stone}
 ap = argparse.ArgumentParser()
 ap.add_argument('--only', default=','.join(SETTINGS))
 ap.add_argument('--cuts', default=','.join(c.CUTS))

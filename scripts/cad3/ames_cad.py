@@ -461,7 +461,7 @@ def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, 
     return girdle_z, rail_z
 
 
-def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18):
+def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18, drop=0.0, name='Halo'):
     """Small stones round the centre stone following its outline, in a frame with drilled seats and shared beads."""
     m = gem('round', melee)
     off = gap + melee / 2 + .08
@@ -477,7 +477,7 @@ def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18):
         if acc >= j * step - 1e-9 and j < n:
             picks.append(i); j += 1
         acc += seg[i]
-    z = girdle_z - centre.girdle_top - m.crown * .2 - .15
+    z = girdle_z - centre.girdle_top - m.crown * .2 - .15 - drop
     top = z - m.girdle_top                                           # frame top at the small stones' girdle
     frame_h = m.pavilion + .4
     def outline_wire(d, zz):
@@ -491,15 +491,15 @@ def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18):
     for k, i in enumerate(picks):
         x, y = pts[i]
         loc = Location((x, y, z)) * Location((0, 0, 0), (0, 0, 1), 7 * k)
-        piece.add_stone('Halo stone %02d' % k, m.solid.moved(loc), 'round', m.solid, loc)
+        piece.add_stone('%s stone %02d' % (name, k), m.solid.moved(loc), 'round', m.solid, loc)
         seats += m.seat(hole=melee * .28).moved(Location((x, y, z))).solids()
-    piece.add_metal('Halo frame', frame.cut(*seats))
+    piece.add_metal('%s frame' % name, frame.cut(*seats))
     for k in range(len(picks)):
         i = (picks[k] + picks[(k + 1) % len(picks)] + (N if k == len(picks) - 1 else 0)) // 2 % N
         t = i * TAU / N
         for d in (melee / 2 * .74, -melee / 2 * .74):
             r = curve(t) + d
-            piece.add_metal('Halo bead', Solid.make_sphere(.17).moved(Location((r * math.cos(t), r * math.sin(t), top + .08))))
+            piece.add_metal('%s bead' % name, Solid.make_sphere(.17).moved(Location((r * math.cos(t), r * math.sin(t), top + .08))))
     piece.info['halo_stones'] = len(picks)
     return z, top - frame_h
 
@@ -644,4 +644,82 @@ def ring_cathedral(size=7, cut='round', length=6.5, *, band=(2.0, 1.7)):
     reach = (stone.outline(math.pi / 2) if turned else stone.outline(0)) * .62
     cathedral_arches(p, top, reach, rail_z, width=band[0], thick=band[1] * .9)
     p.info.update(setting='cathedral', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
+def bezel_cup(piece: Piece, stone: Stone, seat_z, *, wall=.45, lip=.22):
+    """A bezel: a metal collar round the whole girdle, its lip burnished a little over the crown, tapering down
+    into the band, open underneath to let light into the stone. Returns the girdle z."""
+    girdle_z = seat_z + stone.pavilion * .9 + .5
+    piece.add_stone('Centre stone', _place(stone, girdle_z), stone.cut)
+    def wire(d, z, k=1.0):
+        q = [((stone.outline(t) * k + d) * math.cos(t), (stone.outline(t) * k + d) * math.sin(t), z) for t in [i * TAU / 96 for i in range(96)]]
+        return Polyline(*q, close=True)
+    top = girdle_z + stone.girdle_top + stone.crown * .18
+    outer = Solid.make_loft([wire(wall, top), wire(wall + .08, girdle_z - stone.pavilion * .25),
+                             wire(0, girdle_z - stone.pavilion * .7, .62), wire(0, seat_z - .3, .3)])
+    # inside: the stone's own shape (a little roomy), opened right through below so light gets in
+    seat = stone.solid.scale(1.01).moved(Location((0, 0, girdle_z)))
+    window = Solid.extrude(Face(wire(0, seat_z - 2, .55)), Vector(0, 0, girdle_z - seat_z + 2))
+    above = Solid.extrude(Face(wire(-lip, top - .01)), Vector(0, 0, 2))
+    piece.add_metal('Bezel', outer.cut(seat, window, above))
+    return girdle_z
+
+
+def ring_bezel(size=7, cut='round', length=6.5, *, band=(1.9, 1.65)):
+    """Bezel: the stone held all round by a collar, modern and snag-free."""
+    p = Piece('Bezel')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    h = Piece('head')
+    bezel_cup(h, stone, top + .35)
+    _head_along_finger(p, h, stone)
+    p.info.update(setting='bezel', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
+def ring_hidden_halo(size=7, cut='round', length=6.5, *, melee=1.1, band=(1.8, 1.6)):
+    """Hidden halo: a four-claw solitaire with a ring of small stones tucked under the girdle, seen from the side."""
+    p = Piece('Hidden halo')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    head_foot(p, top - .1)
+    h = Piece('head')
+    gz, _ = solitaire_head(h, stone, top + .9, prongs=4)
+    halo(h, stone, gz, melee=melee, gap=-melee * .78, drop=stone.pavilion * .42, name='Hidden halo')
+    _head_along_finger(p, h, stone)
+    p.info.update(setting='hiddenhalo', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
+def ring_six_claw(size=7, cut='round', length=6.5, *, band=(1.8, 1.6)):
+    """Six-claw solitaire (fancy shapes keep their own claw plan; oblong shapes gain claws on the long sides)."""
+    p = ring_solitaire(size, cut, length, prongs=6, band=band)
+    p.name = 'Six-claw'; p.info['setting'] = 'sixclaw'
+    return p
+
+
+def ring_three_stone(size=7, cut='round', length=6.2, *, side=.6, band=(2.0, 1.65)):
+    """Three-stone: the centre stone with a smaller round brilliant either side, each in its own basket,
+    the side heads set down the shoulders and leaning in."""
+    p = Piece('Three-stone')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    head_foot(p, top - .1)
+    h = Piece('head')
+    gz, _ = solitaire_head(h, stone, top + .6, prongs=4)
+    _head_along_finger(p, h, stone)
+    sl = length * side
+    st = gem('round', sl)
+    across = (stone.width if stone.length > stone.width * 1.02 or stone.cut in ('pear', 'marquise', 'heart') else stone.length) / 2
+    ang = (across + sl / 2 + .2) / (top + 1.2)          # side baskets close in against the centre's claws
+    for sgn, nm in ((-1, 'L'), (1, 'R')):
+        sh = Piece('side')
+        solitaire_head(sh, st, top + .15, prongs=4, claw_r=.38, rails=True)
+        for name, solid in sh.metal:
+            p.add_metal('Side %s %s' % (nm, name), solid.rotate(Axis.Y, math.degrees(sgn * ang)))
+        for name, solid, c in sh.stones:
+            p.add_stone('Side stone %s' % nm, solid.rotate(Axis.Y, math.degrees(sgn * ang)), c)
+        p.add_metal('Side %s foot' % nm, _ellipsoid(1.1, .8, .55).moved(Location((0, 0, top - .1))).rotate(Axis.Y, math.degrees(sgn * ang)))
+    p.info.update(setting='threestone', centre_cut=cut, centre_ct=round(carat(stone), 2), side_ct=round(2 * carat(st), 2))
     return p
