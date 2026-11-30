@@ -225,7 +225,10 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
   const [caseShape,setCaseShape] = useState('Original');
   const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');
   const baseModel = `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting==='ring'&&ringStyle?'ring-'+ringStyle:setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
-  const sampleModel=setting==='watch' && strap==='leather'?baseModel+(baseModel.includes('?')?'&':'?')+'leather='+leather:baseModel;
+  // The photographic finish, matched to reference jewellery films, is on the emerald pavé solitaire in gold first
+  // (ames-engine ?finish=photo); the rest of the collection keeps the studio finish until it is reviewed.
+  const photoFinish=stone.id==='stone-emerald'&&setting==='ring'&&!ringStyle&&!ringCut&&metal==='gold';
+  const sampleModel=setting==='watch' && strap==='leather'?baseModel+(baseModel.includes('?')?'&':'?')+'leather='+leather:photoFinish?baseModel+'&finish=photo':baseModel;
   const configuration=[setting==='loose'?cut||stone.cut:metal,setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const modelCut = cut || (stone.id === 'stone-amethyst' ? 'Emerald' : '');
   const src = modelCut
