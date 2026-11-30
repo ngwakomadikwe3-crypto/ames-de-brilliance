@@ -1,0 +1,541 @@
+"""AMES parametric jewellery library (build123d, OpenCASCADE B-rep), open source, no paid CAD.
+
+Everything is an exact solid in real millimetres, so the same piece gives the app its GLB and a workshop its
+STEP/STL for printing and casting. Axes: the finger runs along Y, a ring's head points up +Z, the band lies in XZ.
+
+  gem(cut, length, width)        faceted stone by its facet planes: round brilliant and the fancy brilliants
+                                 (oval, pear, marquise, heart, cushion, princess, radiant) and step cuts
+                                 (emerald, asscher); every stone also gives its seat cutter
+  shank_comfort / shank_knife / shank_tapered    ring bands at an exact US size
+  claw(path...)                  a tapered, filed claw swept along a path, tip bent over the crown
+  basket / halo / cathedral      head settings, see the functions
+  pave_seats(...)                drilled seats for pavé, shared beads
+  weight(solids, alloy)          metal weight
+
+Proportions are the usual ideal ones and are design inputs, not grading or alloy claims.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from build123d import (Axis, Box, Compound, Cone, Cylinder, Keep, Location, Plane, Polyline, Solid, Sphere, Torus,
+                       Vector, Wire, loft, Circle, Ellipse, Spline, Rectangle, RectangleRounded, revolve, make_face,
+                       Pos, Rot, Face, Edge)
+
+TAU = math.tau
+
+# --- sizes and metals ---------------------------------------------------------------------------------------------
+
+def us_inner_diameter(size: float) -> float:
+    """Inside diameter of a ring, mm, for a US/Canada size (ISO 8653 line: 11.63 mm at size 0, +0.8128 mm a size)."""
+    return 11.63 + 0.8128 * size
+
+
+# Densities, g/cm³ (typical values for these alloys; a caster's own figures win).
+DENSITY = {'925 silver': 10.36, '18k white gold': 14.7, '18k yellow gold': 15.5, '18k rose gold': 15.1, 'platinum 950': 20.7}
+
+
+def weight(solids, alloy: str) -> float:
+    """Grams of metal in these solids (volumes in mm³)."""
+    return sum(s.volume for s in solids) / 1000 * DENSITY[alloy]
+
+
+# --- stones -------------------------------------------------------------------------------------------------------
+
+def _cut_convex(planes, size):
+    """Intersection of half-spaces n·(x - p) <= 0, built by splitting a block (exact planar B-rep)."""
+    s = Solid.make_box(size * 4, size * 4, size * 4).moved(Location((-size * 2, -size * 2, -size * 2)))
+    for p, n in planes:
+        s = s.split(Plane(origin=p, z_dir=n), keep=Keep.BOTTOM)
+    return s
+
+
+def _plane3(a, b, c, outward):
+    """Plane through three points, normal turned away from the stone's inside point."""
+    a, b, c = Vector(*a), Vector(*b), Vector(*c)
+    n = (b - a).cross(c - a)
+    if n.dot(a - Vector(*outward)) < 0:
+        n = -n
+    return a, n.normalized()
+
+
+def _plane_fit(points, outward):
+    """Best plane through several (nearly coplanar) points, e.g. a kite facet's four corners."""
+    import numpy as np
+    P = np.array(points, float); c = P.mean(0)
+    n = np.linalg.svd(P - c)[2][-1]
+    n = Vector(*n)
+    if n.dot(Vector(*c) - Vector(*outward)) < 0:
+        n = -n
+    return Vector(*c), n.normalized()
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def _poly_radial(pts):
+    """Radius of a closed outline (around the origin) along the ray at polar angle t."""
+    pts = list(pts)
+
+    def r(t):
+        dx, dy = math.cos(t), math.sin(t)
+        best = 0.0
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+            ex, ey = x1 - x0, y1 - y0
+            den = dx * ey - dy * ex
+            if abs(den) < 1e-12:
+                continue
+            u = (x0 * ey - y0 * ex) / den
+            v = (x0 * dy - y0 * dx) / den
+            if u > 0 and -1e-9 <= v <= 1 + 1e-9:
+                best = max(best, u)
+        return best
+    return r
+
+
+# Outline of the girdle: a function from polar angle to radius, for a stone of length L (along X) and width W.
+def _outline(cut, L, W):
+    a, b = L / 2, W / 2
+    if cut in ('round',):
+        return lambda t: a
+    if cut == 'oval':
+        return lambda t: a * b / math.hypot(b * math.cos(t), a * math.sin(t))
+    if cut == 'cushion':      # a soft square: superellipse
+        n = 3.2
+        return lambda t: (abs(math.cos(t) / a) ** n + abs(math.sin(t) / b) ** n) ** (-1 / n)
+    if cut in ('princess',):
+        return lambda t: min(a / max(abs(math.cos(t)), 1e-9), b / max(abs(math.sin(t)), 1e-9))
+    if cut in ('radiant', 'emerald', 'asscher'):
+        k = {'radiant': .17, 'emerald': .14, 'asscher': .25}[cut] * min(L, W)   # corner cut length
+
+        def r(t):
+            c, s = abs(math.cos(t)), abs(math.sin(t))
+            cands = [a / max(c, 1e-9), b / max(s, 1e-9)]
+            # corner line x/a' + y/b' = 1 through (a-k, b) and (a, b-k)
+            cands.append((a + b - k) / max(c + s, 1e-9))
+            return min(cands)
+        return r
+    if cut == 'marquise':     # two circular arcs meeting at points on the X axis
+        R = (a * a + b * b) / (2 * b)
+
+        def r(t):
+            c, s = math.cos(t), abs(math.sin(t))
+            # circle centred at (0, b - R): x² + (y - (b - R))² = R², y >= 0 branch
+            d = b - R
+            # solve (r c)² + (r s - d)² = R²  -> r² - 2 r s d + d² - R² = 0
+            return s * d + math.sqrt((s * d) ** 2 - (d * d - R * R))
+        return r
+    if cut == 'pear':         # a round end at -X, two arcs sweeping to a point at +X
+        cx = -a + b
+        R = ((a - cx) ** 2 + b * b) / (2 * b)
+        pts = [(cx + b * math.cos(t), b * math.sin(t)) for t in [math.pi / 2 + k * math.pi / 40 for k in range(41)]]
+        # lower arc from (cx, -b) to the point, centre (cx, -b + R); upper is its mirror
+        lo = []
+        a0 = -math.pi / 2; a1 = math.atan2(0 - (-b + R), a - cx)
+        for k in range(1, 41):
+            t = a0 + (a1 - a0) * k / 40
+            lo.append((cx + R * math.cos(t), -b + R + R * math.sin(t)))
+        pts += lo + [(x, -y) for x, y in reversed(lo[:-1])]
+        return _poly_radial(pts)
+    if cut == 'heart':        # two round lobes at -X and flanks to a point at +X; the cleft is cut afterwards
+        rr = b * .53
+        pts = []
+        for sgn in (1, -1):
+            oy, ox = sgn * (b - rr), -a + rr
+            pts += [(ox + rr * math.cos(t), oy + rr * math.sin(t)) for t in [k * TAU / 60 for k in range(60)]]
+        pts.append((a, 0))
+        return _poly_radial(_hull(pts))
+    raise ValueError(cut)
+
+
+BRILLIANT_CUTS = ('round', 'oval', 'pear', 'marquise', 'heart', 'cushion', 'princess', 'radiant')
+STEP_CUTS = ('emerald', 'asscher')
+CUTS = BRILLIANT_CUTS + STEP_CUTS
+# Length : width for each cut's usual shape.
+RATIO = {'round': 1, 'oval': 1.4, 'pear': 1.55, 'marquise': 2.0, 'heart': 1.0, 'cushion': 1.08, 'princess': 1,
+         'radiant': 1.25, 'emerald': 1.4, 'asscher': 1}
+
+
+@dataclass
+class Stone:
+    cut: str
+    length: float
+    width: float
+    solid: Solid
+    girdle_top: float          # z of the girdle's top edge (stone sits with its girdle at z 0)
+    crown: float               # table above the girdle top
+    pavilion: float            # culet below the girdle bottom
+    outline: object = field(repr=False, default=None)
+
+    def seat(self, clearance=.04, depth_extra=.2, hole=None):
+        """A seat cutter: the girdle outline as a short wall, a cone for the pavilion, and a drilled hole."""
+        r = self.width / 2 * (1 + clearance / 2)
+        if self.cut == 'round':
+            wall = Cylinder(r, 1.6, align=None).moved(Location((0, 0, -self.girdle_top)))
+            cone = Cone(r, max(.2, r * .25), self.pavilion + depth_extra, align=None).moved(Location((0, 0, -self.girdle_top - self.pavilion - depth_extra)))
+            parts = [wall, cone]
+            if hole:
+                parts.append(Cylinder(hole, 10, align=None).moved(Location((0, 0, -self.girdle_top - 10 + .01))))
+            return Compound(children=parts)
+        # fancy shapes: the stone itself, a bit larger, extruded up
+        s = self.solid.scale(1 + clearance)
+        up = s.moved(Location((0, 0, 1.2)))
+        return Compound(children=[s, up])
+
+
+def gem(cut='round', length=6.5, width=None, *, table=.57, crown_angle=34.5, pavilion_angle=40.75, girdle=.03,
+        star=.5, lower=.77, facets=64):
+    """A faceted stone with its girdle centred on z 0, table up. Length along X, width along Y, in mm."""
+    if width is None:
+        width = length / RATIO.get(cut, 1)
+    out = _outline(cut, length, width)
+    R = max(length, width) / 2
+    gt = girdle * min(length, width)          # girdle thickness
+    g0, g1 = gt / 2, -gt / 2
+    size = R * 2
+    P = lambda t, z, k=1.0: (out(t) * k * math.cos(t), out(t) * k * math.sin(t), z)
+    inside = (0, 0, 0)
+    planes = []
+    # faceted girdle: vertical planes
+    for i in range(facets):
+        t0, t1 = i * TAU / facets, (i + 1) * TAU / facets
+        a, b = P(t0, 0), P(t1, 0)
+        planes.append(_plane3(a, b, (a[0], a[1], 1), inside))
+    rmin = min(length, width) / 2
+    if cut in STEP_CUTS:
+        crown_h = math.tan(math.radians(crown_angle)) * (1 - table) * rmin * .95
+        pav_h = math.tan(math.radians(pavilion_angle + 6)) * rmin * .98
+        # crown: three steps from the girdle to the table; pavilion: three steps to a keel
+        levels_c = [(1.0, g0), (.84, g0 + crown_h * .45), (.70 + (table - .57) * .5, g0 + crown_h * .78), (table, g0 + crown_h)]
+        kx = (length - width) / length if length > width else 0.0
+        levels_p = [(1.0, 1.0, g1), (.72, .7, g1 - pav_h * .4), (.45, .4, g1 - pav_h * .72), (max(kx, .02), .02, g1 - pav_h)]
+        n = facets
+        # step facets follow the outline's straight edges: use the octagon's 8 edges
+        edges = _octagon_edges(cut, length, width)
+        for (k1, z1), (k2, z2) in zip(levels_c, levels_c[1:]):
+            for (x0, y0), (x1, y1) in edges:
+                planes.append(_plane3((x0 * k1, y0 * k1, z1), (x1 * k1, y1 * k1, z1), (x0 * k2, y0 * k2, z2), inside))
+        planes.append(((0, 0, g0 + crown_h), Vector(0, 0, 1)))
+        for (kx1, ky1, z1), (kx2, ky2, z2) in zip(levels_p, levels_p[1:]):
+            for (x0, y0), (x1, y1) in edges:
+                planes.append(_plane3((x0 * kx1, y0 * ky1, z1), (x1 * kx1, y1 * ky1, z1), (x0 * kx2, y0 * ky2, z2), inside))
+        solid = _cut_convex(planes, size)
+        return Stone(cut, length, width, solid, g0, crown_h, pav_h, out)
+
+    crown_h = math.tan(math.radians(crown_angle)) * (1 - table) * rmin
+    pav_h = math.tan(math.radians(pavilion_angle)) * rmin
+    # elongated stones keep a short keel instead of a point culet
+    keel = (length - width) / 2 * .38 if length > width * 1.05 else 0
+    T = lambda t: P(t, g0 + crown_h, table)                         # table corner
+    G = lambda t, z=g0: P(t, z)                                     # girdle point
+    def S(t):                                                       # star tip, part way down the crown
+        tz = g0 + crown_h * (1 - star)
+        k = table + (1 - table) * star
+        return P(t, tz, k)
+    C = lambda t: (keel * (1 if math.cos(t) >= 0 else -1) * min(1, abs(math.cos(t)) * 3), 0, g1 - pav_h)
+
+    def Q(t):                                                       # lower-half tip, part way to the culet
+        g = G(t, g1); c = C(t)
+        return tuple(g[i] + (c[i] - g[i]) * lower for i in range(3))
+    planes.append(((0, 0, g0 + crown_h), Vector(0, 0, 1)))          # table
+    for k in range(8):
+        tk = k * TAU / 8 + (TAU / 16 if cut in ('princess', 'radiant', 'cushion') else 0)
+        h = TAU / 16
+        # bezel (kite): table corner, girdle point, and the two star tips beside it
+        planes.append(_plane_fit([T(tk), S(tk - h), G(tk), S(tk + h)], inside))
+        # star: two table corners and the star tip between them
+        planes.append(_plane3(T(tk), T(tk + 2 * h), S(tk + h), inside))
+        # upper halves: girdle points either side of the star tip's azimuth
+        planes.append(_plane3(G(tk), G(tk + h), S(tk + h), inside))
+        planes.append(_plane3(G(tk + h), G(tk + 2 * h), S(tk + h), inside))
+        # pavilion main: culet, girdle point, the lower-half tips beside it
+        planes.append(_plane_fit([C(tk), Q(tk - h), G(tk, g1), Q(tk + h)], inside))
+        # lower halves
+        planes.append(_plane3(G(tk, g1), G(tk + h, g1), Q(tk + h), inside))
+        planes.append(_plane3(G(tk + h, g1), G(tk + 2 * h, g1), Q(tk + h), inside))
+    solid = _cut_convex(planes, size)
+    if cut == 'heart':        # the cleft between the lobes: a V cut down through the stone
+        tri = Polyline((-length / 2 - .5, -width * .16, -size), (-length / 2 + length * .2, 0, -size), (-length / 2 - .5, width * .16, -size), close=True)
+        solid = solid.cut(Solid.extrude(Face(tri), Vector(0, 0, size * 2))).solids()[0]
+    return Stone(cut, length, width, solid, g0, crown_h, pav_h, out)
+
+
+def _octagon_edges(cut, L, W):
+    a, b = L / 2, W / 2
+    k = {'emerald': .14, 'asscher': .25}[cut] * min(L, W)
+    pts = [(a, b - k), (a - k, b), (-a + k, b), (-a, b - k), (-a, -b + k), (-a + k, -b), (a - k, -b), (a, -b + k)]
+    return [(pts[i], pts[(i + 1) % 8]) for i in range(8)]
+
+
+def carat(stone: Stone, density=3.52) -> float:
+    """Weight of the stone in carats (diamond density by default)."""
+    return stone.solid.volume / 1000 * density / .2
+
+
+# --- metal --------------------------------------------------------------------------------------------------------
+
+def tube(points, radius, *, sections=None, ends=True, flat_tip=0.0):
+    """A smooth tapered tube along a spline through points. radius: number or f(u) with u 0..1 along the path.
+    flat_tip: from this u on, the section flattens into a filed ellipse (wider, thinner) like a claw tip."""
+    path = Spline(*[Vector(*p) for p in points])
+    n = sections or max(8, len(points) * 3)
+    rf = radius if callable(radius) else (lambda u: radius)
+    profiles = []
+    for i in range(n + 1):
+        u = i / n
+        p = path.position_at(u); t = path.tangent_at(u)
+        r = rf(u)
+        x_dir = Vector(0, 0, 1).cross(t)
+        if x_dir.length < 1e-6:
+            x_dir = Vector(1, 0, 0)
+        pl = Plane(origin=p, x_dir=x_dir.normalized(), z_dir=t)
+        if flat_tip and u > flat_tip:
+            f = (u - flat_tip) / (1 - flat_tip)
+            profiles.append(Wire.make_ellipse(r * (1 + .3 * f), r * (1 - .35 * f), pl))
+        else:
+            profiles.append(Wire.make_circle(r, pl))
+    body = Solid.make_loft(profiles)
+    if ends:
+        cap0 = Solid.make_sphere(rf(0)).moved(Location(path.position_at(0)))
+        cap1 = Solid.make_sphere(rf(1) * (1 - .35 if flat_tip else 1)).moved(Location(path.position_at(1)))
+        # caps stay separate solids: fusing a sphere into the loft's end leaves slivers the mesher can't close
+        return Compound(children=[body, cap0, cap1])
+    return body
+
+
+def shank_comfort(size=7.0, width=2.0, thickness=1.7, *, dome=.35, comfort=.25, cut_top=0.0):
+    """Comfort-fit band at an exact US size: flat-ish domed outside, softly rounded inside, rounded edges.
+    Profile revolved about the finger (Y) axis. cut_top: leave this arc (radians) open at the top for a head."""
+    r_in = us_inner_diameter(size) / 2
+    w, t = width / 2, thickness
+    pts = []
+    n = 14
+    for i in range(n + 1):            # inside: a gentle convex curve toward the finger
+        y = -w + 2 * w * i / n
+        pts.append((r_in + comfort * (1 - (y / w) ** 2) * -1 + comfort, y))
+    for i in range(n + 1):            # outside dome, back across
+        y = w - 2 * w * i / n
+        pts.append((r_in + t - dome * (y / w) ** 2 * .6 + 0, y))
+    # in the XZ plane we revolve a profile drawn in (radius, y): place it as (x=radius, y=y, z=0) and spin about Y
+    wire = Polyline(*[(x, y, 0) for x, y in pts], close=True)
+    face = make_face(wire)
+    band = revolve(face, Axis.Y, 360)
+    return band, r_in
+
+
+def shank_profile_band(size, width_fn, thick_fn, *, n=48, comfort=.22):
+    """A band whose width and thickness change round the finger (tapered / knife-edge shoulders).
+    width_fn(a), thick_fn(a): mm at angle a from the top (0) to the bottom (pi)."""
+    r_in = us_inner_diameter(size) / 2
+    sections = []
+    for i in range(n):
+        a = i * TAU / n
+        aa = abs(((a + math.pi) % TAU) - math.pi)
+        w, t = width_fn(aa) / 2, thick_fn(aa)
+        rad = Vector(math.sin(a), 0, math.cos(a))
+        tang = Vector(math.cos(a), 0, -math.sin(a))
+        pts = []
+        m = 10
+        for j in range(m + 1):
+            y = -w + 2 * w * j / m
+            pts.append(rad * (r_in + comfort * (1 - (1 - (y / w) ** 2))) + Vector(0, y, 0))
+        for j in range(m + 1):
+            y = w - 2 * w * j / m
+            pts.append(rad * (r_in + t - .3 * (y / w) ** 2) + Vector(0, y, 0))
+        sections.append(Polyline(*pts, close=True))
+    sections.append(sections[0])
+    return Solid.make_loft(sections), r_in
+
+
+# --- settings -----------------------------------------------------------------------------------------------------
+
+@dataclass
+class Piece:
+    name: str
+    metal: list = field(default_factory=list)       # (name, solid)
+    stones: list = field(default_factory=list)      # (name, solid, cut)
+    info: dict = field(default_factory=dict)
+
+    def add_metal(self, name, solid):
+        self.metal.append((name, solid))
+
+    def add_stone(self, name, solid, cut):
+        self.stones.append((name, solid, cut))
+
+
+def _place(stone: Stone, z, spin=0.0, at=(0, 0), tilt=None):
+    s = stone.solid.rotate(Axis.Z, spin)
+    if tilt is not None:   # tilt: (axis, degrees) applied before moving
+        s = s.rotate(tilt[0], tilt[1])
+    return s.moved(Location((at[0], at[1], z)))
+
+
+def claw_path(angle, girdle_r, girdle_z, crown_h, table_r, *, root=(0.95, None), rail=None, bite=.55, claw_r=.4):
+    """Points for a claw at polar angle `angle` round the head: from its root up the pavilion, round the girdle,
+    then bent over so the filed tip lies on the crown `bite` mm in from the girdle."""
+    out = Vector(math.cos(angle), math.sin(angle), 0)
+    at = lambda r, z: tuple(out * r + Vector(0, 0, z))
+    crown_at = lambda r: girdle_z + crown_h * min(1, max(0, (girdle_r - r) / max(girdle_r - table_r, 1e-6)))
+    root_r, root_z = root
+    pts = [at(root_r, root_z)]
+    if rail:
+        pts.append(at(rail[0] + .08, rail[1]))
+    tip = girdle_r - bite
+    pts += [at(girdle_r + .05, girdle_z - .7), at(girdle_r + claw_r * .55, girdle_z + .05),
+            at(girdle_r + claw_r * .2, crown_at(girdle_r - .12) + claw_r * .55), at(tip, crown_at(tip) + claw_r * .42)]
+    return pts
+
+
+def table_of(stone):
+    return .57 if stone.cut not in STEP_CUTS else .62
+
+
+def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, rails=True, spin=None, root_z=None):
+    """Basket head: claws rising from the band, one or two gallery rails, the centre stone with its girdle at
+    seat_z + clearance. Returns the girdle z."""
+    R = stone.width / 2
+    girdle_z = seat_z + stone.pavilion + .7                        # culet well clear of the band
+    spin = (45 if prongs == 4 else 30) if spin is None else spin
+    piece.add_stone('Centre stone', _place(stone, girdle_z), stone.cut)
+    rail_z = girdle_z - stone.pavilion * .62
+    rail_r = R * .62
+    for i in range(prongs):
+        a = math.radians(spin + i * 360 / prongs)
+        pts = claw_path(a, R, girdle_z + stone.girdle_top, stone.crown, R * table_of(stone), root=(.95 if root_z is None else rail_r * .95, seat_z - .25 if root_z is None else root_z),
+                        rail=(rail_r, rail_z), claw_r=claw_r * .8)
+        radius = lambda u, cr=claw_r: cr * (1 - .18 * min(1, u / .7) - .08 * max(0, (u - .7) / .3))
+        piece.add_metal('Claw %d' % i, tube(pts, radius, sections=26, flat_tip=.82))
+    if rails:
+        piece.add_metal('Gallery rail', Solid.make_torus(rail_r, .27).moved(Location((0, 0, rail_z))))
+        piece.add_metal('Upper rail', Solid.make_torus(R * .86, .22).moved(Location((0, 0, girdle_z - stone.pavilion * .22))))
+    return girdle_z
+
+
+def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18, cut='round'):
+    """A ring of small stones round the centre stone, in a frame with drilled seats and shared beads."""
+    Rc = centre.width / 2
+    m = gem('round', melee)
+    Rh = Rc + gap + melee / 2 + .08
+    n = max(8, int(TAU * Rh / (melee * 1.12)))
+    z = girdle_z - centre.girdle_top - m.crown * .2 - .15
+    top = z - m.girdle_top                                           # frame top at the small stones' girdle
+    frame_h = m.pavilion + .4
+    ri, ro = Rh - melee / 2 - .12, Rh + melee / 2 + .22
+    prof = Polyline((ri, 0, top), (ro, 0, top), (ro - .08, 0, top - .25), (ro - .45, 0, top - frame_h),
+                    (ri + .1, 0, top - frame_h), (ri, 0, top - frame_h + .15), close=True)
+    frame = revolve(Face(prof), Axis.Z, 360)
+    seats = []
+    for k in range(n):
+        a = k * TAU / n
+        p = (Rh * math.cos(a), Rh * math.sin(a))
+        piece.add_stone('Halo stone %02d' % k, _place(m, z, spin=math.degrees(a) + 7 * k, at=p), 'round')
+        seat = m.seat(hole=melee * .28)
+        seats.append(seat.moved(Location((p[0], p[1], z))))
+    frame = frame.cut(*[so for c in seats for so in c.solids()])
+    piece.add_metal('Halo frame', frame)
+    # shared beads: between each pair of stones, one on the outer edge and one on the inner
+    for k in range(n):
+        a = (k + .5) * TAU / n
+        for rr in (Rh + melee / 2 * .74, Rh - melee / 2 * .74):
+            piece.add_metal('Halo bead', Solid.make_sphere(.17).moved(Location((rr * math.cos(a), rr * math.sin(a), top + .08))))
+    piece.info['halo_stones'] = n
+    return z, ro, top - frame_h
+
+
+def cathedral_arches(piece: Piece, r_out, rail_r, rail_z, *, width=1.9, thick=1.35, spread=48):
+    """The band's shoulders lift off the band, following its curve, and sweep up in arches to the head's rail."""
+    for side in (-1, 1):
+        a0 = math.radians(spread)
+        rmid = r_out - thick * .45
+        start = Vector(side * rmid * math.sin(a0), 0, rmid * math.cos(a0))
+        t0 = Vector(-side * math.cos(a0), 0, math.sin(a0))                 # along the band, toward the top
+        top = Vector(side * (rail_r + .1), 0, rail_z + .05)
+        mid = Vector(side * (rail_r + (rmid * math.sin(a0) - rail_r) * .42), 0, (start.Z + top.Z) / 2 + .9)
+        path = Spline(start, mid, top, tangents=(t0, Vector(-side * .5, 0, .85).normalized()))
+        secs, n = [], 16
+        for i in range(n + 1):
+            u = i / n
+            p = path.position_at(u); t = path.tangent_at(u)
+            w = width * (1 - .42 * u ** 1.3); h = thick * (1 - .38 * u)
+            pl = Plane(origin=p, x_dir=Vector(0, 1, 0), z_dir=t)
+            secs.append(_rounded_rect(pl, w, h))
+        piece.add_metal('Cathedral arch %s' % ('L' if side < 0 else 'R'), Solid.make_loft(secs))
+
+
+def _rounded_rect(pl, w, h, r=None):
+    r = r or min(w, h) * .42
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        for k in range(5):
+            a = math.radians(a0 + k * 22.5)
+            pts.append(pl.from_local_coords((cx + r * math.cos(a), cy + r * math.sin(a), 0)))
+    return Polyline(*pts, close=True)
+
+
+def head_foot(piece: Piece, z, r=1.5):
+    """A low rounded collet where the claws gather, sunk into the band so it reads as one piece of metal."""
+    piece.add_metal('Head foot', _ellipsoid(r, r * .62, .7).moved(Location((0, 0, z))))
+
+
+def _ellipsoid(a, b, c):
+    from build123d import Matrix
+    s = Solid.make_sphere(1)
+    return s.transform_geometry(Matrix([[a, 0, 0, 0], [0, b, 0, 0], [0, 0, c, 0]]))
+
+
+# --- rings --------------------------------------------------------------------------------------------------------
+
+def _band(piece, size, width, thickness):
+    band, r_in = shank_comfort(size, width, thickness)
+    piece.add_metal('Comfort-fit band', band)
+    piece.info.update(size_us=size, inner_diameter_mm=round(2 * r_in, 2), band_width_mm=width, band_thickness_mm=thickness)
+    return r_in, r_in + thickness
+
+
+def ring_solitaire(size=7, cut='round', length=6.5, *, prongs=4, band=(1.9, 1.65)):
+    """Solitaire in a basket: comfort-fit band, two gallery rails, filed claws."""
+    p = Piece('Solitaire basket')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    head_foot(p, top - .1)
+    gz = solitaire_head(p, stone, top + .6, prongs=prongs)
+    p.info.update(centre_cut=cut, centre_ct=round(carat(stone), 2), head_height_mm=round(gz + stone.crown + stone.girdle_top - top, 2))
+    return p
+
+
+def ring_halo(size=7, cut='round', length=6.0, *, melee=1.25, band=(1.8, 1.6)):
+    """Halo: the centre stone in four claws, ringed by small stones in a drilled frame that the claws carry."""
+    p = Piece('Halo')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    head_foot(p, top - .1, r=1.7)
+    gz = solitaire_head(p, stone, top + .9, prongs=4, rails=False)
+    hz, hr, hbottom = halo(p, stone, gz, melee=melee)
+    # an under-gallery ring ties the claws together below the halo
+    p.add_metal('Under gallery', Solid.make_torus(stone.width / 2 * .66, .3).moved(Location((0, 0, (hbottom + top) / 2 + .2))))
+    p.info.update(centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
+def ring_cathedral(size=7, cut='round', length=6.5, *, band=(2.0, 1.7)):
+    """Cathedral: the band's shoulders rise in arches either side of a four-claw basket and hold it up."""
+    p = Piece('Cathedral')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    rail_z = top + 1.3 + stone.pavilion + .7 - stone.pavilion * .62    # where solitaire_head puts its gallery rail
+    gz = solitaire_head(p, stone, top + 1.3, prongs=4, root_z=rail_z - .35)
+    rail_r = stone.width / 2 * .62
+    cathedral_arches(p, top, rail_r, rail_z, width=band[0], thick=band[1] * .9)
+    p.info.update(centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p

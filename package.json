@@ -46,7 +46,9 @@
     "test:face-outline": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-face-outline.mjs",
     "test:texture-capture": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-texture-capture.mjs",
     "test:uv-flow": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-uv-flow.mjs",
-    "test:reality": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-reality.mjs"
+    "test:reality": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-reality.mjs",
+    "test:cad3": "python3 scripts/cad3/test_ames_cad.py",
+    "cad3:rings": "python3 scripts/cad3/create_rings.py"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.3.0",
