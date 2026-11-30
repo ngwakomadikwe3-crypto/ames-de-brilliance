@@ -15,7 +15,8 @@ const replacement=anchor.replace('mesh.geometry,id,source', "mesh.geometry,(hand
           if(diameter>0)material.attenuationDistance=diameter*.70
         }
       }`;
-if(!source.includes(replacement)){
+// (ames-engine 0.1.37 ships this change, with the photographic-finish argument added to the call)
+if(!source.includes(replacement)&&!source.includes("if(typeof layout==='string' && mesh.parent){")){
   if(!source.includes(anchor))throw Error('Mounted gemstone renderer has changed.');
   await writeFile(file,source.replace(anchor,replacement));
 }
@@ -50,7 +51,7 @@ const watchReflection=`vec3 room=textureCubeUV(envMap,envMapRotation*d,amesSoftn
         return room;`;
 const cacheKey="ames-physical-bvh-v8-${smooth ? 's' : 'f'}";
 const watchKey=cacheKey+"-${id.startsWith('watch-')?'watch':'studio'}";
-if(!studioGem.includes(watchReflection)){
+if(!studioGem.includes(watchReflection)&&!studioGem.includes('amesRoomGain')){   // 0.1.37 ships it (with the photographic finish's room gain)
   if(!studioGem.includes(reflection)||!studioGem.includes(cacheKey))throw Error('Watch lighting hooks have changed.');
   await writeFile(gemFile,studioGem.replace(reflection,watchReflection).replace(cacheKey,watchKey));
 }
