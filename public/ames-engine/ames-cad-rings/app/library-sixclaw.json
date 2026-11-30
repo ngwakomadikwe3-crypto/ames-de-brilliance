@@ -18,7 +18,7 @@
     "platinum 950": 3.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-round.glb",
-   "bytes": 291004
+   "bytes": 279276
   },
   "sixclaw-oval": {
    "band_style": "comfort",
@@ -37,7 +37,7 @@
     "platinum 950": 3.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-oval.glb",
-   "bytes": 266896
+   "bytes": 255376
   },
   "sixclaw-pear": {
    "band_style": "comfort",
@@ -56,7 +56,7 @@
     "platinum 950": 3.72
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-pear.glb",
-   "bytes": 282260
+   "bytes": 272056
   },
   "sixclaw-marquise": {
    "band_style": "comfort",
@@ -75,7 +75,7 @@
     "platinum 950": 3.77
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-marquise.glb",
-   "bytes": 376972
+   "bytes": 368020
   },
   "sixclaw-heart": {
    "band_style": "comfort",
@@ -94,7 +94,7 @@
     "platinum 950": 3.72
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-heart.glb",
-   "bytes": 203384
+   "bytes": 194380
   },
   "sixclaw-cushion": {
    "band_style": "comfort",
@@ -113,7 +113,7 @@
     "platinum 950": 3.87
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-cushion.glb",
-   "bytes": 310144
+   "bytes": 298404
   },
   "sixclaw-princess": {
    "band_style": "comfort",
@@ -123,16 +123,16 @@
    "band_thickness_mm": 1.6,
    "setting": "sixclaw",
    "centre_cut": "princess",
-   "centre_ct": 1.28,
+   "centre_ct": 1.56,
    "grams": {
-    "925 silver": 1.99,
-    "18k white gold": 2.82,
-    "18k yellow gold": 2.98,
-    "18k rose gold": 2.9,
-    "platinum 950": 3.97
+    "925 silver": 2.0,
+    "18k white gold": 2.84,
+    "18k yellow gold": 2.99,
+    "18k rose gold": 2.91,
+    "platinum 950": 3.99
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-princess.glb",
-   "bytes": 516096
+   "bytes": 530820
   },
   "sixclaw-radiant": {
    "band_style": "comfort",
@@ -151,7 +151,7 @@
     "platinum 950": 3.85
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-radiant.glb",
-   "bytes": 291992
+   "bytes": 279164
   },
   "sixclaw-emerald": {
    "band_style": "comfort",
@@ -170,7 +170,7 @@
     "platinum 950": 3.84
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-emerald.glb",
-   "bytes": 342372
+   "bytes": 336440
   },
   "sixclaw-asscher": {
    "band_style": "comfort",
@@ -189,7 +189,7 @@
     "platinum 950": 3.9
    },
    "glb": "/ames-engine/ames-cad-rings/web/sixclaw-asscher.glb",
-   "bytes": 391496
+   "bytes": 386744
   }
  }
 }

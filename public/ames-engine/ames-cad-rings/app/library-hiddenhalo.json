@@ -19,7 +19,7 @@
     "platinum 950": 4.04
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-round.glb",
-   "bytes": 362644
+   "bytes": 385300
   },
   "hiddenhalo-oval": {
    "band_style": "comfort",
@@ -33,13 +33,13 @@
    "centre_ct": 0.52,
    "grams": {
     "925 silver": 1.97,
-    "18k white gold": 2.79,
-    "18k yellow gold": 2.94,
+    "18k white gold": 2.8,
+    "18k yellow gold": 2.95,
     "18k rose gold": 2.87,
-    "platinum 950": 3.93
+    "platinum 950": 3.94
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-oval.glb",
-   "bytes": 335480
+   "bytes": 358936
   },
   "hiddenhalo-pear": {
    "band_style": "comfort",
@@ -52,14 +52,14 @@
    "centre_cut": "pear",
    "centre_ct": 0.39,
    "grams": {
-    "925 silver": 1.98,
-    "18k white gold": 2.81,
-    "18k yellow gold": 2.96,
-    "18k rose gold": 2.88,
-    "platinum 950": 3.95
+    "925 silver": 1.99,
+    "18k white gold": 2.83,
+    "18k yellow gold": 2.98,
+    "18k rose gold": 2.9,
+    "platinum 950": 3.98
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-pear.glb",
-   "bytes": 391380
+   "bytes": 402284
   },
   "hiddenhalo-marquise": {
    "band_style": "comfort",
@@ -72,14 +72,14 @@
    "centre_cut": "marquise",
    "centre_ct": 0.23,
    "grams": {
-    "925 silver": 1.98,
-    "18k white gold": 2.81,
-    "18k yellow gold": 2.97,
-    "18k rose gold": 2.89,
-    "platinum 950": 3.96
+    "925 silver": 2.0,
+    "18k white gold": 2.84,
+    "18k yellow gold": 2.99,
+    "18k rose gold": 2.92,
+    "platinum 950": 4.0
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-marquise.glb",
-   "bytes": 484476
+   "bytes": 506984
   },
   "hiddenhalo-heart": {
    "band_style": "comfort",
@@ -92,14 +92,14 @@
    "centre_cut": "heart",
    "centre_ct": 0.78,
    "grams": {
-    "925 silver": 2.0,
-    "18k white gold": 2.83,
-    "18k yellow gold": 2.99,
-    "18k rose gold": 2.91,
-    "platinum 950": 3.99
+    "925 silver": 2.02,
+    "18k white gold": 2.86,
+    "18k yellow gold": 3.02,
+    "18k rose gold": 2.94,
+    "platinum 950": 4.03
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-heart.glb",
-   "bytes": 330968
+   "bytes": 322168
   },
   "hiddenhalo-cushion": {
    "band_style": "comfort",
@@ -114,12 +114,12 @@
    "grams": {
     "925 silver": 2.03,
     "18k white gold": 2.88,
-    "18k yellow gold": 3.03,
+    "18k yellow gold": 3.04,
     "18k rose gold": 2.96,
-    "platinum 950": 4.05
+    "platinum 950": 4.06
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-cushion.glb",
-   "bytes": 386356
+   "bytes": 407260
   },
   "hiddenhalo-princess": {
    "band_style": "comfort",
@@ -127,19 +127,19 @@
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
    "band_thickness_mm": 1.6,
-   "halo_stones": 20,
+   "halo_stones": 19,
    "setting": "hiddenhalo",
    "centre_cut": "princess",
-   "centre_ct": 1.28,
+   "centre_ct": 1.56,
    "grams": {
-    "925 silver": 2.09,
-    "18k white gold": 2.96,
-    "18k yellow gold": 3.12,
-    "18k rose gold": 3.04,
-    "platinum 950": 4.17
+    "925 silver": 2.13,
+    "18k white gold": 3.02,
+    "18k yellow gold": 3.18,
+    "18k rose gold": 3.1,
+    "platinum 950": 4.25
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-princess.glb",
-   "bytes": 614052
+   "bytes": 598256
   },
   "hiddenhalo-radiant": {
    "band_style": "comfort",
@@ -152,14 +152,14 @@
    "centre_cut": "radiant",
    "centre_ct": 0.78,
    "grams": {
-    "925 silver": 2.01,
-    "18k white gold": 2.85,
-    "18k yellow gold": 3.01,
-    "18k rose gold": 2.93,
-    "platinum 950": 4.02
+    "925 silver": 2.03,
+    "18k white gold": 2.87,
+    "18k yellow gold": 3.03,
+    "18k rose gold": 2.95,
+    "platinum 950": 4.05
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-radiant.glb",
-   "bytes": 371796
+   "bytes": 340404
   },
   "hiddenhalo-emerald": {
    "band_style": "comfort",
@@ -167,19 +167,19 @@
    "inner_diameter_mm": 17.32,
    "band_width_mm": 1.8,
    "band_thickness_mm": 1.6,
-   "halo_stones": 16,
+   "halo_stones": 15,
    "setting": "hiddenhalo",
    "centre_cut": "emerald",
    "centre_ct": 0.96,
    "grams": {
-    "925 silver": 2.0,
-    "18k white gold": 2.83,
-    "18k yellow gold": 2.99,
-    "18k rose gold": 2.91,
-    "platinum 950": 3.99
+    "925 silver": 2.02,
+    "18k white gold": 2.87,
+    "18k yellow gold": 3.02,
+    "18k rose gold": 2.95,
+    "platinum 950": 4.04
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-emerald.glb",
-   "bytes": 429592
+   "bytes": 396448
   },
   "hiddenhalo-asscher": {
    "band_style": "comfort",
@@ -193,13 +193,13 @@
    "centre_ct": 1.68,
    "grams": {
     "925 silver": 2.04,
-    "18k white gold": 2.89,
-    "18k yellow gold": 3.05,
-    "18k rose gold": 2.97,
-    "platinum 950": 4.07
+    "18k white gold": 2.9,
+    "18k yellow gold": 3.06,
+    "18k rose gold": 2.98,
+    "platinum 950": 4.09
    },
    "glb": "/ames-engine/ames-cad-rings/web/hiddenhalo-asscher.glb",
-   "bytes": 474396
+   "bytes": 455784
   }
  }
 }

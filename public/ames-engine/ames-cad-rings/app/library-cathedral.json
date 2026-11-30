@@ -18,7 +18,7 @@
     "platinum 950": 4.79
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-round.glb",
-   "bytes": 270280
+   "bytes": 264648
   },
   "cathedral-oval": {
    "band_style": "comfort",
@@ -37,7 +37,7 @@
     "platinum 950": 4.77
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-oval.glb",
-   "bytes": 209140
+   "bytes": 201148
   },
   "cathedral-pear": {
    "band_style": "comfort",
@@ -56,7 +56,7 @@
     "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-pear.glb",
-   "bytes": 265852
+   "bytes": 256072
   },
   "cathedral-marquise": {
    "band_style": "comfort",
@@ -75,7 +75,7 @@
     "platinum 950": 4.85
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-marquise.glb",
-   "bytes": 319984
+   "bytes": 310544
   },
   "cathedral-heart": {
    "band_style": "comfort",
@@ -94,7 +94,7 @@
     "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-heart.glb",
-   "bytes": 250424
+   "bytes": 242892
   },
   "cathedral-cushion": {
    "band_style": "comfort",
@@ -113,7 +113,7 @@
     "platinum 950": 4.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-cushion.glb",
-   "bytes": 297988
+   "bytes": 290968
   },
   "cathedral-princess": {
    "band_style": "comfort",
@@ -123,16 +123,16 @@
    "band_thickness_mm": 1.7,
    "setting": "cathedral",
    "centre_cut": "princess",
-   "centre_ct": 1.28,
+   "centre_ct": 1.56,
    "grams": {
-    "925 silver": 2.44,
-    "18k white gold": 3.46,
-    "18k yellow gold": 3.65,
-    "18k rose gold": 3.55,
-    "platinum 950": 4.87
+    "925 silver": 2.45,
+    "18k white gold": 3.47,
+    "18k yellow gold": 3.66,
+    "18k rose gold": 3.57,
+    "platinum 950": 4.89
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-princess.glb",
-   "bytes": 533668
+   "bytes": 534700
   },
   "cathedral-radiant": {
    "band_style": "comfort",
@@ -151,7 +151,7 @@
     "platinum 950": 4.79
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-radiant.glb",
-   "bytes": 256584
+   "bytes": 248240
   },
   "cathedral-emerald": {
    "band_style": "comfort",
@@ -170,7 +170,7 @@
     "platinum 950": 4.8
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-emerald.glb",
-   "bytes": 318236
+   "bytes": 317024
   },
   "cathedral-asscher": {
    "band_style": "comfort",
@@ -189,7 +189,7 @@
     "platinum 950": 4.81
    },
    "glb": "/ames-engine/ames-cad-rings/web/cathedral-asscher.glb",
-   "bytes": 417944
+   "bytes": 421736
   }
  }
 }

@@ -20,7 +20,7 @@ import ames_export as x  # noqa: E402
 
 SETTINGS = {'solitaire': c.ring_solitaire, 'halo': c.ring_halo, 'cathedral': c.ring_cathedral, 'bezel': c.ring_bezel,
             'hiddenhalo': c.ring_hidden_halo, 'sixclaw': c.ring_six_claw, 'threestone': c.ring_three_stone,
-            'trellis': c.ring_trellis, 'toietmoi': c.ring_toi_et_moi}
+            'trellis': c.ring_trellis, 'toietmoi': c.ring_toi_et_moi, 'tulip': c.ring_tulip, 'split': c.ring_split}
 ap = argparse.ArgumentParser()
 ap.add_argument('--only', default=','.join(SETTINGS))
 ap.add_argument('--cuts', default=','.join(c.CUTS))

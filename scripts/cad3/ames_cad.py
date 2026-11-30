@@ -213,6 +213,8 @@ def gem(cut='round', length=6.5, width=None, *, table=.57, crown_angle=34.5, pav
         a, b = P(t0, 0), P(t1, 0)
         planes.append(_plane3(a, b, (a[0], a[1], 1), inside))
     rmin = min(length, width) / 2
+    if cut == 'princess':
+        return _princess(length, width, out, g0, g1, girdle, table, facets, inside, planes, size)
     if cut in STEP_CUTS:
         crown_h = math.tan(math.radians(crown_angle)) * (1 - table) * rmin * .95
         pav_h = math.tan(math.radians(pavilion_angle + 6)) * rmin * .98
@@ -272,6 +274,43 @@ def gem(cut='round', length=6.5, width=None, *, table=.57, crown_angle=34.5, pav
     return Stone(cut, length, width, solid, g0, crown_h, pav_h, out)
 
 
+def _princess(L, W, out, g0, g1, girdle, table, facets, inside, planes, size):
+    """Princess: a square brilliant. Crown of a bezel per side and a kite at each corner round a square table;
+    pavilion of three nested chevrons per side (each a V of two facets) running down to the culet."""
+    a, b = L / 2, W / 2
+    crown_h = .1 * L
+    pav_h = .52 * L
+    top = g0 + crown_h
+    culet = (0, 0, g1 - pav_h)
+    corners = [(a, b), (-a, b), (-a, -b), (a, -b)]
+    T = lambda x, y: (x * table, y * table, top)
+    planes.append(((0, 0, top), Vector(0, 0, 1)))
+    for i in range(4):
+        (x0, y0), (x1, y1) = corners[i], corners[(i + 1) % 4]
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        # crown bezel: from the middle of the girdle edge up to the table edge
+        planes.append(_plane3((x0 * .55 + mx * .45, y0 * .55 + my * .45, g0), (x1 * .55 + mx * .45, y1 * .55 + my * .45, g0), T(mx, my), inside))
+        # corner kite: from where the bezels either side of the corner start on the girdle, up to the table corner
+        (px, py) = corners[i - 1]
+        pmx, pmy = (px + x0) / 2, (py + y0) / 2
+        planes.append(_plane3((x0 * .55 + mx * .45, y0 * .55 + my * .45, g0), (x0 * .55 + pmx * .45, y0 * .55 + pmy * .45, g0), T(x0, y0), inside))
+        # pavilion chevrons: corner line goes deeper than the mid line at each step
+        # a bowl, steep at the girdle and flatter toward the culet, so each chevron step is its own facet
+        dz = lambda f, k: g1 - pav_h * (1 - (1 - f) ** k)
+        cl = lambda f, x=x0, y=y0: (x * (1 - f), y * (1 - f), dz(f, 1.5))
+        cr = lambda f, x=x1, y=y1: (x * (1 - f), y * (1 - f), dz(f, 1.5))
+        ml = lambda f: (mx * (1 - f), my * (1 - f), dz(f, 1.9))
+        def down(pp, q, r):          # a pavilion facet always faces down and out
+            o, n = _plane3(pp, q, r, inside)
+            return (o, -n) if n.Z > 0 else (o, n)
+        for f, g in ((.0, .0), (.32, .18), (.62, .44)):
+            g2 = g + .3
+            planes.append(down(cl(f), ml(g), ml(g2)))
+            planes.append(down(cr(f), ml(g2), ml(g)))
+    solid = _cut_convex(planes, size)
+    return Stone('princess', L, W, solid, g0, crown_h, pav_h, out)
+
+
 def _octagon_edges(cut, L, W):
     a, b = L / 2, W / 2
     k = {'emerald': .14, 'asscher': .25}[cut] * min(L, W)
@@ -286,7 +325,7 @@ def carat(stone: Stone, density=3.52) -> float:
 
 # --- metal --------------------------------------------------------------------------------------------------------
 
-def tube(points, radius, *, sections=None, ends=True, flat_tip=0.0):
+def tube(points, radius, *, sections=None, ends=True, flat_tip=0.0, flatten=(.3, .35)):
     """A smooth tapered tube along a spline through points. radius: number or f(u) with u 0..1 along the path.
     flat_tip: from this u on, the section flattens into a filed ellipse (wider, thinner) like a claw tip."""
     path = Spline(*[Vector(*p) for p in points])
@@ -303,13 +342,13 @@ def tube(points, radius, *, sections=None, ends=True, flat_tip=0.0):
         pl = Plane(origin=p, x_dir=x_dir.normalized(), z_dir=t)
         if flat_tip and u > flat_tip:
             f = (u - flat_tip) / (1 - flat_tip)
-            profiles.append(Wire.make_ellipse(r * (1 + .3 * f), r * (1 - .35 * f), pl))
+            profiles.append(Wire.make_ellipse(r * (1 + flatten[0] * f), r * (1 - flatten[1] * f), pl))
         else:
             profiles.append(Wire.make_circle(r, pl))
     body = Solid.make_loft(profiles)
     if ends:
         cap0 = Solid.make_sphere(rf(0)).moved(Location(path.position_at(0)))
-        cap1 = Solid.make_sphere(rf(1) * (1 - .35 if flat_tip else 1)).moved(Location(path.position_at(1)))
+        cap1 = Solid.make_sphere(rf(1) * (1 - flatten[1] if flat_tip else 1)).moved(Location(path.position_at(1)))
         # caps stay separate solids: fusing a sphere into the loft's end leaves slivers the mesher can't close
         return Compound(children=[body, cap0, cap1])
     return body
@@ -447,7 +486,7 @@ def _ring_on_outline(stone: Stone, k, z, tube_r):
         return _scale_xy(Solid.make_torus(1, tube_r / min(rx, ry)), rx, ry, min(rx, ry)).moved(Location((0, 0, z)))
 
 
-def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, rails=True, root_z=None, rail_k=.62, trellis=False):
+def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, rails=True, root_z=None, rail_k=.62, trellis=False, tulip=False):
     """Basket head: claws rising from the band, two gallery rails, the centre stone with its girdle at
     seat_z + clearance. Claws sit on the stone's actual outline. Returns (girdle z, rail z)."""
     girdle_z = seat_z + stone.pavilion + .7                        # culet well clear of the band
@@ -468,7 +507,11 @@ def solitaire_head(piece: Piece, stone: Stone, seat_z, *, prongs=4, claw_r=.48, 
                 ca, sa = math.cos(sweep_back), math.sin(sweep_back)
                 pts[k] = (x * ca - y * sa, x * sa + y * ca, z)
         radius = lambda u, cr=claw_r: cr * (1 - .18 * min(1, u / .7) - .08 * max(0, (u - .7) / .3))
-        piece.add_metal('Claw %d' % i, tube(pts, radius, sections=26, flat_tip=.82))
+        if tulip:     # petals: each claw widens into a flat leaf as it rises and cups the stone
+            radius = lambda u, cr=claw_r: cr * (.75 + .25 * math.sin(math.pi * min(1, u * 1.1)))
+            piece.add_metal('Petal %d' % i, tube(pts, radius, sections=28, flat_tip=.22, flatten=(2.6, .55)))
+        else:
+            piece.add_metal('Claw %d' % i, tube(pts, radius, sections=26, flat_tip=.82))
     if rails:
         piece.add_metal('Gallery rail', _ring_on_outline(stone, rail_k, rail_z, .27))
         piece.add_metal('Upper rail', _ring_on_outline(stone, .86, girdle_z - stone.pavilion * .22, .22))
@@ -479,42 +522,50 @@ def halo(piece: Piece, centre: Stone, girdle_z, *, melee=1.3, gap=.18, drop=0.0,
     """Small stones round the centre stone following its outline, in a frame with drilled seats and shared beads."""
     m = gem('round', melee)
     off = gap + melee / 2 + .08
-    curve = lambda t: (centre.outline(t) + off)
-    # even spacing along the curve
-    N = 720
-    pts = [(curve(t) * math.cos(t), curve(t) * math.sin(t)) for t in [i * TAU / N for i in range(N)]]
-    seg = [math.dist(pts[i], pts[(i + 1) % N]) for i in range(N)]
+    from shapely.geometry import Polygon
+    shape = Polygon([(centre.outline(t) * math.cos(t), centre.outline(t) * math.sin(t)) for t in [i * TAU / 360 for i in range(360)]])
+    def ring_at(d):
+        """The outline grown by d mm all round (round corners), as a closed list of points."""
+        g = shape.buffer(d, quad_segs=24) if d else shape
+        return list(g.exterior.coords)[:-1]
+    path = ring_at(off)
+    seg = [math.dist(path[i], path[(i + 1) % len(path)]) for i in range(len(path))]
     L = sum(seg)
     n = max(8, int(L / (melee * 1.1)))
-    step, acc, picks, j = L / n, 0.0, [], 0
-    for i in range(N):
-        if acc >= j * step - 1e-9 and j < n:
-            picks.append(i); j += 1
-        acc += seg[i]
+    def at_length(s):
+        s %= L
+        for i, d in enumerate(seg):
+            if s <= d:
+                (x0, y0), (x1, y1) = path[i], path[(i + 1) % len(path)]
+                f = s / d if d else 0
+                return x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
+            s -= d
+        return path[0]
+    centres = [at_length(k * L / n) for k in range(n)]
+    gaps = [at_length((k + .5) * L / n) for k in range(n)]
     z = girdle_z - centre.girdle_top - m.crown * .2 - .15 - drop
     top = z - m.girdle_top                                           # frame top at the small stones' girdle
     frame_h = m.pavilion + .4
     def outline_wire(d, zz):
-        q = [((curve(t) + d) * math.cos(t), (curve(t) + d) * math.sin(t), zz) for t in [i * TAU / 120 for i in range(120)]]
-        return Polyline(*q, close=True)
+        return Polyline(*[(x, y, zz) for x, y in ring_at(off + d)[::2]], close=True)
     outer = Solid.make_loft([outline_wire(melee / 2 + .22, top), outline_wire(melee / 2 + .17, top - .25),
                              outline_wire(melee / 2 - .2, top - frame_h)])
     inner = Solid.extrude(Face(outline_wire(-melee / 2 - .12, top - frame_h - 1)), Vector(0, 0, frame_h + 2))
     frame = outer.cut(inner)
     seats = []
-    for k, i in enumerate(picks):
-        x, y = pts[i]
+    for k, (x, y) in enumerate(centres):
         loc = Location((x, y, z)) * Location((0, 0, 0), (0, 0, 1), 7 * k)
         piece.add_stone('%s stone %02d' % (name, k), m.solid.moved(loc), 'round', m.solid, loc)
         seats += m.seat(hole=melee * .28).moved(Location((x, y, z))).solids()
     piece.add_metal('%s frame' % name, frame.cut(*seats))
-    for k in range(len(picks)):
-        i = (picks[k] + picks[(k + 1) % len(picks)] + (N if k == len(picks) - 1 else 0)) // 2 % N
-        t = i * TAU / N
+    # shared beads between neighbours, one each side of the row (along the row's normal)
+    for k, (x, y) in enumerate(gaps):
+        x2, y2 = at_length((k + .5) * L / n + .05)
+        tx, ty = x2 - x, y2 - y; tl = math.hypot(tx, ty) or 1
+        nx, ny = ty / tl, -tx / tl
         for d in (melee / 2 * .74, -melee / 2 * .74):
-            r = curve(t) + d
-            piece.add_metal('%s bead' % name, Solid.make_sphere(.17).moved(Location((r * math.cos(t), r * math.sin(t), top + .08))))
-    piece.info['halo_stones'] = len(picks)
+            piece.add_metal('%s bead' % name, Solid.make_sphere(.17).moved(Location((x + nx * d, y + ny * d, top + .08))))
+    piece.info['halo_stones'] = n
     return z, top - frame_h
 
 
@@ -793,4 +844,55 @@ def ring_eternity(size=7, *, melee=2.0, band=(2.4, 1.8)):
     step = TAU * outer / n
     pave_band(p, size, band[1], melee=melee, per_side=n // 2, start=step / 2 / outer, step=step)
     p.info.update(setting='eternity', stones=n)
+    return p
+
+
+def ring_tulip(size=7, cut='round', length=6.5, *, band=(1.9, 1.65)):
+    """Tulip: the claws open out into flat petals that cup the stone, like a tulip head."""
+    p = Piece('Tulip')
+    r_in, top = _band(p, size, *band)
+    stone = gem(cut, length)
+    head_foot(p, top - .1)
+    h = Piece('head')
+    solitaire_head(h, stone, top + .6, prongs=4, claw_r=.5, tulip=True)
+    _head_along_finger(p, h, stone)
+    p.info.update(setting='tulip', centre_cut=cut, centre_ct=round(carat(stone), 2))
+    return p
+
+
+def ring_split(size=7, cut='round', length=6.5, *, band=(1.9, 1.65), split_at=42):
+    """Split shank: each shoulder divides into two slim rails that open out and carry the head between them."""
+    p = Piece('Split shank')
+    r_in, top = _band(p, size, *band)
+    w, t = band
+    # cut the band away over the top where it splits
+    a0 = math.radians(split_at)
+    wedge = Polyline((0, 0, 0), (40 * math.sin(-a0), 0, 40 * math.cos(-a0)), (0, 0, 40), (40 * math.sin(a0), 0, 40 * math.cos(a0)), close=True)
+    cutter = Solid.extrude(Face(wedge).moved(Location((0, -5, 0))), Vector(0, 10, 0))
+    p.metal[0] = (p.metal[0][0], p.metal[0][1].cut(cutter))
+    stone = gem(cut, length)
+    h = Piece('head')
+    _, rail_z = solitaire_head(h, stone, top + .6, prongs=4)
+    _head_along_finger(p, h, stone)
+    turned = stone.length > stone.width * 1.02 or stone.cut in ('pear', 'marquise', 'heart')
+    half_along = (stone.outline(0) if turned else stone.outline(math.pi / 2)) * .62     # rail half-span along the finger
+    rmid = r_in + t / 2
+    a1 = math.radians(2.5)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            secs = []
+            n = 14
+            pts = []
+            for i in range(n + 1):
+                u = i / n
+                a = sx * (a0 + math.radians(1.5) - (a0 + math.radians(1.5) - a1) * u)    # starts at the cut, matching the band
+                y = sy * (w * .25 + (half_along + .25 - w * .25) * u ** 1.6)
+                rr = rmid + (rail_z - .15 - rmid) * u ** 2.5               # rising at the end into the gallery rail
+                pts.append(Vector(rr * math.sin(a), y, rr * math.cos(a)))
+            for i in range(n + 1):
+                tg = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
+                pl = Plane(origin=pts[i], x_dir=Vector(0, 1, 0).cross(tg).normalized(), z_dir=tg)
+                secs.append(_rounded_rect(pl, w * (.5 - .06 * u), t * (.98 - .14 * u), r=min(w * .5, t) * .3))
+            p.add_metal('Split rail', Solid.make_loft(secs))
+    p.info.update(setting='split', centre_cut=cut, centre_ct=round(carat(stone), 2))
     return p

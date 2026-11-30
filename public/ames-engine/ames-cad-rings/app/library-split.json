@@ -1,0 +1,195 @@
+{
+ "size_us": 7,
+ "rings": {
+  "split-round": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "round",
+   "centre_ct": 0.98,
+   "grams": {
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.82,
+    "platinum 950": 3.87
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-round.glb",
+   "bytes": 231536
+  },
+  "split-oval": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "oval",
+   "centre_ct": 0.52,
+   "grams": {
+    "925 silver": 1.9,
+    "18k white gold": 2.7,
+    "18k yellow gold": 2.85,
+    "18k rose gold": 2.77,
+    "platinum 950": 3.8
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-oval.glb",
+   "bytes": 214772
+  },
+  "split-pear": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "pear",
+   "centre_ct": 0.39,
+   "grams": {
+    "925 silver": 1.93,
+    "18k white gold": 2.74,
+    "18k yellow gold": 2.89,
+    "18k rose gold": 2.81,
+    "platinum 950": 3.85
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-pear.glb",
+   "bytes": 273404
+  },
+  "split-marquise": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "marquise",
+   "centre_ct": 0.23,
+   "grams": {
+    "925 silver": 1.95,
+    "18k white gold": 2.77,
+    "18k yellow gold": 2.92,
+    "18k rose gold": 2.84,
+    "platinum 950": 3.9
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-marquise.glb",
+   "bytes": 368788
+  },
+  "split-heart": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "heart",
+   "centre_ct": 0.78,
+   "grams": {
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.83,
+    "platinum 950": 3.87
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-heart.glb",
+   "bytes": 195844
+  },
+  "split-cushion": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "cushion",
+   "centre_ct": 0.96,
+   "grams": {
+    "925 silver": 1.94,
+    "18k white gold": 2.75,
+    "18k yellow gold": 2.9,
+    "18k rose gold": 2.83,
+    "platinum 950": 3.87
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-cushion.glb",
+   "bytes": 251540
+  },
+  "split-princess": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "princess",
+   "centre_ct": 1.56,
+   "grams": {
+    "925 silver": 2.0,
+    "18k white gold": 2.84,
+    "18k yellow gold": 2.99,
+    "18k rose gold": 2.92,
+    "platinum 950": 4.0
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-princess.glb",
+   "bytes": 485488
+  },
+  "split-radiant": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "radiant",
+   "centre_ct": 0.78,
+   "grams": {
+    "925 silver": 1.93,
+    "18k white gold": 2.73,
+    "18k yellow gold": 2.88,
+    "18k rose gold": 2.81,
+    "platinum 950": 3.85
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-radiant.glb",
+   "bytes": 234900
+  },
+  "split-emerald": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "emerald",
+   "centre_ct": 0.96,
+   "grams": {
+    "925 silver": 1.93,
+    "18k white gold": 2.74,
+    "18k yellow gold": 2.88,
+    "18k rose gold": 2.81,
+    "platinum 950": 3.85
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-emerald.glb",
+   "bytes": 295016
+  },
+  "split-asscher": {
+   "band_style": "comfort",
+   "size_us": 7,
+   "inner_diameter_mm": 17.32,
+   "band_width_mm": 1.9,
+   "band_thickness_mm": 1.65,
+   "setting": "split",
+   "centre_cut": "asscher",
+   "centre_ct": 1.68,
+   "grams": {
+    "925 silver": 1.95,
+    "18k white gold": 2.77,
+    "18k yellow gold": 2.92,
+    "18k rose gold": 2.85,
+    "platinum 950": 3.9
+   },
+   "glb": "/ames-engine/ames-cad-rings/web/split-asscher.glb",
+   "bytes": 335656
+  }
+ }
+}

@@ -33,6 +33,9 @@ check(.92 < c.carat(rb) < 1.06, f'6.5 mm round carat {c.carat(rb):.2f}')
 bb = rb.solid.bounding_box()
 check(.57 < bb.size.Z / 6.5 < .64, f'round depth {bb.size.Z / 6.5:.2f}')
 check(len(rb.solid.faces()) >= 57, 'round brilliant facets')
+pr = c.gem('princess', 6.0)
+check(len(pr.solid.faces()) >= 30, f'princess chevrons ({len(pr.solid.faces())} faces)')
+check(.66 < pr.solid.bounding_box().size.Z / 6.0 < .8, 'princess depth')
 
 for cut in c.CUTS:
     s = c.gem(cut, 6.5)
@@ -66,8 +69,8 @@ with tempfile.TemporaryDirectory() as tmp:
         check(.015 < dims < .03, f'{slug} GLB in metres ({dims:.4f})')
 
 # the other settings build in every cut family and keep their centre stone named for the app
-for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone, c.ring_trellis, c.ring_toi_et_moi):
-    for cut in ('round', 'pear', 'emerald'):
+for fn in (c.ring_bezel, c.ring_hidden_halo, c.ring_six_claw, c.ring_three_stone, c.ring_trellis, c.ring_toi_et_moi, c.ring_tulip, c.ring_split):
+    for cut in ('round', 'pear', 'emerald', 'princess'):
         p = fn(cut=cut)
         names = [n for n, _, _ in p.stones]
         check('Centre stone' in names, f'{p.name} {cut} centre stone')

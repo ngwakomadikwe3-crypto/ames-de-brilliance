@@ -18,7 +18,7 @@
     "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-round.glb",
-   "bytes": 238908
+   "bytes": 230056
   },
   "solitaire-oval": {
    "band_style": "comfort",
@@ -37,7 +37,7 @@
     "platinum 950": 3.97
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-oval.glb",
-   "bytes": 221944
+   "bytes": 213144
   },
   "solitaire-pear": {
    "band_style": "comfort",
@@ -56,7 +56,7 @@
     "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-pear.glb",
-   "bytes": 282104
+   "bytes": 271844
   },
   "solitaire-marquise": {
    "band_style": "comfort",
@@ -75,7 +75,7 @@
     "platinum 950": 4.08
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-marquise.glb",
-   "bytes": 375996
+   "bytes": 367212
   },
   "solitaire-heart": {
    "band_style": "comfort",
@@ -94,7 +94,7 @@
     "platinum 950": 4.02
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-heart.glb",
-   "bytes": 203324
+   "bytes": 194388
   },
   "solitaire-cushion": {
    "band_style": "comfort",
@@ -113,7 +113,7 @@
     "platinum 950": 4.03
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-cushion.glb",
-   "bytes": 258768
+   "bytes": 250076
   },
   "solitaire-princess": {
    "band_style": "comfort",
@@ -123,16 +123,16 @@
    "band_thickness_mm": 1.65,
    "setting": "solitaire",
    "centre_cut": "princess",
-   "centre_ct": 1.28,
+   "centre_ct": 1.56,
    "grams": {
-    "925 silver": 2.06,
-    "18k white gold": 2.93,
-    "18k yellow gold": 3.09,
-    "18k rose gold": 3.01,
-    "platinum 950": 4.12
+    "925 silver": 2.07,
+    "18k white gold": 2.94,
+    "18k yellow gold": 3.1,
+    "18k rose gold": 3.02,
+    "platinum 950": 4.13
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-princess.glb",
-   "bytes": 467124
+   "bytes": 483644
   },
   "solitaire-radiant": {
    "band_style": "comfort",
@@ -151,7 +151,7 @@
     "platinum 950": 4.01
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-radiant.glb",
-   "bytes": 243424
+   "bytes": 233252
   },
   "solitaire-emerald": {
    "band_style": "comfort",
@@ -170,7 +170,7 @@
     "platinum 950": 4.01
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-emerald.glb",
-   "bytes": 296420
+   "bytes": 293376
   },
   "solitaire-asscher": {
    "band_style": "comfort",
@@ -189,7 +189,7 @@
     "platinum 950": 4.04
    },
    "glb": "/ames-engine/ames-cad-rings/web/solitaire-asscher.glb",
-   "bytes": 335572
+   "bytes": 334108
   }
  }
 }

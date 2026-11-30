@@ -18,7 +18,7 @@
     "platinum 950": 4.32
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-round.glb",
-   "bytes": 97568
+   "bytes": 87500
   },
   "bezel-oval": {
    "band_style": "comfort",
@@ -37,7 +37,7 @@
     "platinum 950": 3.96
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-oval.glb",
-   "bytes": 96864
+   "bytes": 87668
   },
   "bezel-pear": {
    "band_style": "comfort",
@@ -56,7 +56,7 @@
     "platinum 950": 3.86
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-pear.glb",
-   "bytes": 97224
+   "bytes": 88040
   },
   "bezel-marquise": {
    "band_style": "comfort",
@@ -75,7 +75,7 @@
     "platinum 950": 3.73
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-marquise.glb",
-   "bytes": 98144
+   "bytes": 89052
   },
   "bezel-heart": {
    "band_style": "comfort",
@@ -94,7 +94,7 @@
     "platinum 950": 4.21
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-heart.glb",
-   "bytes": 83252
+   "bytes": 76252
   },
   "bezel-cushion": {
    "band_style": "comfort",
@@ -113,7 +113,7 @@
     "platinum 950": 4.29
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-cushion.glb",
-   "bytes": 97824
+   "bytes": 87792
   },
   "bezel-princess": {
    "band_style": "comfort",
@@ -123,16 +123,16 @@
    "band_thickness_mm": 1.65,
    "setting": "bezel",
    "centre_cut": "princess",
-   "centre_ct": 1.28,
+   "centre_ct": 1.56,
    "grams": {
-    "925 silver": 2.23,
-    "18k white gold": 3.17,
-    "18k yellow gold": 3.34,
-    "18k rose gold": 3.25,
-    "platinum 950": 4.46
+    "925 silver": 2.22,
+    "18k white gold": 3.15,
+    "18k yellow gold": 3.32,
+    "18k rose gold": 3.23,
+    "platinum 950": 4.43
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-princess.glb",
-   "bytes": 77984
+   "bytes": 71912
   },
   "bezel-radiant": {
    "band_style": "comfort",
@@ -151,7 +151,7 @@
     "platinum 950": 4.14
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-radiant.glb",
-   "bytes": 85184
+   "bytes": 78388
   },
   "bezel-emerald": {
    "band_style": "comfort",
@@ -170,7 +170,7 @@
     "platinum 950": 3.93
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-emerald.glb",
-   "bytes": 77708
+   "bytes": 72636
   },
   "bezel-asscher": {
    "band_style": "comfort",
@@ -189,7 +189,7 @@
     "platinum 950": 4.19
    },
    "glb": "/ames-engine/ames-cad-rings/web/bezel-asscher.glb",
-   "bytes": 75720
+   "bytes": 70392
   }
  }
 }
