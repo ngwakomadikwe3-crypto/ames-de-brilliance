@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import {HouseChoices,diamondCuts} from './HouseChoices';
+
+/** Ring settings: the original pavé solitaire, then the AMES CAD library (scripts/cad3). */
+const RING_STYLES: Record<string,string> = {'':'Pavé solitaire',solitaire:'Solitaire',halo:'Halo',cathedral:'Cathedral'};
 import {useAtelierLanguage} from './AtelierLanguage';
 import SizeGuide from './SizeGuide';
 import {SizeChoices,useSizes} from './SizeChoices';
@@ -215,13 +218,15 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
   const setSetting = (next: string) => { chooseSetting(next); sizes.reset(); };
   const [dropCut,setDropCut]=useState('Pear');
   const [ringCut,setRingCut] = useState('');
+  // Ring setting: '' is the original pavé solitaire; the others come from the AMES CAD ring library.
+  const [ringStyle,setRingStyle] = useState('');
   const [cut, setCut] = useState('');
   const [metal,setMetal] = useState('silver');
   const [caseShape,setCaseShape] = useState('Original');
   const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');
-  const baseModel = `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
+  const baseModel = `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting==='ring'&&ringStyle?'ring-'+ringStyle:setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
   const sampleModel=setting==='watch' && strap==='leather'?baseModel+(baseModel.includes('?')?'&':'?')+'leather='+leather:baseModel;
-  const configuration=[setting==='loose'?cut||stone.cut:metal,setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
+  const configuration=[setting==='loose'?cut||stone.cut:metal,setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const modelCut = cut || (stone.id === 'stone-amethyst' ? 'Emerald' : '');
   const src = modelCut
     ? `/ames-engine/gallery-cuts/${modelCut}/${stone.id}.glb?v=11`
@@ -263,12 +268,13 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
           <button key={id} type="button" aria-pressed={setting===id} onClick={()=>setSetting(id)} className={'min-h-10 shrink-0 rounded-full px-4 text-sm '+(setting===id?'font-medium shadow-lg':'border border-white/25')} style={setting===id?{background:'#ffffff',color:'#0c3b2e'}:undefined}>{t(name)}</button>)}
       </div>
       {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
-      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',sizes.configuration].filter(Boolean).join(' · ')}>
+      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',sizes.configuration].filter(Boolean).join(' · ')}>
       {setting !== 'loose' && stone.id !== 'stone-diamond' && <HouseChoices label="Stones" value={mixed} onChange={setMixed} choices={{'':'All '+stone.name.toLowerCase(),mixed:stone.name+' with diamonds'}}/>}
       {setting !== 'loose' && <HouseChoices label="Metal" value={metal} choices={{silver:'Silver',gold:'Gold','rose-gold':'Rose gold'}} onChange={setMetal}/>}
       {setting === 'necklace' && <HouseChoices label="Drop cut" value={dropCut} onChange={setDropCut} choices={{Pear:'Pear',Round:'Round',Oval:'Oval',Cushion:'Cushion'}}/>}
       {setting === 'watch' && <WatchStrap strap={strap} setStrap={setStrap} colour={leather} setColour={setLeather}/>}
       {setting === 'watch' && <HouseChoices label="Case shape" value={caseShape} onChange={setCaseShape} choices={{Original:'Classic rectangle',Square:'Square',Slim:'Slim rectangle',Round:'Round'}}/>}
+      {setting === 'ring' && <HouseChoices label="Setting" value={ringStyle} onChange={setRingStyle} choices={RING_STYLES}/>}
       {setting === 'ring' && <HouseChoices label="Centre cut" value={ringCut} onChange={setRingCut} choices={{'':'Original',...Object.fromEntries(diamondCuts.map(c=>[c,c]))}}/>}
       {setting === 'loose' && <HouseChoices label="Cut" value={cut} onChange={setCut} choices={{'':'Original · '+stone.cut,...Object.fromEntries(diamondCuts.filter(c=>c.toLowerCase()!==stone.cut.toLowerCase()).map(c=>[c,c]))}}/>}
       <SizeChoices sizes={sizes}/>

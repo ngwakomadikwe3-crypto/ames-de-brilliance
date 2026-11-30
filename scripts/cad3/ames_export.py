@@ -20,10 +20,13 @@ def _tessellate(shape, tol, ang):
     """Triangles for every solid in the shape (a compound is meshed part by part)."""
     V, F = [], []
     for so in (shape.solids() or [shape]):
+        t, a = tol, ang
+        if so.bounding_box().diagonal < 1.0:      # beads and grains under a millimetre: a dozen facets read as round
+            t, a = max(tol, .02), max(ang, .75)
         try:
-            verts, tris = so.tessellate(tol, ang)
+            verts, tris = so.tessellate(t, a)
         except AttributeError:            # a face the mesher can't close at this tolerance: try coarser
-            verts, tris = so.tessellate(tol * 4, ang * 2)
+            verts, tris = so.tessellate(t * 4, a * 2)
         o = len(V)
         V += [(v.X, v.Y, v.Z) for v in verts]
         F += [tuple(i + o for i in t) for t in tris]
@@ -58,7 +61,7 @@ def metal_stl(piece, path, tol=.01, ang=.15):
     return body.volume()
 
 
-def to_blender(piece, *, gem_id='stone-diamond', metal_name='Platinum tone | visual study', tol=.012, ang=.2):
+def to_blender(piece, *, gem_id='stone-diamond', metal_name='Platinum tone | visual study', tol=.025, ang=.3):
     """Build the piece as a Blender scene (metres). Returns (metal objects, stone objects)."""
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -92,13 +95,41 @@ def to_blender(piece, *, gem_id='stone-diamond', metal_name='Platinum tone | vis
         sc.collection.objects.link(o)
         return o
 
-    metal, stones = [], []
+    metal, stones, beads = [], [], {}
     for name, solid in piece.metal:
+        if 'bead' in name.lower():
+            # Beads (grains) are identical small spheres: one shared mesh placed many times keeps the GLB small.
+            bb = solid.bounding_box()
+            r = round(bb.size.X / 2, 3)
+            if r not in beads:
+                import bmesh
+                me = bpy.data.meshes.new('Bead %.2f mm' % (2 * r))
+                bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r * .001)
+                bm.to_mesh(me); bm.free(); me.shade_smooth(); me.materials.append(metal_mat)
+                beads[r] = me
+            o = bpy.data.objects.new(name, beads[r])
+            o.location = (bb.center().X * .001, bb.center().Y * .001, bb.center().Z * .001)
+            o['ames_optical_mode'] = 'conductor'
+            sc.collection.objects.link(o)
+            continue
         o = obj(name, solid, metal_mat, False, tol, ang)
         o['ames_optical_mode'] = 'conductor'
         metal.append(o)
+    from mathutils import Matrix
+    shared = {}
     for name, solid, cut in piece.stones:
-        o = obj(name, solid, stone_mat, True, tol * .5, .05)
+        inst = piece.instances.get(name)
+        if inst:
+            proto, loc = inst
+            if id(proto) not in shared:
+                shared[id(proto)] = obj(name + ' proto', proto, stone_mat, True, tol * .5, .05)
+                sc.collection.objects.unlink(shared[id(proto)])
+            o = bpy.data.objects.new(name, shared[id(proto)].data)
+            sc.collection.objects.link(o)
+            t = loc.wrapped.Transformation()
+            o.matrix_world = Matrix([[t.Value(r, 1), t.Value(r, 2), t.Value(r, 3), t.Value(r, 4) * .001] for r in (1, 2, 3)] + [[0, 0, 0, 1]])
+        else:
+            o = obj(name, solid, stone_mat, True, tol * .5, .05)
         o['ames_optical_mode'] = 'closed-dielectric-visual'
         o['ames_gemstone_id'] = gem_id
         o['ames_cut'] = cut
