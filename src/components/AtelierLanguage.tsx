@@ -8,8 +8,12 @@ const dictionaries:Record<string,Record<string,string>>={fr:{...words,Language:'
 function read(){try{const value=localStorage.getItem(key)??'en';return Object.prototype.hasOwnProperty.call(names,value)?value:'en'}catch{return 'en'}}
 function subscribe(fn:()=>void){window.addEventListener('storage',fn);window.addEventListener(key,fn);return ()=>{window.removeEventListener('storage',fn);window.removeEventListener(key,fn)}}
 export function useAtelierLanguage(){const lang=useSyncExternalStore(subscribe,read,()=>'en');return {lang,t:(v:string)=>dictionaries[lang]?.[v]??v};}
-export function LanguageSetting({menu=false}:{menu?:boolean}={}){
+export function LanguageSetting({menu=false,drawer=false}:{menu?:boolean;drawer?:boolean}={}){
   const {lang,t}=useAtelierLanguage();
+  // in the app's main (hamburger) drawer: laid out like the silk background row above it
+  if(drawer)return <label dir={lang==='ar'?'rtl':undefined} className="flex items-center justify-between gap-3 px-5 pt-3 text-sm" data-app-language>{t('Language')}
+    <select value={lang} className="min-h-10 rounded px-2" onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>
+      {Object.entries(names).map(([code,name])=><option lang={code} key={code} value={code}>{name}</option>)}</select></label>;
   // in the house (hamburger) menu: the same plain label + select as the silk background choice
   if(menu)return <label dir={lang==='ar'?'rtl':undefined}>{t('Language')} <select value={lang} onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>
       {Object.entries(names).map(([code,name])=><option lang={code} key={code} value={code}>{name}</option>)}</select></label>;

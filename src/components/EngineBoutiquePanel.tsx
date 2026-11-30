@@ -14,7 +14,6 @@ import MakeItYours from './MakeItYours';
 import ModelViewer from './ModelViewer';
 
 import housePieces from '../lib/boutique-house-pieces.json';
-import PieceComments from './PieceComments';
 import PurchaseActions from './PurchaseActions';
 import { SavePiece } from './PieceAccountActions';
 import { loadPublishedBoutiqueContent, originLabel, stockLabel } from '@/lib/catalogue-content';
@@ -104,7 +103,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
         {piece.availabilityState && <p style={{ marginTop: 4, fontSize: 11, color: '#ffffff' }}>{piece.availabilityState}</p>}
         <div className="mt-4 space-y-3">{piece.listing?.price && piece.listing.stock !== 0 && <PurchaseActions assetId={piece.assetId} />}{piece.listing&&<FollowJeweller target={'listing:'+piece.listing.id}/>}</div>
         {/* Save, comments and SAME together in one row instead of scattered links and pills. */}
-        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><SavePiece assetId={piece.assetId} /><PieceComments assetId={piece.assetId} name={piece.name} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
       </div>
     </div>
   );

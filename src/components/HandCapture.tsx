@@ -31,6 +31,7 @@ export default function HandCapture({ onDone, onCancel }: { onDone: (scan: ScanR
     const back: Kept[] = [], morphs: HandMorph[] = [], depth: number[] = [], width: number[] = [], wristRatio: number[] = [], nails: string[] = [];
     let side: 'right' | 'left' | null = null, sides = 0, palms = 0;
     const votes = { right: 0, left: 0, n: 0 };
+    let wrongWay = 0, flipped = false;
     let last: Pt[] | null = null, lastAt = 0, lastKept = 0, lastMessage = '';
     const say = (m: string) => { if (m !== lastMessage) { lastMessage = m; setMessage(m); } };
 
@@ -84,6 +85,13 @@ export default function HandCapture({ onDone, onCancel }: { onDone: (scan: ScanR
       // turn from the back through the side to the palm is judged against one hand throughout.
       const s = handLabel(label);
       if (s && votes.n < 12) { votes[s]++; votes.n++; side = votes.right >= votes.left ? 'right' : 'left'; }
+      // Some cameras report the hand the other way round. The first step asks for the back of the hand: if a steady
+      // hand keeps reading as a palm for the reported hand, the report is mirrored, so take the other hand (once; the
+      // customer can still change it on the preview).
+      if (want === 'back' && counts_.back === 0 && side && image && !flipped) {
+        wrongWay = viewOf(facing(image, side, aspect)) === 'palm' && motion < 0.02 ? wrongWay + 1 : Math.max(0, wrongWay - 2);
+        if (wrongWay > 45) { side = side === 'right' ? 'left' : 'right'; votes.n = 99; flipped = true; if (debug) debugLog.push({ flipped: side }); }
+      }
       const pre = checkFrame(image, want, side, aspect, motion);
       if (debug && image) debugLog.push({ t: Math.round(now), want, label, side, f: side ? +facing(image, side, aspect).toFixed(2) : null, ok: pre.ok, msg: pre.message, p: [0, 5, 9, 17].map(i => [+image[i].x.toFixed(3), +image[i].y.toFixed(3)]) });
       if (!pre.ok) { say(pre.message); return; }

@@ -9,7 +9,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PARENT, affine } from './clone-hand';
-import type { HandShape, Mm3 } from './hand-profile';
+import type { HandShape, Mm3, NailShape, NailOutline } from './hand-profile';
 import type { TemplateMeasure } from './hand-morph';
 
 const MID_JOINT = [3, 6, 10, 14, 18], BASE_SEG = [[2, 3, 0.4], [5, 6, 0.38], [9, 10, 0.38], [13, 14, 0.38], [17, 18, 0.38]] as const;
@@ -169,6 +169,7 @@ export function buildRealHand(t: HandTemplate, shape: HandShape, skin: Material,
   { nailGeo.computeVertexNormals(); const p = nailGeo.getAttribute('position'), n = nailGeo.getAttribute('normal');
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.35, p.getY(i) + n.getY(i) * 0.35, p.getZ(i) + n.getZ(i) * 0.35);
     p.needsUpdate = true; nailGeo.computeBoundingSphere(); }
+  if (shape.nails) reshapeNails(nailGeo, fit.rest, shape.nails);
   // photo texture: affine map from the fitted rest (x, y) to the photo, fitted on the 21 landmarks
   const pos = skinGeo.getAttribute('position'), uv = new Float32Array(pos.count * 2);
   if (textureUv?.length === 21) {
@@ -211,4 +212,61 @@ export { clampPose } from './joint-limits';
 export function jointBends(bones: Bone[], into: Float32Array) {
   for (let i = 0; i < 21; i++) { const w = Math.min(1, Math.abs(bones[i].quaternion.w)); into[i] = Math.min(1.2, 2 * Math.acos(w) / (Math.PI / 2)); }
   return into;
+}
+
+/** How far the free edge reaches across the nail (v = -1 at one side, 0 the middle, 1 the other side), as a share of
+ *  its reach in the middle, for each outline. */
+export function outlineReach(outline: NailOutline, v: number) {
+  const a = Math.min(1, Math.abs(v));
+  switch (outline) {
+    case 'square': return a < 0.75 ? 1 : 1 - 0.55 * ((a - 0.75) / 0.25) ** 2;          // straight across, softened corners
+    case 'round': return Math.sqrt(Math.max(0, 1 - a * a)) * 0.6 + 0.4;                 // follows the fingertip's curve
+    case 'oval': return Math.sqrt(Math.max(0, 1 - a * a));
+    case 'almond': return Math.max(0, 1 - a ** 1.25);                                    // tapers to a soft point
+  }
+}
+
+/** Give the nails the customer's length and outline. The sculpt's free edge is a short lip (aNail.z > 0) that curls
+ *  over the fingertip; it is moved, as one piece, along the nail's own length so that it reaches `length` mm past the
+ *  plate's end in the middle and the outline's share of that toward the sides. The points where the lip leaves the
+ *  plate move only part of the way, so the plate stretches to meet it smoothly. The plate and the nail bed are
+ *  untouched; aNail.z is kept, so the shader still colours the lip as the free edge. */
+export function reshapeNails(geo: BufferGeometry, rest: Vector3[], nails: NailShape) {
+  const pos = geo.getAttribute('position'), nail = geo.getAttribute('aNail');
+  if (!pos || !nail) return;
+  const TIPS = [4, 8, 12, 16, 20], n = pos.count, p = new Vector3();
+  const group = new Int8Array(n);
+  for (let i = 0; i < n; i++) {
+    p.fromBufferAttribute(pos, i); let best = 0, bd = Infinity;
+    TIPS.forEach((t, k) => { const d = p.distanceToSquared(rest[t]); if (d < bd) { bd = d; best = k; } });
+    group[i] = best;
+  }
+  const BINS = 9, bin = (v: number) => Math.min(BINS - 1, Math.max(0, Math.round((v + 1) / 2 * (BINS - 1))));
+  const lip = (z: number) => Math.min(1, Math.max(0, z / 0.06)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, z / 0.06)));
+  for (let g = 0; g < 5; g++) {
+    const idx: number[] = []; for (let i = 0; i < n; i++) if (group[i] === g) idx.push(i);
+    if (idx.length < 12) continue;
+    // the nail's length direction: from its cuticle to the end of the plate
+    const cut = new Vector3(), end = new Vector3(); let nc = 0, ne = 0;
+    for (const i of idx) { const u = nail.getX(i), z = nail.getZ(i); p.fromBufferAttribute(pos, i);
+      if (u < 0.15 && z === 0) { cut.add(p); nc++; } else if (u > 0.8 && z === 0) { end.add(p); ne++; } }
+    if (!nc || !ne) continue;
+    cut.divideScalar(nc); end.divideScalar(ne);
+    const axis = end.clone().sub(cut).normalize();
+    // how far the plate reaches (z = 0) and the lip reaches (z > 0) along it, across the nail
+    const plate = new Array(BINS).fill(-Infinity), reach = new Array(BINS).fill(-Infinity);
+    for (const i of idx) { p.fromBufferAttribute(pos, i); const d = p.dot(axis), b = bin(nail.getY(i));
+      if (nail.getZ(i) === 0) plate[b] = Math.max(plate[b], d); else reach[b] = Math.max(reach[b], d); }
+    const mid = Math.floor(BINS / 2), plateEnd = plate[mid];
+    if (!Number.isFinite(plateEnd)) continue;
+    const want = Math.max(0.2, nails.length);
+    for (const i of idx) {
+      const z = nail.getZ(i); if (z <= 0) continue;
+      const v = nail.getY(i), b = bin(v);
+      if (!Number.isFinite(reach[b])) continue;
+      const move = (plateEnd + want * outlineReach(nails.outline, v) - reach[b]) * lip(z);
+      pos.setXYZ(i, pos.getX(i) + axis.x * move, pos.getY(i) + axis.y * move, pos.getZ(i) + axis.z * move);
+    }
+  }
+  pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
 }

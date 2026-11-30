@@ -76,16 +76,24 @@ export function checkFrame(image: Pt[] | undefined, want: View, side: 'right' | 
 }
 
 /** Width of the forearm where a bracelet sits, in pixels of a frame 1000 px tall (so frames of any size compare).
- *  On a back view this is the wrist's width; on a side view, as the hand turns in place, its depth. Measured a fifth
- *  of the wrist-to-knuckle length below the wrist landmark: the tracker puts that landmark at the heel of the hand,
- *  where the hand is still wider than the wrist (measuring there read wrists a quarter too wide). */
+ *  On a back view this is the wrist's width; on a side view, as the hand turns in place, its depth. The tracker puts
+ *  its wrist landmark at the heel of the hand, where the hand is still wider than the wrist (measuring there read wrists
+ *  a quarter too wide), and the forearm widens again further down: the wrist is the narrowest cross-section between
+ *  them, so take the narrowest of several (the second narrowest, so one stray edge cannot win). */
 export function wristAcross(img: Pixels, image: Pt[]) {
   const px = image.map(p => ({ x: p.x * img.width, y: p.y * img.height }));
   const L = Math.hypot(px[9].x - px[0].x, px[9].y - px[0].y);
   if (L < 30) return null;
-  const at = { x: px[0].x + (px[0].x - px[9].x) * 0.22, y: px[0].y + (px[0].y - px[9].y) * 0.22 };
-  const w = edgeWidth(img, at, { x: px[9].x - px[0].x, y: px[9].y - px[0].y }, L * 0.9, 2);
-  return w > 4 ? w * 1000 / img.height : null;
+  const along = { x: px[9].x - px[0].x, y: px[9].y - px[0].y };
+  const ws: number[] = [];
+  for (const f of [0.1, 0.16, 0.22, 0.28, 0.34, 0.4]) {
+    const at = { x: px[0].x - along.x * f, y: px[0].y - along.y * f };
+    const w = edgeWidth(img, at, along, L * 0.9, 2);
+    if (w > 4) ws.push(w);
+  }
+  if (ws.length < 3) return null;
+  ws.sort((a, b) => a - b);
+  return ws[1] * 1000 / img.height;
 }
 
 /** Depth of the wrist on a side view, over the wrist-to-middle-knuckle length on the same frame (so the camera

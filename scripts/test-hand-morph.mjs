@@ -121,3 +121,22 @@ const lum = h => { const n = parseInt(h.slice(1), 16); return (n >> 16 & 255) + 
 assert.ok(lum(lighter) > lum('#b07a5a') && lum(darker) < lum('#b07a5a'));
 pass('the tone slider lightens or darkens the scanned tone, keeping its hue');
 console.log(`${ok} ok`);
+
+// --- nails: the customer's length and outline ---------------------------------------------------------------------
+{
+  const { MeshBasicMaterial } = await import('three');
+  const { templateShape } = await import('../src/lib/realistic-hand.ts');
+  const reachOf = (nails) => {
+    const r = buildRealHand(T, { ...templateShape(T), nails }, new MeshBasicMaterial(), new MeshBasicMaterial());
+    const P = r.nails.geometry.getAttribute('position'), A = r.nails.geometry.getAttribute('aNail'), v = new Vector3();
+    const out = { mid: -Infinity, edge: -Infinity, plate: -Infinity };
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.distanceTo(r.rest[12]) > 14) continue;
+      if (A.getZ(i) === 0) out.plate = Math.max(out.plate, v.y); else if (Math.abs(A.getY(i)) < 0.15) out.mid = Math.max(out.mid, v.y); else if (Math.abs(A.getY(i)) > 0.6) out.edge = Math.max(out.edge, v.y); }
+    return out;
+  };
+  const sq = reachOf({ length: 4, outline: 'square' }), al = reachOf({ length: 5, outline: 'almond' }), sh = reachOf({ length: 0.3, outline: 'round' });
+  if (!(sq.mid - sh.mid > 3)) throw new Error('long nails reach further: ' + sq.mid + ' vs ' + sh.mid);
+  if (!(sq.mid - sq.edge < 1.2)) throw new Error('a square nail stays wide');
+  if (!(al.mid - al.edge > 2)) throw new Error('an almond nail tapers');
+  pass('nails take the customer\'s length and outline; the plate itself is untouched');
+}

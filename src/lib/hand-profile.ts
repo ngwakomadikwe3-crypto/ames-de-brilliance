@@ -12,7 +12,11 @@ export type HandShape = {
   fingers: number[]; palm: number; wrist: number; wristDepth: number;
   /** 'right' | 'left': which hand was scanned. */
   side: 'right' | 'left';
+  /** The nails as the capture saw them: free edge past the fingertip (mm) and the tip's outline. Absent = the base hand's. */
+  nails?: NailShape | null;
 };
+export type NailOutline = 'round' | 'square' | 'oval' | 'almond';
+export type NailShape = { length: number; outline: NailOutline };
 export type HandTexture = { image: string; uv: [number, number][] };
 /** morph: the customer's own proportions as a morph of the base hand (src/lib/hand-morph.ts). It is what builds the
  *  hand on every screen; shape is kept alongside for older views. */

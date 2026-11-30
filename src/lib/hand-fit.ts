@@ -143,3 +143,42 @@ export function layLinks(links: Object3D[], axis: Vector3, centre: Vector3, oval
   });
   return () => links.forEach((l, i) => { l.position.copy(saved[i].p); l.quaternion.copy(saved[i].q); });
 }
+
+/** A linked bracelet hanging on the wrist under gravity. `down` is gravity's direction across the wrist, in the
+ *  wrist's own (side, up) coordinates (any length; only its direction counts). The bracelet rests on the wrist's
+ *  highest point and its slack hangs below: an oval as long as the bracelet whose short axis crosses gravity (just
+ *  clearing the wrist there) and whose long axis follows it. Returns the oval's axes as (side, up) directions, its
+ *  semi-axes (mm) and where its centre sits from the wrist's centre (mm, in (side, up)). */
+export function braceletHang(length: number, hs: number, hu: number, linkHalf: number, down: { s: number; u: number }, side = 0.9) {
+  const m = Math.hypot(down.s, down.u) || 1, d = { s: down.s / m, u: down.u / m }, q = { s: -d.u, u: d.s };
+  // how far the wrist reaches along a direction (the support of its oval cross-section)
+  const reach = (v: { s: number; u: number }) => Math.hypot(hs * v.s, hu * v.u);
+  const tilt = Math.abs(d.s * d.u) * 2;                                         // 0 straight up/down or sideways, 1 at 45°
+  const a = reach(q) + side + linkHalf + 0.6 * tilt;                           // a little extra room when the oval sits askew
+  const top = reach(d) + side + linkHalf;
+  let b = top, hi = top + 80;
+  if (ellipsePerimeter(a, b) < length) {
+    let lo = b;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (ellipsePerimeter(a, mid) > length) hi = mid; else lo = mid; }
+    b = lo;
+  }
+  const drop = b - top;
+  return { a, b, across: q, along: d, centre: { s: d.s * drop, u: d.u * drop }, drop };
+}
+
+/** Ring sizes the customer may know: US/Canada and UK/South Africa letters, with the inner diameter (mm). */
+export const RING_SIZES = ([[3, 'F'], [3.5, 'G'], [4, 'H'], [4.5, 'I'], [5, 'J½'], [5.5, 'K½'], [6, 'L½'], [6.5, 'M½'], [7, 'N½'], [7.5, 'O½'],
+  [8, 'P½'], [8.5, 'Q½'], [9, 'R½'], [9.5, 'S½'], [10, 'T½'], [10.5, 'U½'], [11, 'V½'], [11.5, 'W½'], [12, 'Y'], [12.5, 'Z'], [13, 'Z+1']] as const)
+  .map(([us, uk]) => ({ us, uk, mm: 11.63 + 0.8128 * us }));
+
+/** A finger's cross-section is wider than deep (depth about 0.88 of the width at the base of the finger), so the ring
+ *  that fits it has the diameter of a circle with the same perimeter. */
+export const FINGER_DEPTH = 0.88;
+export const fingerRingMm = (width: number) => ellipsePerimeter(width / 2, (width * FINGER_DEPTH) / 2) / Math.PI;
+
+/** The hand-size multiplier that makes the ring finger take a known ring size: the capture's proportions are kept, the
+ *  ring size sets the true scale (a camera alone cannot measure size; a known ring size can). */
+export const sizeForRing = (ringFingerWidth: number, ringMm: number) => ringMm / fingerRingMm(ringFingerWidth);
+
+/** A wrist's circumference (mm) from its width and depth. */
+export const wristAround = (width: number, depth: number) => ellipsePerimeter(width / 2, depth / 2);

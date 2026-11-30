@@ -60,3 +60,35 @@ test('the captured skin colour is corrected for the studio light (darker, warmer
     assert.ok(a[0] / Math.max(1, a[2]) >= s[0] / Math.max(1, s[2]), `${seen} keeps its warmth`);
   }
 });
+
+import { braceletHang, sizeForRing, fingerRingMm, RING_SIZES, wristAround } from '../src/lib/hand-fit.ts';
+
+test('a bracelet hangs the way gravity pulls: toward the palm, the back, or the side', () => {
+  const L = 175, hs = 27, hu = 19;
+  const palmDown = braceletHang(L, hs, hu, 1.6, { s: 0, u: -1 });
+  const palmUp = braceletHang(L, hs, hu, 1.6, { s: 0, u: 1 });
+  const side = braceletHang(L, hs, hu, 1.6, { s: 1, u: 0 });
+  for (const h of [palmDown, palmUp, side]) assert.ok(Math.abs(ellipsePerimeter(h.a, h.b) - L) < 0.5, 'keeps its length');
+  assert.ok(palmDown.centre.u < -1 && palmUp.centre.u > 1, 'slack follows gravity');
+  assert.ok(side.centre.s > 1 && Math.abs(side.centre.u) < 1e-6, 'sideways too');
+  // resting on the wrist's top: the oval's top touches the wrist (plus clearance) on the side gravity pulls away from
+  assert.ok(Math.abs(palmUp.b - palmUp.centre.u - (hu + 0.9 + 1.6)) < 1e-6);
+});
+
+test('a known ring size sets the hand size; sizes map US to UK/SA with the right bore', () => {
+  const us7 = RING_SIZES.find(r => r.us === 7);
+  assert.equal(us7.uk, 'N½'); assert.ok(Math.abs(us7.mm - 17.32) < 0.05);
+  const w = 18.5, k = sizeForRing(w, us7.mm);
+  assert.ok(Math.abs(fingerRingMm(w * k) - us7.mm) < 1e-6, 'the scaled finger takes the ring exactly');
+  assert.ok(Math.abs(wristAround(60, 40) - Math.PI * (3 * 50 - Math.sqrt(110 * 90))) < 0.5);
+});
+
+
+test('nails the customer chose are not counted as finger: long nails keep the finger its own length', async () => {
+  const { shapeFromMorph, templateMorph } = await import('../src/lib/hand-morph.ts');
+  const TM = { joints: Array.from({ length: 21 }, (_, i) => [0, i * 4, 0]), fingers: [18, 17, 17, 16, 14], fingersMid: [16, 15, 15, 14, 12], palm: 80, wrist: 55, wristDepth: 40 };
+  const morph = { version: 1, side: 'right', bones: templateMorph(TM).bones, widthBase: [null, null, null, null, null], widthMid: [null, null, null, null, null], palm: null, wrist: null, middle: 80, sizeFrom: 'photo', fingerLength: 1, toneShift: 0 };
+  const plain = shapeFromMorph(TM, morph), nails = shapeFromMorph(TM, { ...morph, nailShape: { length: 5.4, outline: 'square' } });
+  const tipLen = s => Math.hypot(...[0, 1, 2].map(k => s.joints[12][k] - s.joints[11][k]));
+  assert.ok(tipLen(nails) < tipLen(plain), 'the last bone is shorter once the nail is known');
+});

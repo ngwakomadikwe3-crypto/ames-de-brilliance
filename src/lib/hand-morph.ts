@@ -7,7 +7,7 @@
 // middle joint, the palm its width and the wrist its width. One absolute number, the middle finger's length in mm,
 // sets the size; it starts from the tracker's estimate and the customer can adjust it, like finger length and tone.
 // Pure maths over pixels and landmarks: tested by scripts/test-hand-morph.mjs.
-import type { HandShape, Mm3 } from './hand-profile';
+import type { HandShape, Mm3, NailShape } from './hand-profile';
 
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 export type Pt = { x: number; y: number; z?: number };
@@ -35,6 +35,10 @@ export type HandMorph = {
   wristDepth?: number | null;
   /** The nails' colour seen on the capture, when the frames were clear enough. */
   nail?: string | null;
+  /** The nails' length past the fingertip and outline, measured on the capture (or set by the customer). */
+  nailShape?: NailShape | null;
+  /** What the customer told us: their ring size (US) and wrist circumference (cm). They set the true scale. */
+  ringSize?: number | null; wristCm?: number | null;
 };
 
 const d2 = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -115,6 +119,9 @@ export function templateMorph(t: TemplateMeasure): HandMorph {
     widthMid: t.fingersMid.map(w => w / M), palm: t.palm / M, wrist: t.wrist / M, middle: M, sizeFrom: 'average', fingerLength: 1, toneShift: 0 };
 }
 
+/** The last bone of each finger, and how far the base hand's nails reach past the plate (mm). */
+const TIP_BONES = [4, 8, 12, 16, 20], BASE_NAIL = 1.4;
+
 const factor = (v: number | null | undefined, ref: number | null | undefined) =>
   v && ref ? Math.min(1.35, Math.max(0.75, v / ref)) : 1;
 
@@ -127,7 +134,9 @@ export function shapeFromMorph(t: TemplateMeasure, morph: HandMorph): HandShape 
   for (let b = 1; b < 21; b++) {
     const p = PARENT[b], T = t.joints;
     const dir = [0, 1, 2].map(k => T[b][k] - T[p][k]), l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
-    const len = l * factor(morph.bones[b - 1], base.bones[b - 1]) * size * (p !== 0 ? morph.fingerLength : 1);
+    // the tracker's fingertip is the visible tip, nail included: long nails the customer told us about are not finger
+    const nailOver = TIP_BONES.includes(b) && morph.nailShape ? Math.max(0, morph.nailShape.length - BASE_NAIL) / morph.middle : 0;
+    const len = l * factor(morph.bones[b - 1] - nailOver, base.bones[b - 1]) * size * (p !== 0 ? morph.fingerLength : 1);
     joints[b] = [0, 1, 2].map(k => joints[p][k] + dir[k] / l * len) as Mm3;
   }
   const wrist = t.wrist * factor(morph.wrist, base.wrist) * size;
@@ -135,7 +144,7 @@ export function shapeFromMorph(t: TemplateMeasure, morph: HandMorph): HandShape 
   const depthRatio = morph.wristDepth && morph.wristDepth > 0.5 && morph.wristDepth < 1 ? morph.wristDepth : t.wristDepth / t.wrist;
   return { joints, fingers: t.fingers.map((w, f) => w * factor(morph.widthBase[f], base.widthBase[f]) * size),
     fingersMid: t.fingersMid.map((w, f) => w * factor(morph.widthMid[f], base.widthMid[f]) * size),
-    palm: t.palm * factor(morph.palm, base.palm) * size, wrist, wristDepth: wrist * depthRatio, side: morph.side };
+    palm: t.palm * factor(morph.palm, base.palm) * size, wrist, wristDepth: wrist * depthRatio, side: morph.side, nails: morph.nailShape ?? null };
 }
 
 /** A skin tone made lighter or darker by `shift` (-1..1) keeping its hue and saturation: the tone slider tunes the

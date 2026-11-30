@@ -273,7 +273,7 @@ export function realisticNails(tone: string, env: Texture | null, nail?: string 
         // the plate's sides and cuticle fade into the nail folds: a hard plate edge against the skin read as a torn,
         // dark outline on screen (the plate's rim seen edge-on, and the skin poking through where they meet)
         float fold = smoothstep(1.0, 0.82, abs(v)) * smoothstep(0.0, 0.09, u + freeEdge);
-        diffuseColor.a = mix(1.0, 0.62, freeEdge) * fold;              // the free edge is see-through`)
+        diffuseColor.a = mix(1.0, 0.88, freeEdge) * fold;              // the free edge is see-through`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float h = 0.004 * sin(vNail.y * 26.0 + amesNoise(vNailPos * 2.0) * 2.0);
           normal = amesBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)), faceDirection); }`)

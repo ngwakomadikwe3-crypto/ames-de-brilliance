@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageSetting } from '@/components/AtelierLanguage';
 import {backgrounds,chooseBackground,useSilk,type Background} from '@/components/SilkPreference';
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { subscribeCustomerPreferences, readCustomerDisplayName, hapticTap } from '../../lib/customer-preferences';
@@ -149,6 +150,7 @@ export default function AppPage() {
                 {backgrounds.map(value=><option key={value}>{value}</option>)}
               </select>
             </label>
+            <LanguageSetting drawer />
             <div className="py-2">
               {NAV_ITEMS.map((item) => (
                 <button

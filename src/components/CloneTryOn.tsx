@@ -19,7 +19,9 @@ import { buildHand, solvePose, handednessFlip } from '../lib/clone-hand';
 import { skinMaterial } from '../lib/clone-skin';
 import { loadHandTemplate, templateShape, templateMeasure, buildRealHand, clampPose, jointBends, type HandTemplate } from '../lib/realistic-hand';
 import { realisticSkin, realisticNails, type SkinUniforms } from '../lib/realistic-skin';
-import { readProfile, saveProfile, genericShape, genericTone, type HandProfileV2, type HandShape, type HandTexture } from '../lib/hand-profile';
+import { readProfile, saveProfile, genericShape, genericTone, type HandProfileV2, type HandShape, type HandTexture, type NailOutline } from '../lib/hand-profile';
+/** Nail lengths past the fingertip a customer can choose (mm): the capture sees their colour, not reliably their length. */
+const NAIL_LENGTHS = [[0.6, 'Short'], [2.5, 'Medium'], [4.5, 'Long'], [7, 'Extra long']] as const;
 import { shapeFromMorph, shiftTone, type HandMorph } from '../lib/hand-morph';
 import { HandAdmire } from '../lib/hand-admire';
 import { deleteTwin, readTwin, twinTones, TWIN_EVENT } from '../lib/twin-profile';
@@ -27,7 +29,7 @@ import { OneEuro } from '../lib/ar/one-euro';
 import { TrackingGate, plausibleStep } from '../lib/ar/tracking-gate';
 import { cameraFor, liftHand, DorsalSide } from '../lib/ar/hand-pose';
 import { fitLoop } from '../lib/ar/model-fit';
-import { skinSection, ringBand, braceletLinks, braceletOval, layLinks } from '../lib/hand-fit';
+import { skinSection, ringBand, braceletLinks, braceletHang, layLinks, RING_SIZES, sizeForRing, wristAround } from '../lib/hand-fit';
 import { fittingFor, handAnchor } from '../lib/atelier/fitting-registry';
 import { FRAMING_PRESETS, fitPoints, presetFor, zoomRange } from '../lib/try-on-framing';
 import { dress } from '../lib/ar/jewel-dress';
@@ -102,10 +104,20 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
   // slider moves rebuild the hand after a short pause, not on every step
   useEffect(() => {
     if (!draft) return;
-    const id = setTimeout(() => setDraft(d => d && (d.morph.middle !== d.measured * tune.size || d.morph.fingerLength !== tune.fingers)
-      ? { ...d, morph: { ...d.morph, middle: d.measured * tune.size, fingerLength: tune.fingers } } : d), 280);
+    const id = setTimeout(() => setDraft(d => {
+      if (!d) return d;
+      let morph = d.morph;
+      if (morph.middle !== d.measured * tune.size || morph.fingerLength !== tune.fingers) morph = { ...morph, middle: d.measured * tune.size, fingerLength: tune.fingers };
+      // a known wrist size holds in mm whatever the hand's size
+      const real = template && template !== 'failed' ? template : null;
+      if (real && morph.wristCm && morph.wrist) {
+        const sh = shapeFromMorph(templateMeasure(real), morph), want = morph.wristCm * 10, now = wristAround(sh.wrist, sh.wristDepth);
+        if (Math.abs(now - want) > 0.5) morph = { ...morph, wrist: morph.wrist * want / now };
+      }
+      return morph === d.morph ? d : { ...d, morph };
+    }), 280);
     return () => clearTimeout(id);
-  }, [tune.size, tune.fingers, draft]);
+  }, [tune.size, tune.fingers, draft, template]);
   useEffect(() => { api.current?.tone(tone); }, [tone]);
 
   // --- the scene: rebuilt only when the hand or the piece changes, never on tracking updates -----------------------
@@ -194,13 +206,21 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     // --- jewellery on the 3D hand -----------------------------------------------------------------------------------
     // The pieces worn (the one being viewed, and optionally a companion: a ring with a bracelet, on the same hand).
     type Worn = { category: string; wrist: boolean; piece: Object3D; loop: ReturnType<typeof fitLoop>; unit: number; mount: Group;
-      contact: { bone: Bone; at: Vector3; axis: Vector3; radius: number; half: number } | null; restoreLinks: (() => void) | null };
+      contact: { bone: Bone; at: Vector3; axis: Vector3; radius: number; half: number } | null; restoreLinks: (() => void) | null;
+      hang: { relay: (down: { s: number; u: number }) => void; bone: Bone; side: Vector3; up: Vector3; angle: number; smooth: number } | null };
     const worn: Worn[] = [];
+    // gravity (world down) in a bone's rest frame, across the wrist: which way a bracelet's slack falls
+    const gq = new Quaternion();
+    const gravityAcross = (bone: Bone, side: Vector3, up: Vector3) => {
+      bone.getWorldQuaternion(gq).invert();
+      const g = new Vector3(0, -1, 0).applyQuaternion(gq);
+      return { s: g.dot(side), u: g.dot(up) };
+    };
     let fingerIndex = 3;
     const attachOne = (w: Worn) => {
       const { piece, loop, unit, mount } = w, wrist = w.wrist;
       mount.parent?.remove(mount);
-      w.restoreLinks?.(); w.restoreLinks = null;
+      w.restoreLinks?.(); w.restoreLinks = null; w.hang = null;
       const entry = fittingFor(w.category) ?? fittingFor(wrist ? 'watch' : 'ring')!;
       const frame = handAnchor(entry, shape, built.rest, fingerIndex);
       const bone: Bone = built.bones[frame.bone], boneAt = built.rest[frame.bone];
@@ -234,10 +254,23 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
         let arc = 0; const ang = rel.map(r => Math.atan2(r.dot(e2), r.dot(e1)));
         ang.forEach((a, i) => { let d = ang[(i + 1) % ang.length] - a; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI; arc += Math.abs(d); });
         const length = arc * R * unit, linkHalf = Math.max(0.8, (R - Math.min(loop.innerSide, loop.innerUp)) * unit);
-        const ov = braceletOval(length, halfSide, halfUp, linkHalf);
-        // hanging: the oval's centre drops toward the palm, so its top rests on the back of the wrist
-        shiftUp = -ov.drop;
-        w.restoreLinks = layLinks(links, axisP, centreP, { a: ov.a / unit, b: ov.b / unit, e1, e2, shift: new Vector3() });
+        // it hangs: resting on the wrist's highest point, its slack falling the way gravity pulls (toward the palm with the
+        // back of the hand up, toward the back with the palm up); re-hung as the wrist turns (render loop)
+        const sideP = dirTo(loop.side).normalize(), upP = dirTo(loop.up).normalize();
+        const relay = (down: { s: number; u: number }) => {
+          w.restoreLinks?.();
+          const h = braceletHang(length, halfSide, halfUp, linkHalf, down);
+          const E1 = sideP.clone().multiplyScalar(h.across.s).addScaledVector(upP, h.across.u).normalize();
+          const E2 = sideP.clone().multiplyScalar(h.along.s).addScaledVector(upP, h.along.u).normalize();
+          if (new Vector3().crossVectors(E1, E2).dot(axisP) < 0) E1.negate();
+          const shift = sideP.clone().multiplyScalar(h.centre.s / unit).addScaledVector(upP, h.centre.u / unit);
+          w.restoreLinks = layLinks(links, axisP, centreP, { a: h.a / unit, b: h.b / unit, e1: E1, e2: E2, shift });
+        };
+        void e2;
+        bone.updateWorldMatrix(true, false);
+        const g = gravityAcross(bone, frame.side, frame.up), angle = Math.hypot(g.s, g.u) > 0.25 ? Math.atan2(g.u, g.s) : -Math.PI / 2;
+        relay({ s: Math.cos(angle), u: Math.sin(angle) });
+        w.hang = { relay, bone, side: frame.side.clone(), up: frame.up.clone(), angle, smooth: angle };
       } else {
         // a rigid bangle keeps its shape and size; it only grows if it could not pass the wrist, and rests on the back
         const inner = Math.min(loop.innerSide, loop.innerUp) * unit, need = Math.max(halfSide, halfUp) + 1.5;
@@ -273,7 +306,7 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
         : fitLoop(piece, crown ? { up: centreOf(crown) } : undefined, ringBand(piece));
       piece.traverse(o => { if ((o as Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       const mount = new Group(); mount.matrixAutoUpdate = false; mount.add(piece);
-      const w: Worn = { category: cat, wrist: isWrist, piece, loop, unit, mount, contact: null, restoreLinks: null };
+      const w: Worn = { category: cat, wrist: isWrist, piece, loop, unit, mount, contact: null, restoreLinks: null, hang: null };
       worn.push(w); attach(); onWorn?.(w);
       admire.play(performance.now() + 350);                               // the piece goes on: the fingers flutter once
     }, undefined, () => setStatus('This piece could not be loaded.'));
@@ -430,6 +463,15 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
       admire.apply(now, built.bones, built.rest, reduced.matches || handSeen);   // the admire flutter, on top of the pose
       if (skinUniforms) {
         jointBends(built.bones, skinUniforms.bends.value);
+        // a linked bracelet re-hangs as the wrist turns: gravity across the wrist, smoothed, re-laid past 4°
+        for (const w of worn) {
+          const h = w.hang; if (!h) continue;
+          const g = gravityAcross(h.bone, h.side, h.up); if (Math.hypot(g.s, g.u) < 0.25) continue;   // arm pointing up or down
+          let d = Math.atan2(g.u, g.s) - h.smooth; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+          h.smooth += d * 0.25;
+          let off = h.smooth - h.angle; while (off > Math.PI) off -= 2 * Math.PI; while (off < -Math.PI) off += 2 * Math.PI;
+          if (Math.abs(off) > 0.07) { h.angle = h.smooth; h.relay({ s: Math.cos(h.angle), u: Math.sin(h.angle) }); }
+        }
         // contact shading where each piece meets the skin (the shader takes two)
         view.updateMatrixWorld(true);
         let n = 0;
@@ -611,11 +653,48 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     </button>}
 
     {/* Preview: the measured hand on screen, three fine-tuning sliders, saved only when confirmed */}
-    {draft && <div role="dialog" aria-label="Your 3D hand" className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl bg-[#0b2f26]/95 p-5 pb-6 text-sm shadow-2xl" data-hand-preview>
+    {draft && <div role="dialog" aria-label="Your 3D hand" className="absolute inset-x-0 bottom-0 z-30 max-h-[70%] overflow-y-auto rounded-t-3xl bg-[#0b2f26]/95 p-5 pb-6 text-sm shadow-2xl" data-hand-preview>
       <p style={{ fontFamily: 'var(--font-satoshi)', fontSize: 18 }}>{draft.isNew ? 'Is this your hand?' : 'Fine-tune your hand'}</p>
       <p className="mb-3 text-xs opacity-90">Hold your hand next to the screen and compare. {draft.morph.sizeFrom === 'average' && draft.isNew ? 'The size starts from an average adult hand: set it to match yours.' : ''}</p>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Which hand">Which hand
+        {(['left', 'right'] as const).map(sd => <button key={sd} type="button" aria-pressed={draft.morph.side === sd} className="min-h-9 rounded-full px-4" style={draft.morph.side === sd ? bubbleStyle : { border: '1px solid rgba(255,255,255,.6)' }}
+          onClick={() => setDraft(d => d && { ...d, morph: { ...d.morph, side: sd }, shape: { ...d.shape, side: sd } })} data-hand-side={sd}>{sd === 'left' ? 'Left' : 'Right'}</button>)}</div>
+      <details className="mb-3 text-xs" data-fit-details>
+        <summary className="min-h-9 cursor-pointer py-2">Ring size, wrist and nails <span className="opacity-80">· optional, for the truest fit</span></summary>
+      <div className="mb-3 grid grid-cols-2 gap-3 text-xs">
+        <label className="block">Ring size, if you know it
+          <select className="mt-1 block min-h-10 w-full rounded-xl bg-white px-2 text-[#0c3b2e]" value={draft.morph.ringSize ?? ''} data-ring-size
+            onChange={e => {
+              const us = e.target.value ? Number(e.target.value) : null, real = template && template !== 'failed' ? template : null;
+              setDraft(d => d && { ...d, morph: { ...d.morph, ringSize: us } });
+              const r = RING_SIZES.find(x => x.us === us);
+              if (r && real) {
+                const sh = shapeFromMorph(templateMeasure(real), { ...draft.morph, middle: draft.measured * tune.size, fingerLength: tune.fingers });
+                setTune(t => ({ ...t, size: Math.min(1.35, Math.max(0.7, t.size * sizeForRing(sh.fingers[3], r.mm))) }));
+              }
+            }}>
+            <option value="">Not sure</option>
+            {RING_SIZES.map(r => <option key={r.us} value={r.us}>US {r.us} · UK/SA {r.uk}</option>)}
+          </select></label>
+        <label className="block">Wrist size, if you know it
+          <span className="mt-1 flex items-center gap-1"><input type="number" inputMode="decimal" min={12} max={25} step={0.5} placeholder="cm" className="min-h-10 w-full rounded-xl bg-white px-2 text-[#0c3b2e]" data-wrist-cm
+            defaultValue={draft.morph.wristCm ?? ''} onChange={e => { const v = Number(e.target.value); setDraft(d => d && { ...d, morph: { ...d.morph, wristCm: v >= 12 && v <= 25 ? v : null } }); }} />cm</span></label>
+      </div>
+      <div className="mb-3 grid grid-cols-2 gap-3 text-xs">
+        <label className="block">Nail length
+          <select className="mt-1 block min-h-10 w-full rounded-xl bg-white px-2 text-[#0c3b2e]" value={draft.morph.nailShape?.length ?? ''} data-nail-length
+            onChange={e => { const v = e.target.value; setDraft(d => d && { ...d, morph: { ...d.morph, nailShape: v ? { length: Number(v), outline: d.morph.nailShape?.outline ?? 'round' } : null } }); }}>
+            <option value="">Natural</option>{NAIL_LENGTHS.map(([mm, name]) => <option key={mm} value={mm}>{name}</option>)}
+          </select></label>
+        <label className="block">Nail shape
+          <select className="mt-1 block min-h-10 w-full rounded-xl bg-white px-2 text-[#0c3b2e]" value={draft.morph.nailShape?.outline ?? 'round'} data-nail-shape
+            onChange={e => { const o = e.target.value as NailOutline; setDraft(d => d && { ...d, morph: { ...d.morph, nailShape: { length: d.morph.nailShape?.length ?? 1.4, outline: o } } }); }}>
+            {(['round', 'oval', 'square', 'almond'] as const).map(o => <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)}</option>)}
+          </select></label>
+      </div>
+      </details>
       <label className="mb-3 block text-xs">Hand size <span className="opacity-80">· middle finger {Math.round(draft.measured * tune.size)} mm</span>
-        <input type="range" min={0.85} max={1.15} step={0.01} value={tune.size} onChange={e => setTune(t => ({ ...t, size: Number(e.target.value) }))} className="mt-1 w-full" style={{ accentColor: '#ffffff' }} data-tune-size /></label>
+        <input type="range" min={0.7} max={1.35} step={0.01} value={tune.size} onChange={e => setTune(t => ({ ...t, size: Number(e.target.value) }))} className="mt-1 w-full" style={{ accentColor: '#ffffff' }} data-tune-size /></label>
       <label className="mb-3 block text-xs">Finger length <span className="opacity-80">· {tune.fingers >= 1 ? '+' : ''}{Math.round((tune.fingers - 1) * 100)}%</span>
         <input type="range" min={0.9} max={1.1} step={0.01} value={tune.fingers} onChange={e => setTune(t => ({ ...t, fingers: Number(e.target.value) }))} className="mt-1 w-full" style={{ accentColor: '#ffffff' }} data-tune-fingers /></label>
       <label className="mb-4 block text-xs">Skin tone <span className="opacity-80">· from your photo, lighter or darker</span>
