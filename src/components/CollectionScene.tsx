@@ -1,5 +1,5 @@
 'use client';
-// A collection as one live 3D still-life on emerald silk: the real design GLBs (the same files as the catalogue,
+// A collection as one live 3D still-life on the visitor's chosen silk (emerald by default): the real design GLBs (the same files as the catalogue,
 // dressed with the same materials), the watch standing, the necklace, bracelet and earrings laid on the satin,
 // turning slowly. Metal and accent choices recolour every piece live. Pieces load heaviest-first (necklace,
 // earrings, bracelet, watch) and appear as they arrive. Under 30 fps the scene thins the pavé (instanced stones)
@@ -17,6 +17,7 @@ import { fitLoop } from '../lib/ar/model-fit';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { LOAD_ORDER } from '../lib/collections';
 import HandClasp from './HandClasp';
+import { useSilk, type Background } from './SilkPreference';
 
 export interface ScenePiece { code: string; category: string; glb: string; metal: string; accent: string; included: boolean }
 
@@ -31,6 +32,14 @@ export const ACCENT_COLOURS: Record<string, string | null> = { None: null, Sapph
 const SPOT: Record<string, { x: number; z: number; turn: number }> = {
   necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -14, z: 64, turn: 0.35 }, bracelet: { x: 64, z: 28, turn: -0.4 }, watch: { x: -60, z: 22, turn: 0.55 },
 };
+// The 3D cloth in each background colour, taken from the satin photos the app uses for that background.
+const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
+  Emerald: { backdrop: '#062a21', cloth: '#063526', sheen: '#2f9e76', sky: '#e9fff6', ground: '#0b3328' },
+  Burgundy: { backdrop: '#2a0b15', cloth: '#3d1322', sheen: '#a3405f', sky: '#fff0f3', ground: '#33101c' },
+  Sapphire: { backdrop: '#04112e', cloth: '#07204f', sheen: '#4a86d4', sky: '#eef4ff', ground: '#0a1f45' },
+  Dark: { backdrop: '#141517', cloth: '#1e2023', sheen: '#6d7178', sky: '#f2f2f2', ground: '#1a1b1e' },
+  White: { backdrop: '#cbc9c5', cloth: '#dcdad6', sheen: '#ffffff', sky: '#ffffff', ground: '#b9b6b1' },
+};
 const silkHeight = (x: number, z: number) =>
   6 * Math.sin(x * 0.012 + z * 0.004) + 4 * Math.sin(z * 0.019 - x * 0.006 + 1.3) + 2.5 * Math.sin((x + z) * 0.031) + Math.max(0, -z - 120) ** 2 * 0.0016;
 
@@ -42,6 +51,10 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
   const fallback = useRef(onFallback); fallback.current = onFallback;
   const ready = useRef(onReady); ready.current = onReady;
   const key = pieces.map(p => p.code + p.glb).join('|');
+  const silk = useSilk();
+  const silkNow = useRef(silk); silkNow.current = silk;
+  const tone = useRef<((b: Background) => void) | null>(null);
+  useEffect(() => { tone.current?.(silk); }, [silk]);
 
   useEffect(() => {
     const canvas = canvasRef.current, el = host.current;
@@ -62,7 +75,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       silkMat.envMap = env.texture; silkMat.envMapIntensity = 0.12; silkMat.needsUpdate = true;   // the cloth takes only a little of the tent light
     });
     const metalStudio = createMetalStudioEnvironment(renderer); disposables.push(metalStudio);
-    scene.add(new HemisphereLight('#e9fff6', '#0b3328', 0.6));
+    const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.6); scene.add(hemi);
     const key = new DirectionalLight('#fff7ec', 2.6); key.position.set(-180, 420, 260); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0004;
     Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1200 }); scene.add(key);
@@ -74,6 +87,13 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     silkGeo.computeVertexNormals();
     silkMat = new MeshPhysicalMaterial({ color: '#063526', roughness: 0.5, sheen: 0.55, sheenRoughness: 0.3, sheenColor: new Color('#2f9e76'), envMapIntensity: 0.18 });
     const silk = new Mesh(silkGeo, silkMat); silk.receiveShadow = true; scene.add(silk); disposables.push(silkGeo, silkMat);
+    // The cloth, backdrop and fill light follow the background the visitor chose, live.
+    tone.current = (b: Background) => {
+      const t = SILK_TONES[b] ?? SILK_TONES.Emerald;
+      (scene.background as Color).set(t.backdrop); silkMat.color.set(t.cloth); silkMat.sheenColor.set(t.sheen);
+      hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
+    };
+    tone.current(silkNow.current);
 
     const table = new Group(); scene.add(table);                         // the arrangement turns as one
     const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: (MeshPhysicalMaterial | MeshStandardMaterial)[]; pave: { mesh: InstancedMesh; full: number }[] }>();
@@ -211,7 +231,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     };
     frame = requestAnimationFrame(loop);
     return () => {
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect();
+      disposed = true; tone.current = null; cancelAnimationFrame(frame); observer.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', moveP); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('wheel', wheel);
       scene.traverse((o: Object3D) => { const m = o as Mesh; if (m.isMesh) { m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x?.dispose()); } });
       disposables.forEach(d => d.dispose()); api.current = null;

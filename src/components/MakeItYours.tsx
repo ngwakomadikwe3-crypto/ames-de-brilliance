@@ -33,8 +33,8 @@ export default function MakeItYours({summary, children, onOpen, open: controlled
     {/* Kept mounted while closed so choices (and a running camera sizer) are not reset. */}
     {inBrowser && createPortal(
       <div hidden={!open} className="fixed inset-x-0 bottom-0 z-[70]" data-make-it-yours-sheet>
-        <div role="dialog" aria-label={t('Make it yours')} className="mx-auto w-full overflow-y-auto rounded-t-3xl bg-[#0b2f26]/95 px-6 pb-8 pt-4 text-white shadow-2xl backdrop-blur" style={{maxWidth: 620, maxHeight: '48dvh'}}>
-          <div className="sticky top-0 z-10 -mx-6 mb-1 flex items-center justify-between bg-[#0b2f26]/95 px-6 pb-2">
+        <div role="dialog" aria-label={t('Make it yours')} className="ames-silk-sheet mx-auto w-full overflow-y-auto rounded-t-3xl px-6 pb-8 pt-4 text-white shadow-2xl backdrop-blur" style={{maxWidth: 620, maxHeight: '48dvh'}}>
+          <div className="ames-silk-sheet sticky top-0 z-10 -mx-6 mb-1 flex items-center justify-between px-6 pb-2">
             <p style={{fontFamily: 'var(--font-satoshi)', fontSize: 18}}>{t('Make it yours')}</p>
             <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full px-5 text-sm font-medium" style={bubble}>{t('Done')}</button>
           </div>

@@ -1254,3 +1254,12 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .ames-about summary::-webkit-details-marker{display:none}
 .ames-about-chev{display:inline-block;transition:transform .2s}
 .ames-about[open] .ames-about-chev{transform:rotate(180deg)}
+
+/* Make it yours (and other sheets over the piece): the surface of the background the visitor chose; emerald keeps
+   its own deep green. */
+.ames-silk-sheet { background: color-mix(in srgb, var(--silk-surface, var(--site-surface, #0b2f26)) 95%, transparent); }
+/* White silk: pills (Use hand gestures and the like) read dark on a light glass, never white on white. */
+.ames-app-shell[data-silk=white] .ames-pill.ames-pill.ames-pill { background: rgba(255,255,255,.88) !important; color: #141414 !important; border-color: rgba(20,20,20,.22) !important; box-shadow: 0 2px 8px rgba(0,0,0,.12) !important; }
+.ames-app-shell[data-silk=white] .ames-pill.ames-pill.ames-pill[aria-pressed='true'] { background: #141414 !important; color: #ffffff !important; }
+/* White silk: the chosen option in Make it yours shows as a soft dark tint (its white tint vanishes on white). */
+.ames-app-shell[data-silk=white] [role=group] button[aria-pressed='true']:not(.ames-pill) { background: rgba(20,20,20,.12) !important; }
