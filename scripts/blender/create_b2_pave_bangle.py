@@ -1,4 +1,4 @@
-"""B2 The Pave Bangle: a solid oval bangle paved across its top half, opening on a concealed hinge.
+"""B2 The Pave Bangle: a solid oval bangle, brushed, paved round the top between two polished rails, on a concealed hinge.
 
 Original AMES geometry built in Blender with ames_jewel_kit: a D-section band (7 mm wide, 3.2 mm deep) on an oval
 bore of 60 x 50 mm (Medium); four rows of melee over the domed top half, the middle two on their own carrier named
@@ -142,7 +142,7 @@ for k in range(SEG):
         a, b = k * m + j, k * m + (j + 1) % m
         c, d = ((k + 1) % SEG) * m + (j + 1) % m, ((k + 1) % SEG) * m + j
         faces.append((a, d, c, b))
-add('Bangle band', verts, faces, POLISHED, root, smooth=True)
+add('Bangle band', verts, faces, SATIN, root, smooth=True)        # brushed body: no black mirror; the rails carry the polish
 
 # hinge barrel at 9 o'clock, flush in the band; a fine seam and the hidden catch at 3 o'clock
 for t0, name in ((math.pi / 2, 'Hinge barrel'), (-math.pi / 2, 'Catch seam')):
@@ -172,10 +172,21 @@ def arc_ts(spacing, phase, t0, t1, radial):
 side_rows, accent_rows = [], []
 for z, ph in ((-2.32, 0.0), (-0.78, 0.5), (0.78, 0.0), (2.32, 0.5)):
     h = dome(z)[0]; dia = 1.42 if abs(z) > 1 else 1.5
-    for t in arc_ts(1.6, ph + 0.25, math.radians(-78), math.radians(78), h):
+    for t in arc_ts(1.6, ph + 0.25, math.radians(-100), math.radians(100), h):
         p, n = outer_point(t, z)
         (accent_rows if abs(z) < 1 else side_rows).append(pave_record(p, n, dia))
 pave_carrier('Pavé · bangle', side_rows, root)
+# two polished rails framing the pavé along each edge, with rounded ends
+rails = []
+for zr in (W / 2 * 0.86, -W / 2 * 0.86):
+    pts = []
+    for i in range(241):
+        t = math.radians(-102 + 204 * i / 240); x, y, nx, ny = bore(t); h = dome(zr)[0] + 0.12
+        pts.append(g2b((x + nx * h, y + ny * h, zr)))
+    o = kit.sweep(f'rail {zr}', pts, 0.3, POLISHED, sides=12)
+    if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
+    rails.append(o)
+merge(rails, 'Polished rails', root)
 pave_carrier('Pavé · accent line', accent_rows, root)
 # present it as on a wrist seen from above: the loop stands in the glTF y-z plane, the paved half toward +z
 root.rotation_euler = (0, 0, -math.pi / 2)

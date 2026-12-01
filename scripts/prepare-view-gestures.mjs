@@ -67,3 +67,26 @@ if(viewer.includes('gl.toneMappingExposure = DIAMOND_TONE_MAPPING_EXPOSURE'))wri
   writeFileSync(studioPath,studio);
  }
 }
+
+// Still-frame supersampling: once a piece rests (not dragged, not on the showcase turn), render the frame above the
+// screen's resolution (1.5x, up to 3.5x), so the small facets of pear and brilliant stones resolve instead of
+// speckling on a phone. While the piece moves or turns the cap stays at 2x, so phones keep their frame rate.
+{
+ const sharpPath=path.join(dir,'AdaptiveSharpness.tsx'), scenePath=path.join(dir,'PhysicalStudioScene.tsx');
+ let sharp=readFileSync(sharpPath,'utf8'), scene=readFileSync(scenePath,'utf8');
+ if(!sharp.includes('spinning')){
+  const sig='export function AdaptiveSharpness({ interacting }: { interacting: boolean }) {';
+  const rule='const still = Math.min(device, 2), moving = Math.min(still, touch ? 1.25 : 1.5)';
+  const deps='}, [interacting, setDpr, invalidate])';
+  if(!sharp.includes(sig)||!sharp.includes(rule)||!sharp.includes(deps))throw Error('Unsupported AMES engine sharpness');
+  sharp=sharp.replace(sig,'export function AdaptiveSharpness({ interacting, spinning = false }: { interacting: boolean; spinning?: boolean }) {')
+   .replace(rule,'const still = spinning ? Math.min(device, 2) : Math.min(Math.max(device * 1.5, 2), 3.5), moving = Math.min(Math.min(device, 2), touch ? 1.25 : 1.5)')
+   .replace(deps,'}, [interacting, spinning, setDpr, invalidate])');
+  writeFileSync(sharpPath,sharp);
+ }
+ if(!scene.includes('spinning=')){
+  const tag='<AdaptiveSharpness interacting={interacting}/>';
+  if(!scene.includes(tag))throw Error('Unsupported AMES engine scene');
+  writeFileSync(scenePath,scene.replace(tag,'<AdaptiveSharpness interacting={interacting} spinning={turntableEnabled===true}/>'));
+ }
+}

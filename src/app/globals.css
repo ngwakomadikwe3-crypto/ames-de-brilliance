@@ -1240,3 +1240,7 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
  background:var(--site-surface); background-image:var(--site-silk); background-repeat:no-repeat; background-attachment:fixed;
  background-size:113% 114%,118% 118%,110% 114%; background-position:46% 42%,51% 48%,center;
 }
+/* White silk: the wordmark and every app-bar mark in ink; placeholders readable. */
+.ames-app-shell[data-silk=white] [data-app-bar] :is(*, *::before, *::after) { color: var(--silk-ink) !important; }
+.ames-app-shell[data-silk=white] [data-app-bar] button[aria-label=Menu] span { background: var(--silk-ink) !important; }
+.ames-app-shell[data-silk=white] ::placeholder { color: rgb(20 20 20 / .55) !important; opacity: 1; }

@@ -85,7 +85,7 @@ function SelectedViewer({
   const [posterFailed, setPosterFailed] = useState(false);
   const [failureReason, setFailureReason] = useState('');
   const handleReady = useCallback(() => setState(current => current === 'loading' ? 'ready' : current), []);
-  const handleFailure = useCallback((error?: Error) => { setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
+  const handleFailure = useCallback((error?: Error) => { if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('lab')) console.error('AMES viewer failure:', error?.message, error?.stack?.slice(0, 400)); setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
   const load3D = useCallback(() => { setFailureReason(''); setPosterFailed(false); setState('loading'); }, []);
   useEffect(() => {
     const element = host.current;
