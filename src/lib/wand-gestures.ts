@@ -24,13 +24,18 @@ export type P3 = { x: number; y: number; z: number };
 export type WandPose = 'none' | 'wand' | 'double' | 'pinch' | 'palm' | 'fist';
 export type WandState = 'IDLE' | 'ARMING' | 'WAND' | 'DOUBLE' | 'PINCH' | 'FROZEN' | 'RESET' | 'NEUTRAL' | 'COOLDOWN' | 'LOST';
 
-export const EXTEND_ABOVE = 1.6, CURL_BELOW = 1.2;
+export const STRAIGHT_UNDER_DEG = 62, CURLED_OVER_DEG = 75, FOLDED_BELOW = 1.05;
+/** A pinch keeps the index fingertip out from its knuckle; in a fist it folds back to it (in hand sizes). */
+export const PINCH_INDEX_OUT = 0.45;
 export const THUMB_OUT = 0.78, THUMB_IN = 0.62;          // thumb tip to pinky knuckle, in hand sizes (its own hysteresis)
 export const PINCH_ENGAGE = 0.35, PINCH_RELEASE = 1.1;    // pinch ratio: thumb-index tips / wrist-middle knuckle
 export const ACTIVATE_MS = 250, FIST_MS = 500, NEUTRAL_MS = 150, COOLDOWN_MS = 400;
 export const DEAD_ZONE = 8 * Math.PI / 180, FULL_AT = 55 * Math.PI / 180, MAX_SPEED = 120 * Math.PI / 180;
 export const SPEED_EASE_MS = 60;                          // velocity eases to its target (stops within ~300 ms)
 export const MIN_CONFIDENCE = 0.6;
+/** A new pose is taken up once it is 60 % of the last 120 ms of frames; a held one counts as present while it is 40 %
+ *  of the last 150 ms. */
+export const SWITCH_MS = 120, SWITCH_SHARE = 0.6, KEEP_MS = 150, KEEP_SHARE = 0.4;
 /** One Euro beta, for landmarks measured in hand sizes (wrist to middle knuckle), so it means the same near or far.
  *  At rest the filter is the spec's (min cutoff 1.0); it opens up only while the hand moves fast. */
 export const BETA = 0.3;
@@ -42,16 +47,29 @@ const ZOOM_LIMIT_PER_S = Math.log(1.6);
 const dist = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const FINGERS = [[8, 5], [12, 9], [16, 13], [20, 17]] as const;   // tip, mcp
 
-/** Five extension states (thumb, index, middle, ring, pinky) with hysteresis against the previous ones. */
+/** Five extension states (thumb, index, middle, ring, pinky) with hysteresis against the previous ones.
+ *  A finger is read by how much it bends at its middle and end joints (straight under 62 degrees, curled over 75),
+ *  which holds for real hands at any angle, also pointed at the camera. (Tip-to-wrist distance alone left a pointed
+ *  index finger on the threshold: real straight index fingers measure 1.5-1.8 against the old 1.6.) */
 export function fingerStates(p: P3[], prev?: boolean[]): boolean[] {
   const w = p[0], size = Math.max(1e-6, dist(p[0], p[9]));
   const thumbR = dist(p[4], p[17]) / size;
   const thumb = thumbR > THUMB_OUT ? true : thumbR < THUMB_IN ? false : prev?.[0] ?? false;
   const fingers = FINGERS.map(([tip, mcp], i) => {
-    const r = dist(p[tip], w) / Math.max(1e-6, dist(p[mcp], w));
-    return r > EXTEND_ABOVE ? true : r < CURL_BELOW ? false : prev?.[i + 1] ?? false;
+    const bend = bendDeg(p, mcp), r = dist(p[tip], w) / Math.max(1e-6, dist(p[mcp], w));
+    if (r < FOLDED_BELOW) return false;                       // folded flat into the palm at the knuckle
+    return bend < STRAIGHT_UNDER_DEG ? true : bend > CURLED_OVER_DEG ? false : prev?.[i + 1] ?? false;
   });
   return [thumb, ...fingers];
+}
+/** Bend at a finger's middle and end joints, in degrees (0 = straight). */
+export function bendDeg(p: P3[], mcp: number) {
+  const angle = (a: P3, b: P3, c: P3) => {
+    const u = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, v = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
+    const k = (u.x * v.x + u.y * v.y + u.z * v.z) / (Math.hypot(u.x, u.y, u.z) * Math.hypot(v.x, v.y, v.z) || 1);
+    return Math.acos(Math.max(-1, Math.min(1, k))) * 180 / Math.PI;
+  };
+  return angle(p[mcp], p[mcp + 1], p[mcp + 2]) + angle(p[mcp + 1], p[mcp + 2], p[mcp + 3]);
 }
 export const pinchRatio = (p: P3[]) => dist(p[4], p[8]) / Math.max(1e-6, dist(p[0], p[9]));
 
@@ -64,8 +82,11 @@ export function classify(p: P3[], ext: boolean[], inPinch: boolean): WandPose {
   if (index && middle && ring && pinky && thumb && free) return 'palm';
   if (index && !middle && !ring && !pinky && free) return 'wand';
   if (index && middle && !ring && !pinky && free) return 'double';
-  if (pinching && !ring && !pinky) return 'pinch';
-  if (!index && !middle && !ring && !pinky) return 'fist';
+  // A fist first: in a fist the thumb rests on the index finger, which used to read as a pinch (and zoomed instead
+  // of resetting). A pinch keeps the index fingertip out from its knuckle.
+  const indexOut = dist(p[8], p[5]) / Math.max(1e-6, dist(p[0], p[9])) > PINCH_INDEX_OUT;
+  if (!index && !middle && !ring && !pinky && !(pinching && indexOut)) return 'fist';
+  if (pinching && indexOut && !ring && !pinky) return 'pinch';
   return 'none';
 }
 
@@ -97,12 +118,24 @@ export class WandController {
   private vel = { yaw: 0, pitch: 0 };
   private pinchPrev = 0; private pinchSmooth = 0; private zooming = false; private pinchRest = 0;
   private resetFired = false; private last = 0;
+  /** Recent frames' poses: a gesture is judged over a few frames, so one misread frame neither starts nor cancels it. */
+  private recent: { t: number; pose: WandPose }[] = [];
+  private share(pose: WandPose, now: number, ms: number) {
+    let n = 0, k = 0; for (const f of this.recent) if (f.t >= now - ms) { n++; if (f.pose === pose) k++; }
+    return n ? k / n : 0;
+  }
+  private leading(now: number, ms: number): WandPose | undefined {
+    const count = new Map<WandPose, number>(); let n = 0;
+    for (const f of this.recent) if (f.t >= now - ms) { n++; count.set(f.pose, (count.get(f.pose) ?? 0) + 1); }
+    for (const [pose, k] of count) if (k / n >= SWITCH_SHARE) return pose;
+    return undefined;
+  }
   readonly log: string[] = [];
   private go(next: WandState, why: string) { if (next !== this.state) { this.log.push(`${this.state}->${next} (${why})`); if (this.log.length > 200) this.log.shift(); this.state = next; } }
 
   /** No hand: everything stops gently, the machine returns to idle. Freeze is kept (it is a setting, not a pose). */
   lost(now: number): WandOutput {
-    this.filter.reset(); this.aim.ok = false; this.candidate = 'none'; this.pose = 'none'; this.zooming = false; this.resetFired = false;
+    this.filter.reset(); this.aim.ok = false; this.candidate = 'none'; this.recent = []; this.pose = 'none'; this.zooming = false; this.resetFired = false;
     this.go(this.frozen ? 'FROZEN' : 'IDLE', 'hand gone');
     return this.motion(now, 'none', 0, false, false, 0, 1, 'hand gone');
   }
@@ -121,6 +154,7 @@ export class WandController {
     const p = Array.from({ length: 21 }, (_, i) => ({ x: f[3 * i], y: f[3 * i + 1], z: f[3 * i + 2] }));
     this.ext = fingerStates(p, this.ext);
     const raw = classify(p, this.ext, this.pose === 'pinch');
+    this.recent.push({ t: now, pose: raw }); while (this.recent.length && this.recent[0].t < now - 600) this.recent.shift();
     const ratio = pinchRatio(p);
     // the aim: index mcp -> tip (wand), or the mean of index and middle (double), EMA alpha 0.2, unit length
     const dir = (tip: number, mcp: number) => { const v = { x: p[tip].x - p[mcp].x, y: p[tip].y - p[mcp].y, z: p[tip].z - p[mcp].z }, l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; };
@@ -136,7 +170,7 @@ export class WandController {
     // --- the state machine -------------------------------------------------------------------------------------------
     if (this.pose !== 'none') {
       // an active gesture: it ends only after its pose has been gone for the NEUTRAL check, then cools down
-      if (raw === this.pose) { this.neutralSince = 0; if (this.state === 'NEUTRAL') this.go(this.stateFor(this.pose), 'pose back'); }
+      if (raw === this.pose || this.share(this.pose, now, KEEP_MS) >= KEEP_SHARE) { this.neutralSince = 0; if (this.state === 'NEUTRAL') this.go(this.stateFor(this.pose), 'pose back'); }
       else {
         if (!this.neutralSince) { this.neutralSince = now; this.go('NEUTRAL', `${raw} seen`); }
         if (now - this.neutralSince >= NEUTRAL_MS) {
@@ -149,12 +183,16 @@ export class WandController {
       if (now < this.cooldownUntil) { this.candidate = 'none'; effect = 'cooldown'; }
       else {
         if (this.state === 'COOLDOWN') this.go(this.frozen ? 'FROZEN' : 'IDLE', 'cooldown over');
-        if (raw !== this.candidate) { this.candidate = raw; this.candidateSince = now; }
-        if (raw !== 'none') {
-          const need = raw === 'fist' ? FIST_MS : ACTIVATE_MS, held = now - this.candidateSince;
-          if (raw === 'fist') progress = Math.min(1, held / FIST_MS);
-          if (this.state !== 'ARMING' && this.state !== 'FROZEN') this.go('ARMING', `${raw} held`);
+        // The candidate changes only when a new pose leads the last few frames; a stray frame is ignored.
+        const lead = this.leading(now, SWITCH_MS);
+        if (lead !== undefined && lead !== this.candidate) { this.candidate = lead; this.candidateSince = now; }
+        const cand = this.candidate;
+        if (cand !== 'none') {
+          const need = cand === 'fist' ? FIST_MS : ACTIVATE_MS, held = now - this.candidateSince;
+          if (cand === 'fist') progress = Math.min(1, held / FIST_MS);
+          if (this.state !== 'ARMING' && this.state !== 'FROZEN') this.go('ARMING', `${cand} held`);
           if (held >= need) {
+            const raw = cand;
             this.pose = raw; lockedIn = true; this.neutralSince = 0;
             if (raw === 'palm') { this.frozen = !this.frozen; this.log.push(this.frozen ? 'freeze' : 'unfreeze'); }
             if (raw === 'fist') { reset = true; this.resetFired = true; this.frozen = false; this.vel.yaw = this.vel.pitch = 0; }

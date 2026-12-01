@@ -88,6 +88,8 @@ function sampleAppearance(video:HTMLVideoElement, landmarks:PixelPoint[]) {
 export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJoints,liveFrame,onUnavailable,onReset,captureLabel,onActivity}:{onActivity?:(active:boolean)=>void;captureLabel?:string;onReset?:()=>void;onUnavailable?:()=>void;liveFrame?:(video:HTMLVideoElement|null,points:{x:number;y:number;z:number}[]|undefined)=>void;onZoom?:(factor:number)=>void;onJoints?:(points:{x:number;y:number;z:number}[]|null)=>void;onCapture?:(points:{x:number;y:number;z:number}[],hex:string,outline:Outline)=>boolean;onFingers?:(values:number[])=>void;onPose?:(open:boolean)=>void;onMove?:(x:number,y:number)=>void}) {
   const reset=useRef(onReset);useEffect(()=>{reset.current=onReset},[onReset]);
   const control=useRef<HTMLDivElement>(null);
+  // Viewer gestures: a small mirrored camera preview on the stage, so the visitor sees their hand is in view.
+  const previewSlot=useRef<HTMLDivElement>(null);
   type Feedback={x:number;y:number;label:string;progress:number;active:boolean;debug:WandOutput|null;glint:boolean};
   const [feedback,setFeedback]=useState<Feedback|null>(null);
   const [debugOn]=useState(()=>typeof window!=='undefined'&&gestureDebugEnabled());
@@ -116,7 +118,7 @@ export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJo
   useEffect(()=>{callback.current=onPose},[onPose]);
   useEffect(()=>{
     if(!active)return;
-    let stopped=false, frame=0, stream:MediaStream|undefined, tracker:HandLandmarker|undefined;
+    let stopped=false, frame=0, stream:MediaStream|undefined, tracker:HandLandmarker|undefined, dots:HTMLCanvasElement|undefined;
     const video=document.createElement('video');
     video.disablePictureInPicture=true;
     const player=video;
@@ -139,6 +141,7 @@ export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJo
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach(track=>track.stop());
       if(player.srcObject===stream)player.srcObject=null;
+      player.remove();dots?.remove();
       tracker?.close();
       tracker=undefined;
     }
@@ -164,6 +167,13 @@ export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJo
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});
       if(stopped){stop();return}
       player.srcObject=stream;
+      const slot=reset.current?previewSlot.current:null;
+      if(slot){
+        Object.assign(player.style,{width:'100%',height:'100%',objectFit:'cover',transform:'scaleX(-1)',display:'block'});
+        dots=document.createElement('canvas');dots.width=240;dots.height=180;
+        Object.assign(dots.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});
+        slot.replaceChildren(player,dots);
+      }
       await player.play();
       if(stopped)return;
       stage='loading';
@@ -200,6 +210,7 @@ export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJo
             const aspect=player.videoWidth/player.videoHeight;
             const raw=world?.length===21?world:image?.length===21?image.map(p=>({x:p.x,y:p.y/aspect,z:p.z,visibility:p.visibility})):undefined;
             presence(!!raw);
+            if(dots){const g=dots.getContext('2d');if(g){g.clearRect(0,0,dots.width,dots.height);if(image){g.fillStyle='#ffffff';for(const q of image){g.beginPath();g.arc((1-q.x)*dots.width,q.y*dots.height,3.2,0,6.283);g.fill()}}}}
             const hand=raw?worldFilter.update(raw,now):undefined;
             const points=image?imageFilter.update(image,now):undefined;
             if(!hand){imageFilter.reset();worldFilter.reset()}
@@ -298,6 +309,10 @@ export default function HandClasp({onPose,onMove,onZoom,onFingers,onCapture,onJo
     {debugOn && feedback?.debug && <pre className="pointer-events-none absolute left-2 bottom-2 z-30 rounded bg-black/60 p-2 text-left text-[10px] leading-tight text-white">{`${feedback.debug.state} ${feedback.debug.pose} (${feedback.debug.candidate})\next ${feedback.debug.extended.map(e=>e?1:0).join('')} pinch ${feedback.debug.pinchRatio.toFixed(2)} aim ${feedback.debug.aimDeg.toFixed(0)}°\n${feedback.debug.effect}`}</pre>}
     {feedback?.glint && <div aria-hidden="true" style={{position:'absolute',pointerEvents:'none',zIndex:19,left:`${feedback.x*100}%`,top:`${feedback.y*100}%`,width:12,height:12,transform:'translate(-50%,-50%)',borderRadius:'50%',opacity:.4,mixBlendMode:'plus-lighter',background:'radial-gradient(circle, rgba(255,232,170,1) 0%, rgba(240,196,110,.6) 40%, rgba(240,196,110,0) 70%)'}}/>}
     {feedback?.active && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{boxShadow:'inset 0 0 26px #ead39c26'}}/>}
+    <div data-gesture-preview className="pointer-events-none absolute bottom-3 left-3 z-30 flex flex-col items-start gap-1">
+      <div ref={previewSlot} className="relative h-20 w-28 overflow-hidden rounded-xl bg-black/60 shadow-lg" style={{border:'1.5px solid rgba(255,255,255,.85)'}}/>
+      {(feedback?.label||message)&&<span role="status" className="max-w-56 rounded-full bg-black/70 px-2 py-1 text-left text-[11px] leading-tight text-white">{feedback?.label&&feedback.label!=='Ready'?feedback.label:message}</span>}
+    </div>
     {guide && <div data-gesture-guide className="absolute left-2 top-2 z-30 max-w-56 rounded-xl bg-black/85 p-3 text-left text-xs text-white">Wand: point your index finger up or down and the piece tilts, all the way round; point back at the screen to stop. Double wand: index and middle together, pointed left or right, to turn. Pinch, then spread or close, to zoom. Open palm to freeze (again to release). Hold a fist for half a second to reset.<button type="button" className="block min-h-9 underline" onClick={()=>{setGuide(false);try{localStorage.setItem('ames-view-guide-v2','1')}catch{}}}>Got it</button></div>}
   </>,target)}<button type="button" aria-pressed={active} onPointerEnter={()=>{void trackingAssets().catch(()=>{})}} onFocus={()=>{void trackingAssets().catch(()=>{})}} className="ames-pill rounded-full px-3 py-2" onClick={()=>{setMessage(active?'':'Starting camera…');setActive(!active)}}>{active?'Stop camera':liveFrame?'Start live hand':onCapture?(captureLabel??'Capture my hand'):'Use hand gestures'}</button>{message&&<div role="status">{message}</div>}</div>;
 }

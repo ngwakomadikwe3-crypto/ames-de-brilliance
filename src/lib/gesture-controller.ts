@@ -139,7 +139,8 @@ export class GestureController {
   }
 }
 
-/** Debug overlay on by default until the gestures pass on a real device: add ?gestures=quiet to hide it. */
+/** The gesture debug readout, for developers: add ?gestures=debug to the address. */
 export function gestureDebugEnabled() {
-  try { return new URLSearchParams(location.search).get('gestures') !== 'quiet'; } catch { return true; }
+  // Developer readout only on request (?gestures=debug); customers never see it.
+  try { return new URLSearchParams(location.search).get('gestures') === 'debug'; } catch { return false; }
 }
