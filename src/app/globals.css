@@ -1202,3 +1202,41 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
 
 /* One typeface: Satoshi everywhere except the house script. Codes and figures stay aligned with tabular digits. */
 .font-mono, code, kbd, samp, pre { font-family: var(--font-satoshi) !important; font-variant-numeric: tabular-nums; }
+/* Colourways: the emerald silk's own folds and motion, recoloured, drawn in CSS so they stay sharp on any screen.
+   Sapphire's highlight bands are compressed so the satin glows rather than glares. */
+.ames-app-shell[data-silk=sapphire] { --ames-fabric-photo:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #010c1cce 64%, #081c39e8 67%, #2c4467c4 69%, #13253fd9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #091528 15%, #0c1f3c 30%, #173056 34%, #263d5e 35%, #102544 37%, #051123 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #050f1e 34%, #0f2443 48%, #1e3353 51%, #081b37 54%, #020d1e 60%, #0c1f3d 65%, #22395a 68%, #0f2341 71%, #040e1e 82%); }
+html[data-silk=sapphire] { --site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #010c1cce 64%, #081c39e8 67%, #2c4467c4 69%, #13253fd9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #091528 15%, #0c1f3c 30%, #173056 34%, #263d5e 35%, #102544 37%, #051123 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #050f1e 34%, #0f2443 48%, #1e3353 51%, #081b37 54%, #020d1e 60%, #0c1f3d 65%, #22395a 68%, #0f2341 71%, #040e1e 82%); }
+.ames-app-shell[data-silk=burgundy] { --ames-fabric-photo:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #1c0109ce 64%, #390917e8 67%, #7b374bc4 69%, #441623d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #270a12 15%, #3e0e1c 30%, #621d30 34%, #6f3042 35%, #491323 37%, #22060e 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #1e050c 34%, #471121 48%, #5f2536 51%, #360916 54%, #1e020a 60%, #3f0e1c 65%, #692a3c 68%, #451120 71%, #1e040c 82%); }
+html[data-silk=burgundy] { --site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #1c0109ce 64%, #390917e8 67%, #7b374bc4 69%, #441623d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #270a12 15%, #3e0e1c 30%, #621d30 34%, #6f3042 35%, #491323 37%, #22060e 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #1e050c 34%, #471121 48%, #5f2536 51%, #360916 54%, #1e020a 60%, #3f0e1c 65%, #692a3c 68%, #451120 71%, #1e040c 82%); }
+.ames-app-shell[data-silk=dark] { --ames-fabric-photo:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #0c0d0fce 64%, #1d1f23e8 67%, #62666dc4 69%, #2c2e33d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #151719 15%, #23252a 30%, #41454b 34%, #565960 35%, #2d3035 37%, #111215 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #0f1012 34%, #2b2d32 48%, #46494e 51%, #1c1d21 54%, #0d0f11 60%, #24262a 65%, #4f5258 68%, #2a2c31 71%, #0f1012 82%); }
+html[data-silk=dark] { --site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #0c0d0fce 64%, #1d1f23e8 67%, #62666dc4 69%, #2c2e33d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #151719 15%, #23252a 30%, #41454b 34%, #565960 35%, #2d3035 37%, #111215 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #0f1012 34%, #2b2d32 48%, #46494e 51%, #1c1d21 54%, #0d0f11 60%, #24262a 65%, #4f5258 68%, #2a2c31 71%, #0f1012 82%); }
+.ames-app-shell[data-silk=white] { --ames-fabric-photo:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #d6d3cece 64%, #dddbd8e8 67%, #fafafac4 69%, #e2e1e0d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #d8d7d4 15%, #dfdedb 30%, #ecebea 34%, #f4f4f4 35%, #e3e2e0 37%, #d7d5d2 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #d6d4d1 34%, #e2e1df 48%, #ededec 51%, #dcdad7 54%, #d6d4cf 60%, #dfdedb 65%, #f1f1f0 68%, #e2e0de 71%, #d6d4d0 82%); }
+html[data-silk=white] { --site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #d6d3cece 64%, #dddbd8e8 67%, #fafafac4 69%, #e2e1e0d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #d8d7d4 15%, #dfdedb 30%, #ecebea 34%, #f4f4f4 35%, #e3e2e0 37%, #d7d5d2 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #d6d4d1 34%, #e2e1df 48%, #ededec 51%, #dcdad7 54%, #d6d4cf 60%, #dfdedb 65%, #f1f1f0 68%, #e2e0de 71%, #d6d4d0 82%); }
+html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapphire]) body:not(:has(.ames-app-shell)){
+ background:var(--site-surface); background-image:var(--site-silk); background-repeat:no-repeat; background-attachment:fixed;
+ background-size:113% 114%,118% 118%,110% 114%; background-position:46% 42%,51% 48%,center;
+}

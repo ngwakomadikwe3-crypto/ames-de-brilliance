@@ -8,6 +8,7 @@ import PieceDetails from './PieceDetails';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import FittingHand from './FittingHand';
+import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import SampleQuote from './SampleQuote';
 import { useAtelierLanguage } from './AtelierLanguage';
 import { designConfiguration, type CustomDesign, type DesignImage, type WearState } from '../lib/custom-designs';
@@ -90,7 +91,6 @@ const canRun3D = () => {
 
 /** The design's 3D model when it exists and runs; otherwise, or the moment it fails, the renders. */
 export function DesignStage({ design, wear, eager }: { design: CustomDesign; wear: WearState; eager?: boolean }) {
-  const { t } = useAtelierLanguage();
   const [mode, setMode] = useState<'3d' | 'photos'>(() => (design.glb ? '3d' : 'photos'));
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -99,7 +99,7 @@ export function DesignStage({ design, wear, eager }: { design: CustomDesign; wea
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
     const el = host.current; if (!el) return;
-    const fit = () => { const { width, height } = el.getBoundingClientRect(); if (width && height) setZoom(Math.round(Math.min(1, (width / height) * 0.85) * 100) / 100); };
+    const fit = () => { const { width, height } = el.getBoundingClientRect(); if (width && height) setZoom(Math.round(Math.min(0.92, (width / height) * 0.78) * 100) / 100); };   // the whole piece in frame, with air round it
     const watch = new ResizeObserver(fit); watch.observe(el); fit();
     return () => watch.disconnect();
   }, [mode]);
@@ -124,9 +124,10 @@ export function DesignStage({ design, wear, eager }: { design: CustomDesign; wea
   if (mode === 'photos' || !design.glb) return <DesignGallery design={design} wear={wear} eager={eager} />;
   return (
     <div ref={host} className="relative h-full w-full">
-      <EngineJewelryViewer src={design.glb} poster={design.images.front?.src} alt={design.alt.front} cameraPreset="front" zoom={zoom} autoLoad turntableEnabled={false}
+      {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
+          the fallback when 3D cannot run. */}
+      <EngineJewelryViewer src={design.glb} poster={`/atelier/designs/${design.code}/tile-v2.webp`} alt={design.alt.front} cameraPreset={studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
         opticsProfile="mounted-gem-studio" style={{ width: '100%', height: '100%' }} />
-      <button type="button" className="ames-pill absolute bottom-3 right-3 z-10 min-h-11 rounded-full px-4 text-[12px]" onClick={() => setMode('photos')}>{t('Photos')}</button>
     </div>
   );
 }

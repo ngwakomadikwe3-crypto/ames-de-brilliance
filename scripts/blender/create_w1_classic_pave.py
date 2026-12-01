@@ -310,13 +310,15 @@ for i, tm in enumerate(rows):
     M = Matrix(((side.x, tan.x, nrm.x, c.x), (side.y, tan.y, nrm.y, c.y), (side.z, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
     if i == back_index:                                    # deployant clasp: brushed cover, push buttons, engraved
         links.extend(parts.clasp_cover(H, M, 20.0, PITCH - 0.4, 3.2)); continue
-    links.append(rounded_box((7.0, PITCH - 0.45, 3.3), 0.45, M))
+    # pillowed links with tight gaps, as on a fine iced bracelet: the centre link carries one large stone, each side
+    # link a dense field of sixteen fine stones
+    links.append(rounded_box((7.0, PITCH - 0.3, 3.3), 0.85, M))
     for sx in (-1, 1):
-        links.append(rounded_box((6.2, PITCH - 0.45, 3.0), 0.4, M @ Matrix.Translation((sx * 6.95, 0, -0.1))))
-        for cx in (-2.0, 0.0, 2.0):
-            for cy in (-2.0, 0.0, 2.0):
-                p = M @ Vector((sx * 6.95 + cx, cy, 1.45)); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
-                link_stones.append(pave_record(tuple(p), tuple(n), 1.72))
+        links.append(rounded_box((6.25, PITCH - 0.3, 3.0), 0.8, M @ Matrix.Translation((sx * 6.9, 0, -0.1))))
+        for cx in (-2.19, -0.73, 0.73, 2.19):
+            for cy in (-2.19, -0.73, 0.73, 2.19):
+                p = M @ Vector((sx * 6.9 + cx, cy, 1.38)); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+                link_stones.append(pave_record(tuple(p), tuple(n), 1.32))
     s = kit.round_brilliant(f'accent {i}', 1.7, ACCENT); bpy.context.scene.collection.objects.link(s)
     top = M @ Vector((0, 0, 1.95)); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
     orient(s, tuple(top), tuple(n), spin=i * 0.4); s.parent = root; s['ames_gemstone_id'] = 'stone-diamond'; s['ames_cut'] = 'round'; s.name = f'Accent stone {i + 1}'; accent_stones.append(s)
