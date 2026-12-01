@@ -3,8 +3,9 @@
 Design (from the W1 references): a slim polished round case with iced flanks; a domed bezel of 24 large round
 brilliants on shared prongs; a recessed pavé dial with twelve polished petal outlines, black Roman numerals and a
 framed date window at 3 o'clock; faceted dauphine hands, a fine seconds needle and a domed crystal; a fluted
-crown set with a stone; iced lugs that curve down to the bracelet; and a bracelet whose every row is one large
-centre stone in four prongs between two pavé side links, running from the lugs to a polished clasp at the back.
+crown set with a stone; solid paved end links joining the case to the bracelet (no open lugs); a bracelet whose every
+row is one large centre stone in four prongs between two pavé side links, closing at a brushed deployant clasp with
+polished push buttons; and a screw-down case back (polished notched ring, brushed centre, engraved).
 
 Conventions (shared with watch-v9 and the try-on): millimetres under a root 'AMES piece (authored in mm)' scaled
 0.001; in glTF axes the dial faces +Z with 12 o'clock at +Y; the hands pivot at the dial centre and carry
@@ -22,6 +23,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ames_jewel_kit as kit  # noqa: E402
+import ames_watch_parts as parts  # noqa: E402
 
 OUT = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -43,10 +45,11 @@ POLISHED = material('White gold | visual study', (0.86, 0.85, 0.82), 1, 0.08)
 SATIN = material('Brushed white gold | satin bracelet', (0.84, 0.83, 0.8), 1, 0.36)
 DIAMOND = material('Diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
 ACCENT = material('Accent diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
-DIALBASE = material('Dial pavé base | white gold', (0.8, 0.8, 0.78), 1, 0.25)
+DIALBASE = material('Dial pavé base | satin white gold', (0.8, 0.8, 0.78), 1, 0.42)   # satin under the pavé: bright from every angle
 LACQUER = material('Black lacquer | dial print', (0.01, 0.01, 0.012), 0, 0.22)
 DATEDISC = material('Date disc | white lacquer', (0.92, 0.92, 0.9), 0, 0.3)
-GLASS = material('Watch glass', (0, 0, 0), 0, 0.02)                   # as the house glass: the viewers make it clear (ames_glass)
+GLASS = material('Watch glass', (0, 0, 0), 0, 0.02)
+ENGRAVE = material('Engraving | satin recess', (0.42, 0.42, 0.41), 1, 0.55)        # engraved lettering and grip notches read as cuts                   # as the house glass: the viewers make it clear (ames_glass)
 
 root = bpy.data.objects.new('AMES piece (authored in mm)', None); bpy.context.scene.collection.objects.link(root)
 root.scale = (0.001, 0.001, 0.001)
@@ -127,10 +130,12 @@ def pave_record(pos_g, normal_g, diameter):
 # --- the case ---------------------------------------------------------------------------------------------------
 R_CASE, Z_BACK, Z_MID, Z_FLANGE = 20.6, 0.0, 8.4, 9.6
 case = revolve('Case and lugs', [(16.8, 0.0), (18.6, 0.25), (19.6, 0.9), (20.3, 1.8), (20.6, 3.0), (20.65, 5.5), (20.6, 7.6), (20.4, 8.6), (20.0, 9.3), (19.4, 9.6)], POLISHED)
-back = revolve('Case back', [(0.0, -0.6), (6.0, -0.55), (12.0, -0.3), (16.0, -0.05), (16.8, 0.0)], SATIN)
+# screw-down case back: a brushed domed centre inside a polished stepped ring (notches and engraving below)
+back = revolve('Case back', [(0.0, -0.95), (6.0, -0.92), (11.0, -0.82), (13.4, -0.62)], SATIN, cap_bottom=False)
+back_ring = revolve('Case back ring', [(13.4, -0.62), (15.2, -0.56), (15.4, -0.34), (16.6, -0.22), (16.8, 0.0)], POLISHED)
 # bezel: a domed ring carrying the large stones
 bezel = revolve('Bezel', [(15.4, 9.4), (15.6, 10.6), (16.5, 11.1), (18.4, 11.35), (20.3, 11.05), (20.75, 10.4), (20.6, 9.6), (19.4, 9.6)], POLISHED)
-rehaut = revolve('Rehaut', [(14.9, 8.55), (15.0, 8.65), (15.45, 9.6), (15.5, 10.5)], POLISHED)
+rehaut = revolve('Rehaut', [(14.9, 9.3), (15.0, 9.4), (15.45, 10.15), (15.5, 10.5)], SATIN)
 # 24 large brilliants, graduating a touch larger at 12, 3, 6 and 9, tilted with the dome, on shared prongs
 stones, prongs = [], []
 for k in range(24):
@@ -154,11 +159,12 @@ for row, z in enumerate((4.0, 6.0)):
     for k in range(count):
         a = TAU * (k + 0.5 * row) / count
         if abs(math.atan2(math.sin(a), math.cos(a))) < 0.16: continue         # leave the crown free
+        if abs(20.72 * math.cos(a)) < 11.0: continue                           # and the end links at 12 and 6
         flank.append(pave_record((20.72 * math.cos(a), 20.72 * math.sin(a), z), (math.cos(a), math.sin(a), 0), 1.32))
 pave_carrier('Pavé · case side', flank, head)
 
 # --- the dial --------------------------------------------------------------------------------------------------
-Z_DIAL = 8.55
+Z_DIAL = 9.3                                           # just under the crystal: no deep well round the dial
 dial = revolve('Dial', [(0.0, Z_DIAL), (14.95, Z_DIAL)], DIALBASE, flip=True)
 # twelve polished petal outlines (lens shapes from the centre boss outward)
 def petal(angle, r0=3.6, r1=13.4, width=1.55, samples=26):
@@ -231,23 +237,27 @@ pave_carrier('Pavé · dial', dial_stones, head)
 boss = revolve('Dial boss', [(2.3, Z_DIAL), (2.3, Z_DIAL + 0.25), (1.6, Z_DIAL + 0.4)], POLISHED, segments=64, cap_top=True)
 
 # --- hands (pivot at the dial centre, pointing to 12; the viewer turns them to the time) ------------------------------
+def hand_pivot(name, hand):
+    """An empty at the dial centre that the viewer turns to the time; the hand's mesh hangs under it, so file
+    compression (which moves a mesh node's origin) can never move the pivot off the centre."""
+    pv = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(pv); pv.parent = head; pv['ames_watch_hand'] = hand
+    return pv
 def dauphine(name, length, width, tail, z, hand):
     pts = [(0, length), (width / 2, length * 0.18), (0, -tail), (-width / 2, length * 0.18)]
     ridge = 0.32
     verts = [g2b((0, length, z + 0.05)), g2b((width / 2, length * 0.18, z)), g2b((0, -tail, z + 0.05)), g2b((-width / 2, length * 0.18, z)),
              g2b((0, length * 0.18, z + ridge)), g2b((0, length * 0.18, z - 0.12))]
     faces = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)]
-    o = add(name, verts, faces, POLISHED, head, smooth=False, props={'ames_watch_hand': hand})
-    return o
-dauphine('Hour hand', 8.6, 1.9, 1.6, Z_DIAL + 1.05, 'hour')
-dauphine('Minute hand', 13.0, 1.6, 2.0, Z_DIAL + 1.45, 'minute')
-sec = kit.sweep('Second hand', [g2b((0, -3.4, Z_DIAL + 1.85)), g2b((0, 13.6, Z_DIAL + 1.85))], 0.12, POLISHED, sides=6)
+    return add(name + ' mesh', verts, faces, POLISHED, hand_pivot(name, hand), smooth=False)
+dauphine('Hour hand', 8.6, 1.9, 1.6, Z_DIAL + 0.55, 'hour')
+dauphine('Minute hand', 13.0, 1.6, 2.0, Z_DIAL + 0.85, 'minute')
+sec = kit.sweep('Second hand', [g2b((0, -3.4, Z_DIAL + 1.1)), g2b((0, 13.6, Z_DIAL + 1.1))], 0.12, POLISHED, sides=6)
 if sec.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(sec)
-sec.parent = head; sec['ames_watch_hand'] = 'second'
-cw = kit.sphere('Second counterweight', 0.55, g2b((0, -2.8, Z_DIAL + 1.85)), POLISHED, segments=14, rings=8, scale=(1, 1, 0.35))
+sec.name = 'Second hand mesh'; sec.parent = hand_pivot('Second hand', 'second')
+cw = kit.sphere('Second counterweight', 0.55, g2b((0, -2.8, Z_DIAL + 1.1)), POLISHED, segments=14, rings=8, scale=(1, 1, 0.35))
 if cw.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(cw)
 cw.parent = sec
-cap = kit.sphere('Hand cap', 0.95, g2b((0, 0, Z_DIAL + 2.0)), POLISHED, segments=24, rings=10, scale=(1, 1, 0.45))
+cap = kit.sphere('Hand cap', 0.95, g2b((0, 0, Z_DIAL + 1.2)), POLISHED, segments=24, rings=10, scale=(1, 1, 0.45))
 if cap.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(cap)
 cap.parent = head
 
@@ -265,7 +275,10 @@ add('Crown', crown_v, crown_f, POLISHED, head, smooth=True)
 cs = kit.round_brilliant('Crown diamond', 1.5, DIAMOND); bpy.context.scene.collection.objects.link(cs)
 orient(cs, (24.8, 0, 5.2), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'
 
-# --- the wrist loop: lugs and bracelet ------------------------------------------------------------------------------
+H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_record, text_mesh=text_mesh, add=add,
+         POLISHED=POLISHED, SATIN=SATIN, ENGRAVE=ENGRAVE, head=head, root=root)
+
+# --- the wrist loop: end links and bracelet ------------------------------------------------------------------------------
 # Inside of the bracelet: an ellipse in the glTF y-z plane through the case back (z = 0) at 12 o'clock's foot.
 A, B = 31.0, 24.0                                     # half height and half depth of the wrist opening
 def loop_point(t, out=0.0):
@@ -280,27 +293,7 @@ def arc_param(length_mm, start):
     while acc < length_mm: p0, _, _ = loop_point(t); p1, _, _ = loop_point(t + dt); acc += (p1 - p0).length; t += dt
     return t
 
-# lugs: four horns from the case to the end links, paved on top
-lug_bms, lug_stones = [], []
-T_LUG = 0.78                                          # where the bracelet starts on the loop
-for sy in (1, -1):
-    for sx in (1, -1):
-        path = []
-        for i in range(9):
-            u = i / 8
-            t = sy * T_LUG * u
-            p, tan, nrm = loop_point(t, 3.0)
-            y0 = sy * 19.0 * (1 - u) + p.y * u; z0 = 6.2 * (1 - u) + p.z * u
-            path.append(g2b((sx * 11.6, y0, z0)))
-        o = kit.sweep(f'lug {sx}{sy}', path, 1.75, POLISHED, sides=14, flatten=lambda t: (1, 0.62))
-        if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
-        lug_bms.append(o)
-        for i in (2, 4, 6):
-            pb = path[i]; pg = b2g(pb); nb = (path[i + 1] - path[i - 1]).cross(Vector((1, 0, 0))).normalized()
-            n_g = b2g(nb); n_g = n_g if n_g[2] > 0 else tuple(-c for c in n_g)
-            lug_stones.append(pave_record((pg[0], pg[1] + n_g[1] * 1.0, pg[2] + n_g[2] * 1.0), n_g, 1.25))
-merge(lug_bms, 'Lugs', head)
-pave_carrier('Pavé · lugs', lug_stones, head)
+T_LUG = 0.66                                          # the bracelet starts close under the case edge: a short end link
 
 # bracelet rows: centre link with one large stone in four prongs, two pavé side links, gaps between
 PITCH = 6.9
@@ -315,8 +308,8 @@ for i, tm in enumerate(rows):
     c, tan, nrm = loop_point(tm, 1.65)
     side = Vector((1, 0, 0))
     M = Matrix(((side.x, tan.x, nrm.x, c.x), (side.y, tan.y, nrm.y, c.y), (side.z, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
-    if i == back_index:                                    # polished clasp row
-        links.append(rounded_box((20.0, PITCH - 0.4, 3.2), 0.5, M)); continue
+    if i == back_index:                                    # deployant clasp: brushed cover, push buttons, engraved
+        links.extend(parts.clasp_cover(H, M, 20.0, PITCH - 0.4, 3.2)); continue
     links.append(rounded_box((7.0, PITCH - 0.45, 3.3), 0.45, M))
     for sx in (-1, 1):
         links.append(rounded_box((6.2, PITCH - 0.45, 3.0), 0.4, M @ Matrix.Translation((sx * 6.95, 0, -0.1))))
@@ -339,9 +332,20 @@ for lb in links:
 from_bm('Bracelet links', bm, SATIN, root, smooth=True)          # brushed link faces, polished prongs and lugs
 merge(link_prongs, 'Bracelet prongs', root)
 pave_carrier('Pavé · bracelet', link_stones, root)
+
+# solid end links: the case flows straight into the bracelet (no open lugs), paved on top
+def row_frame(tm):
+    c, tan, nrm = loop_point(tm, 1.65)
+    return Matrix(((1, tan.x, nrm.x, c.x), (0, tan.y, nrm.y, c.y), (0, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
+end_stones = parts.end_links(H, lambda x: math.sqrt(max(0.0, 20.6 ** 2 - x * x)), [(row_frame(rows[0]), -1), (row_frame(rows[-1]), 1)], (PITCH - 0.45) / 2)
+pave_carrier('Pavé · end links', end_stones, head)
+
+# the case back's engraving and grip notches
+parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  WATER RESISTANT 5 ATM  ·  ', 'HOUSEofAMES', 'W1  ·  THE CLASSIC PAVÉ',
+                           11.75, -0.79, -0.95, 16.0, -0.3)
 root['ames_design'] = {'code': 'W1', 'name': 'The Classic Pavé', 'case_mm': 41.3, 'bracelet_rows': len(rows),
-                       'stones': {'bezel': 24, 'bracelet_centre': len(accent_stones), 'pave': len(flank) + len(dial_stones) + len(lug_stones) + len(link_stones), 'crown': 1}}
-print('rows', len(rows), 'pavé', len(flank), len(dial_stones), len(lug_stones), len(link_stones), 'accent', len(accent_stones))
+                       'stones': {'bezel': 24, 'bracelet_centre': len(accent_stones), 'pave': len(flank) + len(dial_stones) + len(end_stones) + len(link_stones), 'crown': 1}}
+print('rows', len(rows), 'pavé', len(flank), len(dial_stones), len(end_stones), len(link_stones), 'accent', len(accent_stones))
 
 for o in bpy.data.objects:                                  # every authored stone: the studio gem renderer
     if o.get('ames_gemstone_id') and not o.get('ames_pave'): o['ames_optical_mode'] = 'closed-dielectric-visual'

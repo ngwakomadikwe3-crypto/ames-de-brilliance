@@ -160,7 +160,7 @@ export default function TwinLab() {
     if (only) list.splice(0, list.length, ...list.filter(it => only.split(',').some(o => it.label.includes(o))));
     const rowsPerPage = list.length;
     const out = document.createElement('canvas'); out.width = cell * (cols + 1) + 10; out.height = cell * rowsPerPage;
-    const ctx = out.getContext('2d')!; ctx.fillStyle = '#062a21'; ctx.fillRect(0, 0, out.width, out.height); ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+    const ctx = out.getContext('2d')!; ctx.fillStyle = '#062a21'; ctx.fillRect(0, 0, out.width, out.height); ctx.fillStyle = '#fff'; ctx.font = '13px Satoshi, Arial, sans-serif';
     for (let i = 0; i < list.length; i++) {
       setBusy(`${i + 1} / ${list.length}`);
       const it = list[i];

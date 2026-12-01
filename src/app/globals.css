@@ -18,7 +18,7 @@
   --color-silver: #A6A6AB;
   --font-sans: var(--font-satoshi);
   --font-editorial: var(--font-satoshi);
-  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+  --font-mono: var(--font-satoshi);   /* Satoshi everywhere except the house script; figures use tabular digits */
 }
 
 /* Reset */
@@ -1199,3 +1199,6 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
   .ames-stone-option:nth-child(even) img { animation-duration: 8.5s; animation-delay: -2s; }
   .ames-stone-option:nth-child(3n) img { animation-delay: -4s; }
 }
+
+/* One typeface: Satoshi everywhere except the house script. Codes and figures stay aligned with tabular digits. */
+.font-mono, code, kbd, samp, pre { font-family: var(--font-satoshi) !important; font-variant-numeric: tabular-nums; }
