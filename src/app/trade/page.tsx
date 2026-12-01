@@ -7,7 +7,10 @@ export const metadata: Metadata = { title: 'Stone trade enquiries · AMES DE BRI
 export default function TradePage() {
   return <AppAccountShell title="AMES DE BRILLIANTE">
     <p className="ames-trade-subheading" data-trade-subheading>Stone trade enquiries.</p>
-    <p className="mt-3 text-sm" style={{ color: '#ffffff' }}>For professional buyers discussing rough diamonds or semi-precious stones. Each enquiry is reviewed by the AMES DE BRILLIANTE team, who will reply by email.</p>
+    <details className="ames-about mt-3 text-sm" data-trade-about>
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-white/80">How trade enquiries work<span aria-hidden className="ames-about-chev">▾</span></summary>
+      <p className="mt-2" style={{ color: '#ffffff' }}>For professional buyers discussing rough diamonds or semi-precious stones. Each enquiry is reviewed by the AMES DE BRILLIANTE team, who will reply by email.</p>
+    </details>
     <TradeEnquiryForm />
   </AppAccountShell>;
 }

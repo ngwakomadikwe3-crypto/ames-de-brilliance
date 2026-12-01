@@ -168,11 +168,11 @@ export default function AppPage() {
               ))}
             </div>
             {/* About the house, and the discreet way through to the stone-trade company */}
-            <div className="px-5 pb-4 pt-3" style={{ borderTop: '1px solid rgba(238,247,244,0.12)' }} data-app-about>
-              <p className="text-[11px] tracking-[0.08em] text-white/70">About</p>
-              <p className="mt-1 text-[12px] leading-5 text-white">HOUSEofAMES helps clients explore gemstones, try on jewelry and enquire about custom pieces. AMES DE BRILLIANTE handles professional stone-trade enquiries in Botswana.</p>
+            <details className="ames-about px-5 pb-3 pt-3" style={{ borderTop: '1px solid rgba(238,247,244,0.12)' }} data-app-about>
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] tracking-[0.08em] text-white/70">About<span aria-hidden className="ames-about-chev">▾</span></summary>
+              <p className="mt-2 text-[12px] leading-5 text-white">HOUSEofAMES helps clients explore gemstones, try on jewelry and enquire about custom pieces. AMES DE BRILLIANTE handles professional stone-trade enquiries in Botswana.</p>
               <a href="/trade" className="mt-2 inline-block text-[12px] text-white/80 underline underline-offset-2" data-trade-link>Trade Enquiries</a>
-            </div>
+            </details>
           </div>
         </div>
       )}
