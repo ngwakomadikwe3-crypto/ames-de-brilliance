@@ -56,13 +56,23 @@ export async function sendJewellerInvite(to: string, businessName: string, url: 
 
 /** Tell staff a jeweller piece went live automatically, so it can be checked or withdrawn. */
 /** Tell the house a buyer asked to buy a Catalogue Room stone. */
-export async function sendStoneRequestNotice(ref: string, title: string, buyer: string, email: string): Promise<boolean> {
+export async function sendStoneRequestNotice(ref: string, title: string, buyer: string, email: string, label = 'Request to buy', details = ''): Promise<boolean> {
   const mail = transport(); if (!mail) return false;
   try {
-    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to: NOTIFY_TO, subject: `[HOUSEofAMES] Request to buy ${ref}`,
-      text: `${buyer} (${email}) asked to buy ${ref} — ${title}.\n\nReply from the Purchase desk: https://houseofames.com/dashboard/purchases` });
+    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to: NOTIFY_TO, replyTo: email, subject: `[HOUSEofAMES] ${label} ${ref}`,
+      text: `${label}: ${buyer} (${email}) — ${ref} — ${title}.${details ? `\n\n${details}` : ''}\n\nReply from the Purchase desk: https://houseofames.com/dashboard/purchases` });
     return true;
   } catch (err: any) { console.error('[email] Stone request notice failed:', err.message); return false; }
+}
+
+/** A professional buyer's stone trade enquiry from /trade (stored on the Purchase desk before this is sent). */
+export async function sendTradeEnquiryNotice(ref: string, interest: string, buyer: string, company: string, email: string, message: string): Promise<boolean> {
+  const mail = transport(); if (!mail) return false;
+  try {
+    await mail.sendMail({ from: `"AMES DE BRILLIANTE" <${NOTIFY_FROM}>`, to: NOTIFY_TO, replyTo: email, subject: `[AMES DE BRILLIANTE] Stone trade enquiry ${ref} · ${interest}`,
+      text: `Stone trade enquiry ${ref}\n\nName: ${buyer}\nCompany: ${company}\nEmail: ${email}\nInterest: ${interest}\n\n${message}\n\nReview on the Purchase desk: https://houseofames.com/dashboard/purchases` });
+    return true;
+  } catch (err: any) { console.error('[email] Trade enquiry notice failed:', err.message); return false; }
 }
 
 /** Tell the Owner a converted piece is waiting for approval (posted by staff or a jeweller). */

@@ -7,11 +7,15 @@ import {retailQuote,settingSchema,supplierQuote} from './supplier-pricing';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { activityId, readActivity, writeActivity, listActivity, type Activity } from './account-activity-store';
-export type StoneRequestData = { configuration?:string; makerId?:string; makerName?:string; makerCost?:{amount:number;currency:string;reference:string}; version: number; stoneId: string; ref: string; title: string; carats: number; buyerName: string; buyerEmail: string; phone: string; message: string; note: string; setting?:string; metal?:string; supplierQuote?:z.infer<typeof supplierQuote>; customerPrice?:ReturnType<typeof retailQuote>;
+/** Which desk a request belongs to: a HOUSEofAMES jewelry enquiry (Boutique quotes, catalogue stones) or an
+    AMES DE BRILLIANTE stone trade enquiry (/trade). Older records without a type are jewelry enquiries. */
+export type EnquiryType = 'jewelry' | 'trade';
+export const enquiryLabel = (type?: EnquiryType) => type === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
+export type StoneRequestData = { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; makerId?:string; makerName?:string; makerCost?:{amount:number;currency:string;reference:string}; version: number; stoneId: string; ref: string; title: string; carats: number; buyerName: string; buyerEmail: string; phone: string; message: string; note: string; setting?:string; metal?:string; supplierQuote?:z.infer<typeof supplierQuote>; customerPrice?:ReturnType<typeof retailQuote>;
   history: { action: string; at: string; by: 'buyer' | 'staff' }[] };
 export type StoneRequestStatus = 'requested' | 'contacted' | 'closed';
 export const requestInput = z.object({ stoneId: z.string().trim().min(1).max(64), configuration:z.string().trim().max(500).optional(), setting:settingSchema.default('loose'), metal:z.string().trim().max(40).default(''), phone: z.string().trim().max(40).default(''), message: z.string().trim().max(1000).default('') }).strict();
-export async function createStoneRequest(user: { $id: string; name: string; email: string }, stone: { configuration?:string; stoneId: string; ref: string; title: string; carats: number }, input: z.infer<typeof requestInput>) {
+export async function createStoneRequest(user: { $id: string; name: string; email: string }, stone: { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; stoneId: string; ref: string; title: string; carats: number }, input: z.infer<typeof requestInput>) {
   // One open request per buyer and stone: asking again updates it rather than adding another.
   const subject=input.configuration?activityId('stone-selection',JSON.stringify([stone.stoneId,input.setting,input.metal,input.configuration])):input.setting==='loose'?stone.stoneId:JSON.stringify([stone.stoneId,input.setting,input.metal]);
   const open = (await listActivity<StoneRequestData>('stone-request', { owner: user.$id, subject, status: ['requested', 'contacted'] }, 5)).records[0];

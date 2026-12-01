@@ -1247,3 +1247,6 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 /* A tile's piece rests just above its name, however tall the tile row stretches. */
 .ames-app-shell .ames-piece-tile .ames-piece-image img { object-position: center bottom !important; }
 .ames-app-shell .ames-piece-tile .ames-piece-image { align-items: flex-end !important; }
+/* /trade: AMES DE BRILLIANTE stone trade enquiries */
+.ames-trade-subheading { margin-top: 4px; font-size: 18px; color: #ffffff; }
+[data-trade-form] .ames-pill[data-on] { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(12,59,46,0.9) !important; font-weight: 600; }

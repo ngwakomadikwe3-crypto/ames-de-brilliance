@@ -12,7 +12,7 @@ export default function AppAccountShell({ title, children }: { title: string; ch
       <Link href="/app" className="ames-account-back">← Back to HOUSEofAMES</Link>
       <h1>{title}</h1>
       {children}
-      <nav className="ames-account-links" aria-label="House information"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/compliance">Compliance</Link></nav>
+      <nav className="ames-account-links" aria-label="House information"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/compliance">Compliance</Link><Link href="/trade" data-trade-link>Trade Enquiries</Link></nav>
     </div>
   </div>;
 }

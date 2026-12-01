@@ -4,10 +4,11 @@ import { getStoneById } from '@/lib/db';
 import { readStone3d } from '@/lib/stone-3d';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-/** Published Catalogue Room stones (rough and polished), with the dealer's photo and the approved 3D. */
+/** Published polished Catalogue Room stones for the customer Gemstones tab, with the dealer's photo and the approved 3D.
+    Rough parcels never leave the trade desk: they are not listed to customers (see /trade). */
 export async function GET() {
   try {
-    const items = await Promise.all((await publicStoneCatalogue()).map(async item => {
+    const items = await Promise.all((await publicStoneCatalogue()).filter(item => item.form !== 'rough').map(async item => {
       const [stone, three] = await Promise.all([getStoneById(item.stoneId).catch(() => null), readStone3d(item.stoneId).catch(() => null)]);
       const photo = String(stone?.photo || '').split('|').find(u => u.startsWith('https://')) || '';
       const approved = three?.data.approved && three.data.model?.complete && three.data.poster?.complete;

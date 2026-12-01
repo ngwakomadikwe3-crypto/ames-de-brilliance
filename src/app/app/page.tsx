@@ -31,7 +31,8 @@ const PANEL_LABELS = ["Boutique", "Chat", "Videos", "Gemstones"] as const;
 
 export default function AppPage() {
   const displayName = useSyncExternalStore(subscribeCustomerPreferences, readCustomerDisplayName, () => '');
-  const { activePage: activePanel, turn, turnTo, cornerGesture } = usePageCurl(1, PANEL_LABELS.length);
+  // Shoppers land straight in the Boutique; SAME, Videos and Gemstones are a page-turn away.
+  const { activePage: activePanel, turn, turnTo, cornerGesture } = usePageCurl(0, PANEL_LABELS.length);
   const [highlightStone, setHighlightStone] = useState<string | null>(null);
   const [chatPrefill, setChatPrefill] = useState("");
   const [chatDraft, setChatDraft] = useState("");
@@ -165,6 +166,12 @@ export default function AppPage() {
                   {item.label}
                 </button>
               ))}
+            </div>
+            {/* About the house, and the discreet way through to the stone-trade company */}
+            <div className="px-5 pb-4 pt-3" style={{ borderTop: '1px solid rgba(238,247,244,0.12)' }} data-app-about>
+              <p className="text-[11px] tracking-[0.08em] text-white/70">About</p>
+              <p className="mt-1 text-[12px] leading-5 text-white">HOUSEofAMES helps clients explore gemstones, try on jewelry and enquire about custom pieces. AMES DE BRILLIANTE handles professional stone-trade enquiries in Botswana.</p>
+              <a href="/trade" className="mt-2 inline-block text-[12px] text-white/80 underline underline-offset-2" data-trade-link>Trade Enquiries</a>
             </div>
           </div>
         </div>

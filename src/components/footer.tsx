@@ -26,6 +26,7 @@ export default function Footer() {
           <a href="/terms" className="underline" style={{ color: text }}>Terms of Use</a>
           <a href="/privacy" className="underline" style={{ color: text }}>Privacy</a>
           <a href="/compliance" className="underline" style={{ color: text }}>Compliance</a>
+          <a href="/trade" className="underline" style={{ color: text }} data-trade-link>Trade Enquiries</a>
         </div>
         <div>Contact the HOUSEofAMES desk for transaction documentation and compliance enquiries.</div>
         <div>© 2026 AMES DE BRILLIANTE (Pty) Ltd</div>

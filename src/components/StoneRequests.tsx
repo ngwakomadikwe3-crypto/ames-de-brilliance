@@ -3,13 +3,17 @@
 import { useEffect, useState } from 'react';
 
 type Pricing={currency:string;dealerRef:string;dealerCost:number;makerRef:string;makerCost:number;markup:number};
-type Request = { configuration?:string; makerId?:string;makerName?:string;makerCost?:{amount:number;currency:string;reference:string}; id: string; status: 'requested' | 'contacted' | 'closed'; createdAt: string; version: number; stoneId: string; ref: string; title: string; carats: number;
+type Request = { enquiryType?:'jewelry'|'trade'; company?:string; interest?:string; configuration?:string; makerId?:string;makerName?:string;makerCost?:{amount:number;currency:string;reference:string}; id: string; status: 'requested' | 'contacted' | 'closed'; createdAt: string; version: number; stoneId: string; ref: string; title: string; carats: number;
   setting?:string;metal?:string;supplierQuote?:Pricing;customerPrice?:{amount:number;currency:string};buyerName: string; buyerEmail: string; phone: string; message: string; note: string };
 const LABEL = { requested: 'New request', contacted: 'Buyer contacted', closed: 'Closed' };
+const KIND = (r: Request) => r.enquiryType === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
+type Filter = 'all' | 'jewelry' | 'trade';
 
-/** Purchase desk: buyers' requests to buy Catalogue Room stones. Price, KYC and payment are agreed with the buyer directly. */
+/** Purchase desk: HOUSEofAMES jewelry enquiries (Boutique quotes, catalogue stones) and AMES DE BRILLIANTE stone trade
+    enquiries (/trade), each labelled. Price, KYC and payment are agreed with the buyer directly. */
 export default function StoneRequests() {
   const [makers,setMakers]=useState<{id:string;name:string}[]>([]);
+  const [filter,setFilter]=useState<Filter>('all');
   const [rows, setRows] = useState<Request[]>([]), [error, setError] = useState(''), [loading, setLoading] = useState(true), [notes, setNotes] = useState<Record<string, string>>({});
   useEffect(() => {
     let alive=true;
@@ -35,19 +39,24 @@ export default function StoneRequests() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Update failed'); }
   }
   return <section className="mb-10 space-y-3" data-stone-requests>
-    <h2 className="text-lg">Catalogue Room stone requests</h2>
-    <p className="text-xs text-white">Buyers asking to buy a catalogue stone. Agree the price, complete KYC and arrange payment with the buyer directly, then record the outcome here.</p>
+    <h2 className="text-lg">Requests and enquiries</h2>
+    <p className="text-xs text-white">Jewelry enquiries (Boutique quotes and catalogue stones) and stone trade enquiries from the Trade Enquiries page. Agree the price, complete KYC and arrange payment with the buyer directly, then record the outcome here.</p>
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Show" data-enquiry-filter>{([['all','All'],['jewelry','Jewelry enquiries'],['trade','Stone trade enquiries']] as const).map(([k,l])=>
+      <button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)} className="ames-pill rounded-full border border-white/25 px-3 py-1.5 text-xs">{l} · {rows.filter(r=>k==='all'||(k==='trade')===(r.enquiryType==='trade')).length}</button>)}</div>
     {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
     {loading ? <p role="status" className="text-sm">Loading requests…</p> : !rows.length ? <p className="text-sm text-white">No requests yet.</p> :
-      <ul className="space-y-3">{rows.map(r => <li key={r.id} className="space-y-2 rounded-2xl border border-white/15 p-4 text-sm">
+      <ul className="space-y-3">{rows.filter(r=>filter==='all'||(filter==='trade')===(r.enquiryType==='trade')).map(r => <li key={r.id} className="space-y-2 rounded-2xl border border-white/15 p-4 text-sm" data-enquiry-kind={r.enquiryType==='trade'?'trade':'jewelry'}>
+        <p className="text-[11px] uppercase tracking-[0.12em] text-white/80" data-enquiry-label>{KIND(r)}</p>
         <div className="flex flex-wrap justify-between gap-2"><span><span className="font-mono">{r.ref}</span> · {r.title}{r.carats>0?' · '+r.carats+' ct':''}</span><span className="text-xs text-white">{LABEL[r.status]} · {r.createdAt.slice(0, 10)}</span></div>
-        <p>{r.buyerName} · <a className="underline" href={`mailto:${r.buyerEmail}?subject=${encodeURIComponent(`Your request for ${r.ref}`)}`}>{r.buyerEmail}</a>{r.phone ? <> · <a className="underline" href={`https://wa.me/${r.phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">{r.phone}</a></> : null}</p>
-        {r.message && <p className="text-white">“{r.configuration} {r.message}”</p>}
-        <p>{r.setting||'Loose stone'} {r.metal}</p>
-        {r.setting && r.setting!=='loose' && !r.customerPrice && r.status!=='closed' && <label>Manufacturer <select value={r.makerId||''} disabled={!!r.makerCost} onChange={e=>void change(r,r.status,undefined,e.target.value)}><option value="" disabled>Assign a verified studio</option>{makers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+        <p>{r.buyerName} · <a className="underline" href={`mailto:${r.buyerEmail}?subject=${encodeURIComponent(r.enquiryType==='trade'?`Your AMES DE BRILLIANTE trade enquiry ${r.ref}`:`Your request for ${r.ref}`)}`}>{r.buyerEmail}</a>{r.phone ? <> · <a className="underline" href={`https://wa.me/${r.phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">{r.phone}</a></> : null}</p>
+        {r.enquiryType==='trade' && <p data-trade-details>Company: {r.company} · Interest: {r.interest}</p>}
+        {r.configuration && <p className="text-white" data-configuration>Configuration: {r.configuration}</p>}
+        {r.message && <p className="whitespace-pre-line text-white">“{r.message}”</p>}
+        {r.enquiryType!=='trade' && <p>{r.setting||'Loose stone'} {r.metal}</p>}
+        {r.enquiryType!=='trade' && r.setting && r.setting!=='loose' && !r.customerPrice && r.status!=='closed' && <label>Manufacturer <select value={r.makerId||''} disabled={!!r.makerCost} onChange={e=>void change(r,r.status,undefined,e.target.value)}><option value="" disabled>Assign a verified studio</option>{makers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
         {r.makerId && <p>{r.makerCost ? r.makerName+' quoted '+r.makerCost.currency+' '+r.makerCost.amount+' · '+r.makerCost.reference : 'Awaiting quote from '+r.makerName}</p>}
         {r.customerPrice&&<p>Customer quote · {r.customerPrice.currency} {r.customerPrice.amount.toFixed(2)}</p>}
-        {r.status!=='closed'&&(!r.makerId||r.makerCost)&&<details><summary className="cursor-pointer py-2">Supplier quotes and retail price</summary>
+        {r.enquiryType!=='trade'&&r.status!=='closed'&&(!r.makerId||r.makerCost)&&<details><summary className="cursor-pointer py-2">Supplier quotes and retail price</summary>
           <form className="grid gap-3 py-3 sm:grid-cols-2" onSubmit={e=>{
             e.preventDefault();const f=new FormData(e.currentTarget);
             void change(r,r.status,{currency:String(f.get('currency')),dealerRef:String(f.get('dealerRef')),makerRef:String(f.get('makerRef')||''),dealerCost:Number(f.get('dealerCost')),makerCost:Number(f.get('makerCost')||0),markup:Number(f.get('markup'))});
