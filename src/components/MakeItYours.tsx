@@ -2,18 +2,26 @@
 // "Make it yours": a piece's choices (stone, metal, size…) in one bottom sheet instead of a long list under
 // the jewellery. The page shows the piece, a one-line summary of the choices and the price/quote row; the
 // sheet (inside the app shell, so the house pill styles apply) opens over the lower part of the screen so the live 3D above it updates as each choice is made.
-import {useEffect, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useAtelierLanguage} from './AtelierLanguage';
 
 const bubble = {background: '#ffffff', color: '#0c3b2e'};
+const noop = () => () => {};
 
-export default function MakeItYours({summary, children, onOpen}: {summary: string; children: ReactNode; onOpen?: () => void}) {
+export default function MakeItYours({summary, children, onOpen, open: controlled, onOpenChange}: {summary: string; children: ReactNode; onOpen?: () => void;
+  /** optional: open the sheet from elsewhere on the page (e.g. tapping a piece of a collection) */
+  open?: boolean; onOpenChange?: (open: boolean) => void}) {
   const {t} = useAtelierLanguage();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  // the sheet is portalled in the browser only; the server and the first render agree (no hydration mismatch)
+  const inBrowser = useSyncExternalStore(noop, () => true, () => false);
+  const open = controlled ?? own;
+  const changed = useRef(onOpenChange); useEffect(() => { changed.current = onOpenChange; });
+  const setOpen = (value: boolean) => { setOwn(value); changed.current?.(value); };
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOwn(false); changed.current?.(false); } };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [open]);
@@ -23,7 +31,7 @@ export default function MakeItYours({summary, children, onOpen}: {summary: strin
       {summary && <p className="min-w-0 text-xs leading-5 text-white" data-choice-summary>{summary}</p>}
     </div>
     {/* Kept mounted while closed so choices (and a running camera sizer) are not reset. */}
-    {typeof document !== 'undefined' && createPortal(
+    {inBrowser && createPortal(
       <div hidden={!open} className="fixed inset-x-0 bottom-0 z-[70]" data-make-it-yours-sheet>
         <div role="dialog" aria-label={t('Make it yours')} className="mx-auto w-full overflow-y-auto rounded-t-3xl bg-[#0b2f26]/95 px-6 pb-8 pt-4 text-white shadow-2xl backdrop-blur" style={{maxWidth: 620, maxHeight: '48dvh'}}>
           <div className="sticky top-0 z-10 -mx-6 mb-1 flex items-center justify-between bg-[#0b2f26]/95 px-6 pb-2">

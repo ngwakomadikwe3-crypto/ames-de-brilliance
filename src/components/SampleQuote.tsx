@@ -2,7 +2,9 @@
 import {useAtelierLanguage} from './AtelierLanguage';
 import { useState, type FormEvent } from 'react';
 
-export default function SampleQuote({ stone, setting, cut, metal, caseShape, configuration, heading }: {configuration?:string;stone: string; setting: string; cut: string; metal: string; caseShape?: string; heading?: string}) {
+export default function SampleQuote({ stone, setting, cut, metal, caseShape, configuration, heading, subject }: {configuration?:string;stone: string; setting: string; cut: string; metal: string; caseShape?: string; heading?: string;
+  /** what the request is for, in words (default: the stone and setting, e.g. "Emerald ring") */ subject?: string}) {
+  const what = subject ?? `${stone} ${setting}`;
   const {t}=useAtelierLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -30,9 +32,9 @@ export default function SampleQuote({ stone, setting, cut, metal, caseShape, con
   return <details className={heading ? 'border-t border-white/15 text-sm' : 'mt-3 border-t border-white/15 text-sm'}>
     {/* with a heading (the configuration's price line), the line and the request are one row */}
     <summary className="cursor-pointer py-3">{heading ? <><span aria-live="polite">{heading}</span><span className="opacity-80"> · {t('Request a made-to-order quote')}</span></> : t('Request a made-to-order quote')}</summary>
-    {reference ? <p role="status">Request {reference} received for your {stone} {setting}.</p> :
+    {reference ? <p role="status">Request {reference} received for your {what}.</p> :
       <form onSubmit={submit} className="grid gap-3 py-2">
-        <p>This {stone} {setting} is a design sample. AMES will request supplier pricing and a lead time for your approval.</p>
+        <p>This {what} is a design sample. AMES will request supplier pricing and a lead time for your approval.</p>
         {([['name','Name','text'],['contact','Email','email'],['country','Delivery country','text'],['preferences','Size, metal or budget (optional)','text']] as const).map(([name,label,type]) =>
           <label key={name}>{label}<input className="mt-1 block min-h-11 w-full rounded-lg bg-[#10372f] px-3" name={name} type={type} required={name !== 'preferences'} maxLength={name === 'preferences' ? 500 : 150}/></label>)}
         <label><input required type="checkbox" name="consent" /> AMES may contact me about this quote.</label>

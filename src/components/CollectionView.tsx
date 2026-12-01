@@ -1,51 +1,59 @@
 'use client';
-// A collection: the set as one live 3D still-life (stills when 3D cannot run or a model is missing), shared
-// metal / stone / accent choices that change every piece at once, per-piece overrides, remove a piece, the
-// package price (pieces minus the house's set discount, from two pieces up) and one quote request for it all.
-import { useEffect, useMemo, useState } from 'react';
-import PieceDetails from './PieceDetails';
-import Link from 'next/link';
+// A collection, laid out like every piece in the app: the set as one live 3D still life (stills when 3D cannot run),
+// its name with the details folded away, and "Make it yours" for the whole set. In the sheet the customer chooses
+// the metal, stones and accent colour for every piece at once, which design fills each place (or leaves a place
+// out), and each piece's own choices. The price and quote row is the app's: the package price (pieces minus the
+// house's set discount, from two pieces up) and one made-to-order request for the set as configured.
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
+import PieceDetails from './PieceDetails';
+import MakeItYours from './MakeItYours';
+import { HouseChoices } from './HouseChoices';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
 import { DesignThumb } from './CustomDesigns';
 import { useAtelierLanguage } from './AtelierLanguage';
-import { collectionDesigns } from '../lib/collections';
-import { designConfiguration } from '../lib/custom-designs';
-import { applyShared, bundlePrice, packageRequest, resolveSet, setOverride, sharedOptions, type Choice, type CollectionEntry, type Money } from '../lib/collection-logic';
+import { CUSTOM_DESIGNS, designConfiguration, type CustomDesign } from '../lib/custom-designs';
+import { SET_PLACES, applyShared, bundlePrice, packageRequest, pickedCodes, resolveSet, setOverride, sharedOptions, startingPicks,
+  type Choice, type CollectionEntry, type Money, type Picks } from '../lib/collection-logic';
 
 const FullSetTryOn = dynamic(() => import('./FullSetTryOn'), { ssr: false });
 
-const money = (m: { currency: string | null; amount: number | null }) =>
-  m.currency && m.amount !== null ? new Intl.NumberFormat('en-BW', { style: 'currency', currency: m.currency }).format(m.amount) : '';
+const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', bracelet: 'Bracelet', watch: 'Watch' };
+const SAME = '__set', MIXED = '__mixed', NONE = '__none';
+const MIXED_LABEL: Record<string, string> = { metal: 'Mixed metals', stones: 'Mixed stones', accent: 'Mixed accents' };
+const METAL_SHORT = (m: string) => m.replace(/^925 silver.*/, 'Silver').replace(/^18k /, '').replace(/^./, c => c.toUpperCase());
+const bubble = { background: '#ffffff', color: '#0c3b2e' };
 
-const canRun3D = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+const money = (currency: string | null, amount: number | null) =>
+  currency && amount !== null ? new Intl.NumberFormat('en-BW', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount) : '';
+
+const noop = () => () => {};
+let webglAnswer: boolean | undefined;
+const canRun3D = () => webglAnswer ??= probeWebgl();
+const probeWebgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
 export default function CollectionView({ entry, onClose }: { entry: CollectionEntry; onClose?: () => void }) {
   const { t } = useAtelierLanguage();
-  const designs = useMemo(() => collectionDesigns(entry), [entry]);
+  const [picks, setPicks] = useState<Picks>(() => startingPicks(entry, CUSTOM_DESIGNS));
+  const designs = useMemo(() => pickedCodes(picks).map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks]);
   const [state, setState] = useState<{ shared: Choice; overrides: Record<string, Choice> }>(() => ({ shared: { ...(entry.defaults ?? {}) }, overrides: {} }));
-  const [removed, setRemoved] = useState<string[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null);
   const [discount, setDiscount] = useState<number | null>(null), [staff, setStaff] = useState(false);
   const [prices, setPrices] = useState<Record<string, Money | null>>({});
-  const [view3d, setView3d] = useState<'pending' | 'on' | 'off'>('pending');
-  const [why, setWhy] = useState('');
+  const [sceneFailed, setSceneFailed] = useState('');
+  const webgl = useSyncExternalStore(noop, canRun3D, () => null);   // null until the browser has answered
   const [trySet, setTrySet] = useState(false);
 
-  const shared = useMemo(() => sharedOptions(designs), [designs]);
+  const shared = useMemo(() => sharedOptions(CUSTOM_DESIGNS.filter(d => (SET_PLACES as readonly string[]).includes(d.category))), []);
   const resolved = useMemo(() => resolveSet(designs, state.shared, state.overrides), [designs, state]);
-  const included = resolved.filter(p => !removed.includes(p.code));
   const configs = useMemo(() => Object.fromEntries(resolved.map(p => [p.code, designConfiguration(designs.find(d => d.code === p.code)!, p.choice)])), [resolved, designs]);
 
-  // 3D only when every piece has its model and the device runs WebGL; otherwise the stills
-  useEffect(() => {
-    const missing = designs.filter(d => !d.glb).map(d => d.code);
-    if (missing.length) { setView3d('off'); setWhy(`3D models still to come: ${missing.join(', ')}`); }
-    else if (!canRun3D()) { setView3d('off'); setWhy('3D is not available on this device'); }
-    else setView3d('on');
-  }, [designs]);
-
+  // 3D when every piece has its model and the device runs WebGL; otherwise the stills
+  const missing = designs.filter(d => !d.glb).map(d => d.code);
+  const why = missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
+  const view3d: 'pending' | 'on' | 'off' = why ? 'off' : webgl === null ? 'pending' : 'on';
   // the house's set discount (owner setting, default 10 %)
   useEffect(() => {
     fetch('/api/collections/settings', { cache: 'no-store' }).then(r => r.json()).then(b => { setDiscount(b.discount); setStaff(!!b.staff); }).catch(() => setDiscount(10));
@@ -60,131 +68,132 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
     }
     return () => abort.abort();
   }, [resolved, configs]);
-  const price = bundlePrice(included.map(p => prices[p.code + '|' + configs[p.code]] ?? null), discount ?? 10);
-  const request = packageRequest(entry, included.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
+  // tapping a piece opens the sheet at that piece
+  useEffect(() => {
+    if (!sheet || !focus) return;
+    const id = requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLDetailsElement>(`[data-make-it-yours-sheet] [data-set-place="${focus}"]`);
+      if (row) { row.open = true; row.scrollIntoView({ block: 'start' }); }
+      setFocus(null);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [sheet, focus]);
 
+  const price = bundlePrice(resolved.map(p => prices[p.code + '|' + configs[p.code]] ?? null), discount ?? 10);
+  const request = packageRequest(entry, resolved.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
   const scenePieces = designs.filter(d => d.glb).map(d => {
     const r = resolved.find(p => p.code === d.code)!;
-    return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: !removed.includes(d.code) };
+    return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true };
   });
-  const toggle = (code: string) => setRemoved(r => (r.includes(code) ? r.filter(c => c !== code) : [...r, code]));
+  const canTry = designs.length > 0 && designs.every(d => d.glb);
+  const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code));
+
+  // the value a whole-set row shows: the choice every piece shares, or "Mixed" when pieces differ
+  const setValue = (key: string) => {
+    const values = [...new Set(resolved.filter(p => p.design.options.some(o => o.key === key)).map(p => p.choice[key]))];
+    return values.length === 1 ? values[0] : values.length ? MIXED : (state.shared[key] ?? shared.find(o => o.key === key)!.choices[0]);
+  };
+  const summary = [
+    ...shared.map(o => { const v = setValue(o.key); return v === MIXED ? MIXED_LABEL[o.key] : o.key === 'accent' && v !== 'None' ? `${v} accents` : v; }).filter(v => v !== 'None'),
+    `${designs.length} ${t(designs.length === 1 ? 'piece' : 'pieces')}`,
+  ].filter((v, i, all) => all.indexOf(v) === i).map(v => t(v)).join(' · ');
+  const priceLine = !designs.length ? t('Choose at least one piece')
+    : price.complete ? (price.discountPercent ? `${t('Set price')} ${money(price.currency, price.total)} · ${t('you save')} ${money(price.currency, price.discount)}` : `${t('Price')} ${money(price.currency, price.total)}`)
+    : price.discountPercent ? `${designs.length} ${t('pieces')} · ${price.discountPercent}% ${t('set discount')}` : t('Add a second piece for the set discount');
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-collection={entry.id}>
-      {/* hero: the full set */}
-      <div className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
+      <div className="ames-jewelry-stage relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }} data-try-on-host>
         {onClose && <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute left-5 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg></button>}
         {view3d === 'on'
           ? (trySet ? <div className="h-full" aria-hidden /> /* one scene at a time: the still life rests while the set is tried on */
-            : <CollectionScene pieces={scenePieces} onFallback={w => { setView3d('off'); setWhy(w); }} />)
+            : <CollectionScene pieces={scenePieces} onFallback={w => setSceneFailed(w || 'The 3D set could not load')} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
-              {designs.map(d => (
-                <div key={d.code} className="relative" style={{ opacity: removed.includes(d.code) ? 0.35 : 1 }}>
-                  <DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" />
-                </div>))}
+              {designs.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
+        {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
       </div>
       {why && <p className="mx-auto mt-1 px-6 text-center text-[10px]" style={{ color: '#ffffff', maxWidth: 820 }} data-hero-fallback>{t(why)}</p>}
 
-      <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 820 }}>
-        <PieceDetails eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {entry.pieces.join(' · ')}</p>} title={t(entry.name)}>
-        <p className="mt-2 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>
-
-        {/* shared choices: the whole set at once */}
-        <section className="mt-5 space-y-4" aria-label={t('Choices for the whole set')} data-shared-controls>
-          <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 18, color: '#ffffff' }}>{t('For the whole set')}</h3>
-          {shared.map(o => (
-            <fieldset key={o.key}>
-              <legend className="text-xs" style={{ color: '#ffffff' }}>{t(o.label)}</legend>
-              <div className="mt-1 flex flex-wrap gap-2">
-                {o.choices.map(c => {
-                  const on = resolved.every(p => !p.design.options.some(x => x.key === o.key) || p.choice[o.key] === c);
-                  return <button key={c} type="button" aria-pressed={on} onClick={() => setState(s => applyShared(s.shared, s.overrides, o.key, c))} className="ames-pill min-h-10 rounded-full px-4 text-[12px]">{t(c)}</button>;
+      <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 720 }}>
+        <PieceDetails
+          eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {t('Made to order')}{customised ? ` · ${t('your set')}` : ''}</p>}
+          title={t(entry.name)}
+          always={<>
+            {/* the pieces in the set, floating; tap one to make it yours */}
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this set')} data-set-strip>
+              {designs.map(d => (
+                <button key={d.code} type="button" role="listitem" onClick={() => { setFocus(d.category); setSheet(true); }}
+                  className="flex w-[22%] min-w-[72px] shrink-0 flex-col items-center text-center" aria-label={`${t(d.name)}: ${t('make it yours')}`} data-set-piece={d.code}>
+                  <span className="block h-20 w-full"><DesignThumb design={d} sizes="96px" /></span>
+                  <span className="mt-1 text-[11px] leading-tight text-white">{t(d.name)}</span>
+                  <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t(METAL_SHORT(resolved.find(p => p.code === d.code)?.choice.metal ?? ''))}</span>
+                </button>
+              ))}
+            </div>
+            <MakeItYours summary={summary} open={sheet} onOpenChange={setSheet}>
+              <section className="pt-1" aria-label={t('For the whole set')} data-set-choices>
+                <p className="text-xs text-white/80">{t('For the whole set')}</p>
+                {shared.map(o => {
+                  const value = setValue(o.key);
+                  return <HouseChoices key={o.key} label={o.label} value={value}
+                    choices={{ ...(value === MIXED ? { [MIXED]: 'Mixed by piece' } : {}), ...Object.fromEntries(o.choices.map(c => [c, c])) }}
+                    onChange={v => { if (v !== MIXED) setState(s => applyShared(s.shared, s.overrides, o.key, v)); }} />;
                 })}
-              </div>
-            </fieldset>
-          ))}
-        </section>
-
-        {/* the pieces: link to each design, customise one piece, remove from the set */}
-        <section className="mt-6 space-y-3" aria-label={t('Pieces in this set')}>
-          <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 18, color: '#ffffff' }}>{t('The pieces')}</h3>
-          {resolved.map(p => {
-            const d = designs.find(x => x.code === p.code)!, out = removed.includes(p.code);
-            return (
-              <article key={p.code} className="rounded-2xl p-3" style={{ border: '1px solid rgba(238,247,244,0.18)', opacity: out ? 0.6 : 1 }} data-collection-piece={p.code}>
-                <div className="flex items-center gap-3">
-                  <div className="h-20 w-16 shrink-0"><DesignThumb design={d} sizes="64px" /></div>
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/designs/${p.code.toLowerCase()}`} className="underline-offset-2 hover:underline" style={{ color: '#ffffff', fontFamily: 'var(--font-satoshi)', fontSize: 17 }}>{t(d.name)}</Link>
-                    <p className="text-[11px]" style={{ color: '#ffffff' }}>{p.choice.metal}{p.choice.accent && p.choice.accent !== 'None' ? ` · ${p.choice.accent} accents` : ''}{p.overridden.length ? ` · ${t('customised')}` : ''}</p>
-                    {p.unavailable.length > 0 && <p className="text-[11px]" style={{ color: '#ffffff' }}>{t('Not offered in the set choice for')} {p.unavailable.join(', ')}; {t('kept as shown')}.</p>}
-                  </div>
-                  <button type="button" onClick={() => toggle(p.code)} aria-pressed={!out} className="ames-pill min-h-9 shrink-0 rounded-full px-3 text-[11px]">{t(out ? 'Add back' : 'Remove')}</button>
-                </div>
-                {!out && <button type="button" className="mt-2 text-[11px] underline" style={{ color: '#ffffff' }} onClick={() => setOpen(o => (o === p.code ? null : p.code))}>{t(open === p.code ? 'Done' : 'Customise this piece')}</button>}
-                {open === p.code && !out && (
-                  <div className="mt-2 space-y-3">
-                    {d.options.map(o => (
-                      <fieldset key={o.key}>
-                        <legend className="text-[11px]" style={{ color: '#ffffff' }}>{t(o.label)}{p.overridden.includes(o.key) && <button type="button" className="ml-2 underline" onClick={() => setState(s => ({ ...s, overrides: setOverride(s.overrides, p.code, o.key, undefined) }))}>{t('use the set choice')}</button>}</legend>
-                        <div className="mt-1 flex flex-wrap gap-2">
-                          {o.choices.map(c => <button key={c} type="button" aria-pressed={p.choice[o.key] === c} onClick={() => setState(s => ({ ...s, overrides: setOverride(s.overrides, p.code, o.key, c) }))} className="ames-pill min-h-9 rounded-full px-3 text-[11px]">{t(c)}</button>)}
-                        </div>
-                      </fieldset>
-                    ))}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </section>
-
-        {/* the package price */}
-        <section className="mt-6 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.25)' }} aria-live="polite" data-package-price>
-          <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 18, color: '#ffffff' }}>{t('Package')} · {included.length} {t(included.length === 1 ? 'piece' : 'pieces')}</h3>
-          {price.complete && price.discountPercent === 0
-            ? <div className="mt-1 text-sm" style={{ color: '#ffffff' }}>
-                <p style={{ fontSize: 20 }}>{t('Price')}: {money({ currency: price.currency, amount: price.total })}</p>
-                <p className="text-xs">{t('Add another piece back for the set discount.')}</p>
-              </div>
-            : price.complete
-            ? <div className="mt-1 text-sm" style={{ color: '#ffffff' }}>
-                <p>{t('Bought separately')}: <s>{money({ currency: price.currency, amount: price.subtotal })}</s></p>
-                <p style={{ fontSize: 20 }}>{t('Set price')}: {money({ currency: price.currency, amount: price.total })}</p>
-                {price.discountPercent > 0 && <p className="text-xs">{t('You save')} {money({ currency: price.currency, amount: price.discount })} ({price.discountPercent}%)</p>}
-              </div>
-            : <p className="mt-1 text-sm" style={{ color: '#ffffff' }}>
-                {price.discountPercent > 0 ? `${t('Set discount')}: ${price.discountPercent}% ${t('off the pieces together')}. ` : t('The set discount starts from two pieces. ')}
-                {t('The house confirms the package price with your quote')}{price.missing ? ` (${price.missing} ${t(price.missing === 1 ? 'piece is' : 'pieces are')} ${t('priced on request')})` : ''}.
-              </p>}
+              </section>
+              <section className="mt-5" aria-label={t('The pieces')} data-set-places>
+                <p className="text-xs text-white/80">{t('The pieces')} · {t('swap a design, leave one out, or change one piece')}</p>
+                {SET_PLACES.map(place => {
+                  const code = picks[place], options = CUSTOM_DESIGNS.filter(d => d.category === place);
+                  const piece = resolved.find(p => p.code === code);
+                  return <details key={place} className="border-b border-white/15 text-sm" data-set-place={place}>
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3">
+                      <span>{t(PLACE_LABEL[place])}</span>
+                      <span className="text-right">{code ? t(options.find(d => d.code === code)?.name ?? code) : t('Not in my set')} ⌄</span>
+                    </summary>
+                    <div className="pb-3">
+                      <div role="group" aria-label={t(PLACE_LABEL[place])} className="flex flex-wrap gap-1">
+                        {[...options.map(d => [d.code, d.name] as const), [NONE, 'Not in my set'] as const].map(([id, name]) => {
+                          const on = (code ?? NONE) === id;
+                          return <button key={id} type="button" aria-pressed={on} className={'min-h-11 rounded-full px-3 ' + (on ? 'bg-white/15' : '')}
+                            onClick={() => setPicks(p => ({ ...p, [place]: id === NONE ? null : id }))}>{t(name)}</button>;
+                        })}
+                      </div>
+                      {piece && <div className="mt-1 pl-3" style={{ borderLeft: '1px solid rgba(255,255,255,0.18)' }} data-piece-choices={piece.code}>
+                        {piece.design.options.map(o => {
+                          const isShared = shared.some(s => s.key === o.key), own = piece.overridden.includes(o.key);
+                          const value = isShared && !own ? SAME : piece.choice[o.key];
+                          const choices = { ...(isShared ? { [SAME]: `${t('Same as the set')} (${t(piece.choice[o.key])})` } : {}), ...Object.fromEntries(o.choices.map(c => [c, c])) };
+                          return <HouseChoices key={o.key} label={o.label} value={value} choices={choices}
+                            onChange={v => setState(s => ({ ...s, overrides: setOverride(s.overrides, piece.code, o.key, v === SAME ? undefined : v) }))} />;
+                        })}
+                        {piece.unavailable.length > 0 && <p className="pb-2 text-[11px]">{t('Not offered in the set choice for')} {piece.unavailable.join(', ')}; {t('kept as shown')}.</p>}
+                      </div>}
+                    </div>
+                  </details>;
+                })}
+              </section>
+              {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, CUSTOM_DESIGNS))}>{t('Back to the collection as designed')}</button>}
+            </MakeItYours>
+            {designs.length > 0
+              ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
+                  setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={`${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
+              : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
+          </>}>
+          <p className="mt-3 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>
+          <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>
+            {price.complete
+              ? (price.discountPercent ? `${t('Bought separately')} ${money(price.currency, price.subtotal)}. ${t('Together')} ${money(price.currency, price.total)} (${price.discountPercent}% ${t('set discount')}).` : t('Add a second piece for the set discount.'))
+              : `${price.discountPercent ? `${price.discountPercent}% ${t('off the pieces together')}. ` : `${t('The set discount starts from two pieces.')} `}${t('Each piece is made to order; the house confirms the package price with your quote.')}`}
+          </p>
+          <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>{t('Try on the set: earrings and necklace on your 3D portrait, the watch or bracelet on your 3D hand, together.')}</p>
           {staff && <StaffDiscount value={discount ?? 10} onSaved={setDiscount} />}
-        </section>
-
-        {/* try on the full set */}
-        <section className="mt-5" data-full-set-try-on>
-          {(() => {
-            const designOf = (code: string) => designs.find(d => d.code === code)!;
-            const ready = included.length > 0 && included.every(p => designOf(p.code).glb);
-            return <>
-              <button type="button" disabled={!ready} onClick={() => setTrySet(true)} className="ames-pill min-h-11 rounded-full px-5 text-[12px]" style={{ opacity: ready ? 1 : 0.55 }}>{t('Try on the full set')}</button>
-              <p className="mt-1 text-[11px]" style={{ color: '#ffffff' }}>{ready
-                ? t('Earrings and necklace on your 3D portrait, the watch or bracelet on your 3D hand, together.')
-                : t('Full-set try-on opens when every piece in the set has its 3D model.')}</p>
-            </>;
-          })()}
-          {trySet && <FullSetTryOn title={entry.name} onClose={() => setTrySet(false)}
-            pieces={included.map(p => { const d = designs.find(x => x.code === p.code)!;
-              return { code: d.code, name: d.name, category: d.category, glb: d.glb!, detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }; })} />}
-        </section>
-
-        {included.length > 0
-          ? <SampleQuote key={request} configuration={request.slice(0, 2000)} stone={entry.name} setting={(included.find(p => p.design.category === 'necklace') ?? included[0]).design.category}
-              cut="" metal={state.shared.metal ?? included[0].choice.metal} />
-          : <p className="mt-4 text-sm" style={{ color: '#ffffff' }}>{t('Add a piece back to request this set.')}</p>}
         </PieceDetails>
       </div>
+
+      {trySet && <FullSetTryOn title={entry.name} onClose={() => setTrySet(false)}
+        pieces={designs.map(d => ({ code: d.code, name: d.name, category: d.category, glb: d.glb!, detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
     </div>
   );
 }

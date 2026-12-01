@@ -1,6 +1,6 @@
 // node --experimental-strip-types scripts/test-collections.mjs
 import assert from 'node:assert/strict';
-import { applyShared, bundlePrice, isActive, packageRequest, resolveSet, setOverride, sharedOptions } from '../src/lib/collection-logic.ts';
+import { applyShared, bundlePrice, isActive, packageRequest, pickedCodes, resolveSet, setOverride, sharedOptions, startingPicks } from '../src/lib/collection-logic.ts';
 const METAL = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
 const STONES = { key: 'stones', label: 'Stones', choices: ['Moissanite', 'Natural diamond'] };
 const ACCENT = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
@@ -55,3 +55,14 @@ const text = packageRequest({ id: 'the-house-suite', name: 'The House Suite', de
   [{ code: 'B2', name: 'B2', configuration: 'B2 · Metal: Platinum' }, { code: 'N1', name: 'N1', configuration: 'N1 · Metal: Platinum' }, { code: 'E1', name: 'E1', configuration: 'E1 · Metal: Platinum' }], minusWatch);
 assert.match(text, /without W1/); assert.match(text, /3\. E1/); assert.match(text, /BWP 63000\.00/);
 console.log('ok the package (minus the watch) is one request with every piece and the price');
+
+// customising the set itself: swap a design into a place, or leave a place empty
+const house = { id: 'the-house-suite', name: 'The House Suite', description: '', pieces: ['W1', 'B2', 'N1', 'E1'] };
+const all = [...set, { code: 'W2', category: 'watch' }];
+let picks = startingPicks(house, all);
+assert.deepEqual(pickedCodes(picks), ['N1', 'E1', 'B2', 'W1']);
+picks = { ...picks, watch: 'W2', earrings: null };
+assert.deepEqual(pickedCodes(picks), ['N1', 'B2', 'W2']);
+const swapped = packageRequest(house, pickedCodes(picks).map(code => ({ code, name: code, configuration: code })), bundlePrice([null, null, null], 10));
+assert.match(swapped, /without W1, E1, with W2 added/); assert.match(swapped, /3\. W2/);
+console.log('ok a customer can swap a design into the set or leave a place empty, and the request says so');

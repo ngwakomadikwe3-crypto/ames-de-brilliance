@@ -27,8 +27,9 @@ export const METAL_COLOURS: Record<string, string> = {
 export const ACCENT_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f' };
 
 // Still-life layout on the silk, in millimetres (x right, z toward the viewer)
+// Close enough to read as one set and fill a phone screen, with room between pieces.
 const SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  necklace: { x: 0, z: -55, turn: 0 }, earrings: { x: -22, z: 82, turn: 0.35 }, bracelet: { x: 82, z: 38, turn: -0.4 }, watch: { x: -78, z: 30, turn: 0.55 },
+  necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -14, z: 64, turn: 0.35 }, bracelet: { x: 64, z: 28, turn: -0.4 }, watch: { x: -60, z: 22, turn: 0.55 },
 };
 const silkHeight = (x: number, z: number) =>
   6 * Math.sin(x * 0.012 + z * 0.004) + 4 * Math.sin(z * 0.019 - x * 0.006 + 1.3) + 2.5 * Math.sin((x + z) * 0.031) + Math.max(0, -z - 120) ** 2 * 0.0016;
@@ -99,13 +100,25 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         try { gltf = await loader.loadAsync(p.glb); } catch { if (!disposed) fallback.current(`model missing: ${p.code}`); return; }
         if (disposed) return;
         const piece = gltf.scene;
-        dress(piece, metalStudio.texture);
+        // Stones here are lit like the catalogue viewer's: bright reflective facets from the studio, not refraction.
+        // Refraction would show the dark silk through every small pavé stone, so one set read as two finishes.
+        for (const g of dress(piece, metalStudio.texture)) {
+          g.transmission = 0; g.metalness = 0.55; g.roughness = 0.02; g.envMap = metalStudio.texture; g.envMapIntensity = 2.4;
+          g.clearcoat = 1; g.clearcoatRoughness = 0; g.dispersion = 0; g.needsUpdate = true;
+        }
         const metals: MeshStandardMaterial[] = [], accents: MeshStandardMaterial[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
         piece.traverse(o => {
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
           const m = mesh.material as MeshStandardMaterial;
-          if (m.metalness >= 0.9 && !metals.includes(m)) metals.push(m);
+          if (m.metalness >= 0.9 && !metals.includes(m)) {
+            metals.push(m);
+            // Mirror-polished metal (a bangle, a watch case, a pavé dial) takes the bright light tent: in the softbox
+            // studio it mirrors the dark around the boxes and reads as black chrome beside the brushed links.
+            if (m.roughness < 0.3) { m.envMap = null; m.envMapIntensity = 1.15; m.needsUpdate = true; }
+            // A dial is a flat plate under the pavé: satin, so it stays bright from every angle as the set turns.
+            if (/dial/i.test(m.name)) { m.roughness = 0.5; m.envMapIntensity = 1.4; m.needsUpdate = true; }
+          }
           // accent stones: by contract their node or material name says "accent"
           if ((/accent/i.test(o.name) || /accent/i.test((m as Material).name)) && !accents.includes(m)) accents.push(m);
           if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
@@ -138,12 +151,15 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
 
     // camera, showcase turn, drag / pinch / hand gestures
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let yaw = 0, pitch = 0.62, distance = 560, targetYaw = 0, targetPitch = 0.62, targetDistance = 560, idleSince = performance.now();
+    // The set turns on the silk, so it is framed by its turning radius: the whole set fits a phone's width too.
+    const SET_RADIUS = 112;
+    let fitDistance = 560;
+    let yaw = 0, pitch = 0.72, distance = 560, targetYaw = 0, targetPitch = 0.72, targetDistance = 560, idleSince = performance.now();
     const touch = () => { idleSince = performance.now(); };
     api.current = {
       move: (x, y) => { targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
-      zoom: f => { targetDistance = Math.min(900, Math.max(220, targetDistance / f)); touch(); },
-      reset: () => { targetYaw = 0; targetPitch = 0.62; targetDistance = 560; touch(); },
+      zoom: f => { targetDistance = Math.min(fitDistance * 1.6, Math.max(220, targetDistance / f)); touch(); },
+      reset: () => { targetYaw = 0; targetPitch = 0.72; targetDistance = fitDistance; touch(); },
       refresh,
     };
     const pointers = new Map<number, { x: number; y: number }>(); let pinchFrom = 0;
@@ -178,6 +194,9 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
       renderer.setPixelRatio(level >= 4 ? 1 : Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
+      const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(430, SET_RADIUS / Math.min(halfH, halfH * camera.aspect));
+      if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
+      fitDistance = next;
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
     const loop = (now: number) => {
@@ -205,8 +224,8 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
   return (
     <div ref={host} className="relative h-full w-full" data-collection-scene>
       <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="The collection in 3D. Drag to turn, pinch to zoom." />
-      {loading && <p role="status" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] text-white">{loading}</p>}
-      <div className="absolute bottom-3 right-3">
+      {loading && <p role="status" data-viewer-loading className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] text-white">{loading}</p>}
+      <div className="absolute right-3 top-3">   {/* top right, clear of the Try on bubble below */}
         <HandClasp onMove={(x, y) => api.current?.move(x, y)} onZoom={f => api.current?.zoom(f)} onReset={() => api.current?.reset()} />
       </div>
     </div>

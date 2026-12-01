@@ -22,6 +22,20 @@ export interface CollectionEntry {
   hero?: { rotation?: number };
 }
 
+/** The places in a set, in the order they are shown; each holds one design or is left empty. */
+export const SET_PLACES = ['necklace', 'earrings', 'bracelet', 'watch'] as const;
+export type Picks = Record<string, string | null>;
+
+/** The set as the collection presents it: each place holds the collection's design for it, other places empty. */
+export function startingPicks(entry: CollectionEntry, designs: { code: string; category: string }[]): Picks {
+  const picks: Picks = Object.fromEntries(SET_PLACES.map(place => [place, null]));
+  for (const code of entry.pieces) { const d = designs.find(x => x.code === code); if (d) picks[d.category] = d.code; }
+  return picks;
+}
+
+/** The design codes in the customer's set, in place order (swapped designs included, empty places left out). */
+export const pickedCodes = (picks: Picks) => SET_PLACES.map(place => picks[place]).filter((c): c is string => !!c);
+
 /** Choices that apply across the whole set at once. */
 export const SHARED_KEYS = ['metal', 'stones', 'accent'] as const;
 export const MIN_PIECES_FOR_DISCOUNT = 2;
@@ -120,8 +134,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** One quote request for the whole package (or what is left of it). */
 export function packageRequest(entry: CollectionEntry, pieces: { code: string; name: string; configuration: string }[], price: BundlePrice) {
   const removed = entry.pieces.filter(code => !pieces.some(p => p.code === code));
+  const added = pieces.filter(p => !entry.pieces.includes(p.code)).map(p => p.code);
   const lines = [
-    `Collection: ${entry.name} (${entry.id})${removed.length ? ` without ${removed.join(', ')}` : ''}`,
+    `Collection: ${entry.name} (${entry.id})${removed.length ? ` without ${removed.join(', ')}` : ''}${added.length ? `${removed.length ? ',' : ''} with ${added.join(', ')} added` : ''}`,
     ...pieces.map((p, i) => `${i + 1}. ${p.configuration}`),
     price.discountPercent ? `Set discount: ${price.discountPercent}% on ${pieces.length} pieces` : 'No set discount (fewer than two pieces)',
     price.complete ? `Package price: ${price.currency} ${price.total!.toFixed(2)} (pieces separately ${price.subtotal!.toFixed(2)})` : 'Package price to be confirmed by the house',

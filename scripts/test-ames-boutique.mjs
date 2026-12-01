@@ -39,12 +39,12 @@ test('the house Boutique shows one default piece per category and no development
 test('categories filter exactly and groups contain no more than four actual pieces', async () => {
   const pieces = await loadBoutiqueContent(mockFetch);
   const ring = pieces.find(piece => piece.category === 'ring');
-  assert.deepEqual(BOUTIQUE_CATEGORIES.map(item => item.label), ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Accessories']);
+  assert.deepEqual(BOUTIQUE_CATEGORIES.map(item => item.label), ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Collections', 'Accessories']);
   assert.deepEqual(boutiqueByCategory(pieces, 'ring').map(piece => piece.assetId), ['demo-pave-solitaire']);
   assert.deepEqual(boutiqueByCategory(pieces, 'earrings').map(piece => piece.assetId), ['ames-pear-drop-earrings']);
   assert.deepEqual(boutiqueByCategory(pieces, 'pendant'), []);
   assert.deepEqual(boutiqueByCategory([ring], 'earrings'), []);
-  assert.deepEqual(boutiqueCategories([...pieces, { ...ring, assetId: 'fixture-pendant', category: 'pendant' }]).map(item => item.label), ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Accessories', 'Pendant']);
+  assert.deepEqual(boutiqueCategories([...pieces, { ...ring, assetId: 'fixture-pendant', category: 'pendant' }]).map(item => item.label), ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Collections', 'Accessories', 'Pendant']);
   assert.ok(pieces.every(piece => piece.price === undefined));
   assert.deepEqual(boutiqueGroups([ring]).map(group => group.length), [1]);
   const five = Array.from({ length: 5 }, (_, i) => ({ ...ring, assetId: `fixture-${i}` }));
