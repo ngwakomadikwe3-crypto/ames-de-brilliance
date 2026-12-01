@@ -22,8 +22,11 @@ class ViewerBoundary extends Component<{ children: ReactNode; onFailure: (error?
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+/** One live scene per viewer: choosing another metal, cut, colour or case swaps the model inside it, keeping the
+ *  studio lighting and compiled materials instead of building a new 3D scene for every choice. */
 export default function EngineJewelryViewer(props: ViewerProps) {
-  return <SelectedViewer key={props.src} {...props} />;
+  // A different framing or light (a ring sample to a loose stone) still starts a fresh scene, exactly as before.
+  return <SelectedViewer key={`${props.opticsProfile ?? ''}|${props.cameraPreset ?? ''}|${props.finish ?? ''}`} {...props} />;
 }
 
 type ViewerProps = {
@@ -84,6 +87,14 @@ function SelectedViewer({
   const [attempt, setAttempt] = useState(0);
   const [posterFailed, setPosterFailed] = useState(false);
   const [failureReason, setFailureReason] = useState('');
+  // A new model for this viewer (a Make it yours choice): load it into the scene that is already running.
+  const [shownSrc, setShownSrc] = useState(src);
+  if (shownSrc !== src) {
+    setShownSrc(src);
+    setPosterFailed(false); setFailureReason('');
+    if (state === 'fallback') setAttempt(value => value + 1);
+    if (state !== 'idle' || autoLoad) setState('loading');
+  }
   const handleReady = useCallback(() => setState(current => current === 'loading' ? 'ready' : current), []);
   const handleFailure = useCallback((error?: Error) => { if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('lab')) console.error('AMES viewer failure:', error?.message, error?.stack?.slice(0, 400)); setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
   const load3D = useCallback(() => { setFailureReason(''); setPosterFailed(false); setState('loading'); }, []);

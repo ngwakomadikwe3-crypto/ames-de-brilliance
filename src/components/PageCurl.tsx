@@ -18,7 +18,8 @@ export function usePageCurl(initialPage: number, pageCount: number) {
     window.addEventListener('resize',stop);
     motion.addEventListener('change',stop);
     window.addEventListener('blur',stop);
-    return ()=>{cancelAnimationFrame(frame.current);window.removeEventListener('resize',stop);window.removeEventListener('blur',stop);motion.removeEventListener('change',stop)};
+    // A turn interrupted here is finished, never left half-way (a half-turned page would block taps).
+    return ()=>{stop();window.removeEventListener('resize',stop);window.removeEventListener('blur',stop);motion.removeEventListener('change',stop)};
   },[stop]);
   const turnTo=useCallback((index:number)=>{
     const next=Math.max(0,Math.min(pageCount-1,index)), from=current.current;

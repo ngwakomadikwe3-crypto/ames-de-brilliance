@@ -24,7 +24,9 @@ export function useDiamondDesign(source:string, ring:boolean, necklace:boolean) 
     }).catch(()=>{if(!abort.signal.aborted)setError(key);});
     return ()=>{abort.abort();if(url)URL.revokeObjectURL(url);};
   },[model,colour,metal,customised,key,strap,leather,mixed]);
-  return {mixed,setMixed,strap,setStrap,leather,setLeather,metal,setMetal,shape,setShape,cut,setCut,colour,setColour,src:customised?(variant.key===key?variant.url:''):modelUrl,error:customised && error===key};
+  return {mixed,setMixed,strap,setStrap,leather,setLeather,metal,setMetal,shape,setShape,cut,setCut,colour,setColour,// While a new colour is prepared, the piece on screen stays (the last design, or the uncoloured model) so the
+  // live scene swaps to the new design rather than closing and rebuilding.
+  src:customised?(error===key?'':variant.key===key?variant.url:variant.url||modelUrl):modelUrl,error:customised && error===key};
 }
 export const diamondColourNames:Record<string,string>={'#ffffff':'Colourless','#a6bcf4':'Blue','#f3cb43':'Yellow','#f18cad':'Pink','#88bc8c':'Green','#dc9253':'Orange','#a17baa':'Purple','#987358':'Brown'};
 const metalNames:Record<string,string>={silver:'Silver',gold:'Gold','rose-gold':'Rose gold'};

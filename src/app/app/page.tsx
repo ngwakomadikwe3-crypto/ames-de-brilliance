@@ -58,6 +58,18 @@ export default function AppPage() {
     setRefreshTokens(tokens => tokens.map((token, index) => index === activePanel ? token + 1 : token));
   }, [activePanel]);
 
+  // Only the page being read starts up on arrival; the others (with SAME's 3D stage, the films and the gemstone
+  // catalogue) start the first time they are opened, then stay ready.
+  const [visited, setVisited] = useState<boolean[]>(() => PANEL_LABELS.map((_, i) => i === 0));
+  if (!visited[activePanel] || (turn && !visited[turn.to])) setVisited(v => v.map((seen, i) => seen || i === activePanel || i === turn?.to));
+  // Once the Boutique is showing, fetch the 3D engine and the studio light in the background, so the first piece
+  // a visitor opens is quicker.
+  useEffect(() => {
+    const warm = () => { import('ames-engine').catch(() => {}); fetch('/ames-engine/environments/jewellery-tent-v3.hdr').catch(() => {}); };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
+  }, []);
+
   const [introDone, setIntroDone] = useState(true);
   const mediaOpened = useRef(false);
   useEffect(() => { if (mediaOpened.current) return; mediaOpened.current = true; if (new URLSearchParams(location.search).has("catalogue")) turnTo(3); else if (new URLSearchParams(location.search).has("media")) turnTo(2); }, [turnTo]);
@@ -190,13 +202,13 @@ export default function AppPage() {
           <EngineBoutiquePanel key={`boutique-${refreshTokens[0]}`} highlightAssetId={highlightStone} onAskSame={handleAskBoutique} />
         </section>
         <section id="ames-page-1" data-panel="1" aria-label="Chat" hidden={activePanel !== 1 && turn?.from !== 1} aria-hidden={activePanel !== 1} data-curl-source={turn?.from === 1} style={curlPageStyle(turn, 1)} inert={activePanel !== 1} className="ames-magazine-page flex-col">
-          <ChatPanel key={`chat-${refreshTokens[1]}`} stageActive={activePanel === 1} assetId={chatAssetId} prefill={chatPrefill} onPrefillConsumed={() => setChatPrefill("")} draft={chatDraft} onDraftConsumed={() => setChatDraft("")} refreshToken={refreshTokens[1]} />
+          {visited[1] && <ChatPanel key={`chat-${refreshTokens[1]}`} stageActive={activePanel === 1} assetId={chatAssetId} prefill={chatPrefill} onPrefillConsumed={() => setChatPrefill("")} draft={chatDraft} onDraftConsumed={() => setChatDraft("")} refreshToken={refreshTokens[1]} />}
         </section>
         <section id="ames-page-2" data-panel="2" aria-label="Videos" hidden={activePanel !== 2 && turn?.from !== 2} aria-hidden={activePanel !== 2} data-curl-source={turn?.from === 2} style={curlPageStyle(turn, 2)} inert={activePanel !== 2} className="ames-magazine-page">
-          <EngineMediaPanel key={`media-${refreshTokens[2]}`} active={activePanel === 2} onBuy={handleSeePiece} onAskSame={handleAskMedia} />
+          {visited[2] && <EngineMediaPanel key={`media-${refreshTokens[2]}`} active={activePanel === 2} onBuy={handleSeePiece} onAskSame={handleAskMedia} />}
         </section>
         <section id="ames-page-3" data-panel="3" aria-label="Gemstones" hidden={activePanel !== 3 && turn?.from !== 3} aria-hidden={activePanel !== 3} data-curl-source={turn?.from === 3} style={curlPageStyle(turn, 3)} inert={activePanel !== 3} className="ames-magazine-page">
-          <EngineCataloguePanel onAskSame={(stoneId, question) => { setChatAssetId(stoneId); setChatDraft(question); turnTo(1); }} key={`catalogue-${refreshTokens[3]}`} />
+          {visited[3] && <EngineCataloguePanel onAskSame={(stoneId, question) => { setChatAssetId(stoneId); setChatDraft(question); turnTo(1); }} key={`catalogue-${refreshTokens[3]}`} />}
         </section>
       </div>
       <PullToRefresh rootRef={magazineRef} disabled={!!turn || drawerOpen || !introDone} onRefresh={refreshActivePage} />
