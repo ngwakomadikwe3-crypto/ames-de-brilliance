@@ -1244,3 +1244,6 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .ames-app-shell[data-silk=white] [data-app-bar] :is(*, *::before, *::after) { color: var(--silk-ink) !important; }
 .ames-app-shell[data-silk=white] [data-app-bar] button[aria-label=Menu] span { background: var(--silk-ink) !important; }
 .ames-app-shell[data-silk=white] ::placeholder { color: rgb(20 20 20 / .55) !important; opacity: 1; }
+/* A tile's piece rests just above its name, however tall the tile row stretches. */
+.ames-app-shell .ames-piece-tile .ames-piece-image img { object-position: center bottom !important; }
+.ames-app-shell .ames-piece-tile .ames-piece-image { align-items: flex-end !important; }
