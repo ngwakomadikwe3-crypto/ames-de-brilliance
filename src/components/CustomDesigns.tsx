@@ -35,6 +35,16 @@ export function ImageToCome({ label }: { label: string }) {
   );
 }
 
+/** A design's thumbnail: the piece itself floating on display (the transparent cut-out of its 3D model), or its
+    photograph when it has no model yet. */
+export function DesignThumb({ design, sizes, eager }: { design: CustomDesign; sizes?: string; eager?: boolean }) {
+  if (design.glb) return <div className="ames-piece-image flex h-full w-full items-center justify-center" style={{ aspectRatio: 'auto' }} data-design-thumb>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={`/atelier/designs/${design.code}/tile-v2.webp`} alt={design.alt.front} width={900} height={900} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className="h-full w-full object-contain" />
+  </div>;
+  return design.images.front ? <DesignPicture image={design.images.front} alt={design.alt.front} eager={eager} sizes={sizes} /> : <ImageToCome label={`${design.name}: image on its way`} />;
+}
+
 type View = 'front' | 'back';
 function viewsFor(design: CustomDesign, wear: WearState) {
   // Worn as a stud, the front is the stud-alone render; the back view shows the construction either way.

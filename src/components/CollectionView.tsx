@@ -8,7 +8,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
-import { DesignPicture, ImageToCome } from './CustomDesigns';
+import { DesignThumb } from './CustomDesigns';
 import { useAtelierLanguage } from './AtelierLanguage';
 import { collectionDesigns } from '../lib/collections';
 import { designConfiguration } from '../lib/custom-designs';
@@ -80,8 +80,8 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
             : <CollectionScene pieces={scenePieces} onFallback={w => { setView3d('off'); setWhy(w); }} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
               {designs.map(d => (
-                <div key={d.code} className="relative overflow-hidden rounded-2xl" style={{ opacity: removed.includes(d.code) ? 0.35 : 1 }}>
-                  {d.images.front ? <DesignPicture image={d.images.front} alt={d.alt.front} eager sizes="(min-width: 760px) 400px, 50vw" /> : <ImageToCome label={`${d.name}: front view on its way`} />}
+                <div key={d.code} className="relative" style={{ opacity: removed.includes(d.code) ? 0.35 : 1 }}>
+                  <DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" />
                 </div>))}
             </div>}
       </div>
@@ -115,7 +115,7 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
             return (
               <article key={p.code} className="rounded-2xl p-3" style={{ border: '1px solid rgba(238,247,244,0.18)', opacity: out ? 0.6 : 1 }} data-collection-piece={p.code}>
                 <div className="flex items-center gap-3">
-                  <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg">{d.images.front ? <DesignPicture image={d.images.front} alt={d.alt.front} sizes="64px" /> : <ImageToCome label="Front view on its way" />}</div>
+                  <div className="h-20 w-16 shrink-0"><DesignThumb design={d} sizes="64px" /></div>
                   <div className="min-w-0 flex-1">
                     <Link href={`/designs/${p.code.toLowerCase()}`} className="underline-offset-2 hover:underline" style={{ color: '#ffffff', fontFamily: 'var(--font-satoshi)', fontSize: 17 }}>{t(d.name)}</Link>
                     <p className="text-[11px]" style={{ color: '#ffffff' }}>{p.choice.metal}{p.choice.accent && p.choice.accent !== 'None' ? ` · ${p.choice.accent} accents` : ''}{p.overridden.length ? ` · ${t('customised')}` : ''}</p>

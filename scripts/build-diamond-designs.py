@@ -114,7 +114,7 @@ for path in sorted((base/'gallery-cuts').glob('*/stone-amethyst.glb')):
         (cut_folder/sample.name).write_text(json.dumps(variant,separators=(',',':')))
 
 folder = base/'ames-iced-watch/web'
-watch, binary = read(folder/'watch-v9.glb')
+watch, binary = read(folder/'watch-v10.glb')
 gems = [n for n in watch['nodes'] if n.get('extras',{}).get('ames_gemstone_id')]
 # Preserve the printed face while giving the case, bracelet and hands their own finishes.
 for m in watch['materials']:
@@ -265,7 +265,8 @@ def round_case(doc, geometry, buffer_index):
         children.append(len(doc['nodes']));doc['nodes'].append(node)
     for side in [-1,1]:
         outline=[(-10.6,13),(10.6,13),(10.6,20.8),(8.5,24.7),(-8.5,24.7),(-10.6,20.8)]
-        solid('Integrated bracelet end link '+str(side),[(x*side,y*side) for x,y in outline],1.3,7.1)
+        # down to the bracelet's links, which leave the case level with it (watch v10)
+        solid('Integrated bracelet end link '+str(side),[(x*side,y*side) for x,y in outline],-3.0,7.1)
     rim=[(2.0*math.cos(k*math.tau/48),2.0*math.sin(k*math.tau/48)) for k in range(48)]
     solid('Winding crown',rim,17.6,20.7,True)
     parts['Crown diamond']['translation']=[20.9,0,3.8]
