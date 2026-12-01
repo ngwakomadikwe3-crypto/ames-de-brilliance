@@ -1188,7 +1188,7 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
 .ames-piece-image:has(img):not(:has(.ames-object-display)) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .ames-piece-image:has(img):not(:has(.ames-object-display))::before { content: none; }
 .ames-piece-image:has(img):not(:has(.ames-object-display))::after { left: 26%; right: 26%; bottom: 3%; height: 9%; background: radial-gradient(ellipse, rgba(0,6,5,.42), rgba(0,6,5,.14) 45%, transparent 72%); }
-.ames-app-shell [data-catalogue-panel] > div > section[data-gemstone-gallery] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 0; padding-right: 0; }
+.ames-app-shell [data-catalogue-panel] > div > section[data-gemstone-gallery], .ames-app-shell [data-catalogue-panel] > div > section[data-available-to-set] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 0; padding-right: 0; }
 .ames-app-shell [data-catalogue-panel] button.ames-stone-option { border-bottom: 0; position: relative; }
 .ames-stone-option img { filter: drop-shadow(0 14px 10px rgba(0,6,5,.38)); }
 .ames-app-shell [data-catalogue-stone] > button { background: transparent !important; }

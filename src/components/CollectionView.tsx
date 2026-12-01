@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import PieceDetails from './PieceDetails';
 import MakeItYours from './MakeItYours';
+import HouseStonesNote from './HouseStonesNote';
 import { HouseChoices } from './HouseChoices';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
@@ -174,6 +175,7 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
                   </details>;
                 })}
               </section>
+              <HouseStonesNote />
               {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, CUSTOM_DESIGNS))}>{t('Back to the collection as designed')}</button>}
             </MakeItYours>
             {designs.length > 0

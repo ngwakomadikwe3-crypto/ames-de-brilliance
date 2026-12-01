@@ -3,6 +3,7 @@
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
 import MakeItYours from './MakeItYours';
+import HouseStonesNote from './HouseStonesNote';
 import PieceDetails from './PieceDetails';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import EngineJewelryViewer from './EngineJewelryViewer';
@@ -212,6 +213,7 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
               </fieldset>
             ))}
           </div>
+          <HouseStonesNote />
         </MakeItYours>
 
         {/* Try on: the floating button on the stage when the design's model exists; otherwise say when it will */}

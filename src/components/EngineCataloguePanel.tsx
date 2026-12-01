@@ -18,9 +18,12 @@ import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import PieceDetails from './PieceDetails';
 import FittingHand from './FittingHand';
+import { useJewelleryStones } from './useJewelleryStones';
+import { availableStones, gemstonesAvailable, lotForRequest, lotLabel, lotsFor, quantityLabel, sizeLabel, type JewelleryStone } from '../lib/jewellery-stones';
 import type { PublicStoneRecord } from '../lib/stone-verification';
 import illustratedPosters from '../lib/loose-gemstone-posters.json';
 import registry from '../lib/house-gemstones.json';
+import { LOOSE_LIBRARY } from '../lib/gem-gallery-list';
 import { houseScript } from '../lib/script-font';
 import { GEMSTONE_FACTS, mohsLabel } from '../lib/gemstone-facts';
 
@@ -29,20 +32,7 @@ type GalleryStone = { id: string; name: string; form: string; cut: string; categ
 // Bumped whenever the gallery stones are rebuilt: phones keep /ames-engine files for days, so a new version
 // must have a new address to be fetched at once.
 const GALLERY_VERSION = '12';
-const looseLibraryEntries: GalleryStone[] = [
-  { id: 'stone-malachite', name: "Malachite", defaultColors: ["banded green"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-onyx', name: "Onyx", defaultColors: ["black"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-tigers-eye', name: "Tiger’s eye", defaultColors: ["golden brown"], aliases: ["tiger\u0027s eye", "tiger eye"], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-labradorite', name: "Labradorite", defaultColors: ["grey with flashes of colour"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-chrysoprase', name: "Chrysoprase", defaultColors: ["apple green"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-carnelian', name: "Carnelian", defaultColors: ["orange red"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-rhodochrosite', name: "Rhodochrosite", defaultColors: ["pink"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-larimar', name: "Larimar", defaultColors: ["pale blue"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-rubellite-tourmaline', name: "Rubellite tourmaline", defaultColors: ["pink to red"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-padparadscha-sapphire', name: "Padparadscha sapphire", defaultColors: ["pink and orange"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-black-opal', name: "Black opal", defaultColors: ["dark body colour"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-  { id: 'stone-pearl', name: "Pearl", defaultColors: ["white to cream"], aliases: [], category: 'loose gem', form: 'loose', cut: '' },
-];
+const looseLibraryEntries: GalleryStone[] = LOOSE_LIBRARY;
 const existingLooseIds = new Set(['stone-paraiba-tourmaline', 'stone-tsavorite-garnet', 'stone-demantoid-garnet']);
 const loosePosters: Record<string, string> = illustratedPosters;
 const libraryOnlyIds = new Set(looseLibraryEntries.map(stone => stone.id));
@@ -65,6 +55,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   const [pieces, setPieces] = useState<CatalogueStone[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [query, setQuery] = useState(''), [species, setSpecies] = useState('');
+  const houseStones = useJewelleryStones();
   const [viewing, setViewing] = useState<CatalogueStone | null>(null), [buying, setBuying] = useState<CatalogueStone | null>(null), [gem, setGem] = useState<GalleryStone | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -93,7 +84,9 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   if (gem && looseOnly(gem)) return <section className="h-full overflow-y-auto px-6 pt-16 text-white">
     <button type="button" className="min-h-11 underline" onClick={closeGem}>Back to Gemstones</button>
     <h2 className="mt-5 text-3xl">{gem.name}</h2>
-    <p className="mt-2">Loose gemstone only. No jewellery available.</p>
+    {lotsFor(houseStones, gem.id).length
+      ? <div className="mt-2 text-sm" data-house-lots>{t('Available for made-to-order jewellery')}: {lotsFor(houseStones, gem.id).map(lotLabel).join('; ')}. {t('Ask SAME to have it made into a piece.')}</div>
+      : <p className="mt-2">Loose gemstone only. No jewellery available.</p>}
     <p className="mt-2 text-sm">{gem.defaultColors.join(', ')}</p>
     <EngineJewelryViewer key={gem.id} src={`/ames-engine/${gem.id}/web/jewelry.glb?v=${GALLERY_VERSION}`} poster={loosePosters[gem.id] ?? `/ames-engine/${gem.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt={gem.name} autoLoad opticsProfile="gemstone-studio" cameraPreset="gemstone" turntableEnabled style={{ height: 380 }} />
     <button type="button" className="ames-pill my-2 min-h-11 rounded-full px-4 text-sm"
@@ -116,9 +109,10 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
           {polished.length > 0 && <section aria-labelledby="polished-catalogue-title"><h2 id="polished-catalogue-title" className="mb-5 text-xl font-normal"><span className={`${houseScript.className} text-[34px] leading-none`}>Polished stones</span> <span className="text-xs text-white">{polished.length}</span></h2>{grid(polished)}</section>}
         </>}
       </section>}
+      {!term && !species && <AvailableToSet stones={houseStones} onOpen={openGem} />}
       <section aria-label="Gemstone gallery" className="pt-4" data-gemstone-gallery>
         {gallery.length === 0 ? <p className="py-6 text-sm text-white">No gallery stones match your search.</p> :
-        <GemShowcase stones={gallery} onOpen={openGem}/>}
+        <GemShowcase stones={gallery} onOpen={openGem} available={new Set(gemstonesAvailable(houseStones))}/>}
       </section>
     </div>
     {viewing && <div role="dialog" aria-modal="true" aria-label={`${viewing.title} in 3D`} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setViewing(null)}>
@@ -133,15 +127,37 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   </div>;
 }
 
-function GemShowcase({stones,onOpen}:{stones:GalleryStone[];onOpen:(stone:GalleryStone)=>void}){
+function GemShowcase({stones,onOpen,available}:{stones:GalleryStone[];onOpen:(stone:GalleryStone)=>void;available:Set<string>}){
   const {t}=useAtelierLanguage();
   return <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 lg:grid-cols-6" aria-label="Choose a gemstone">
     {stones.map(stone=><button key={stone.id} type="button" className="ames-stone-option" onClick={()=>onOpen(stone)}>
       <img src={loosePosters[stone.id] ?? `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
       <span>{t(stone.name)}</span>
-      {looseOnly(stone) && <small>Loose gemstone only</small>}
+      {available.has(stone.id) ? <small data-available-to-set>{t('Available to set')}</small> : looseOnly(stone) && <small>Loose gemstone only</small>}
     </button>)}
   </div>;
+}
+
+/** The gemstones the house has posted as available to make jewellery with: floating, above the gallery. */
+function AvailableToSet({ stones, onOpen }: { stones: JewelleryStone[]; onOpen: (stone: GalleryStone) => void }) {
+  const {t}=useAtelierLanguage();
+  const lots = availableStones(stones);
+  if (!lots.length) return null;
+  const inGallery = gemstonesAvailable(stones).map(id => GALLERY.find(g => g.id === id)).filter((g): g is GalleryStone => !!g);
+  const others = lots.filter(l => !l.gemstone || !GALLERY.some(g => g.id === l.gemstone));
+  return <section aria-labelledby="available-to-set" className="pt-4" data-available-to-set>
+    <h2 id="available-to-set" className="text-sm text-white">{t('Available to set in your jewellery')}</h2>
+    <p className="text-[11px] text-white/75">{t('Stones the house has on hand now. Choose one, then make the piece yours.')}</p>
+    {inGallery.length > 0 && <div className="-mx-6 mt-2 flex gap-3 overflow-x-auto px-6 pb-1">
+      {inGallery.map(stone => { const mine = lots.filter(l => l.gemstone === stone.id), total = mine.every(l => l.quantity !== null) ? mine.reduce((n, l) => n + (l.quantity ?? 0), 0) : null;
+        return <button key={stone.id} type="button" className="ames-stone-option w-[104px] shrink-0" onClick={() => onOpen(stone)} data-available-stone={stone.id}>
+          <img src={loosePosters[stone.id] ?? `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
+          <span>{t(stone.name)}</span>
+          <small>{[...new Set(mine.flatMap(l => l.shapes))].slice(0, 3).join(', ')}{total !== null ? ` · ${total}` : ''}</small>
+        </button>; })}
+    </div>}
+    {others.length > 0 && <p className="mt-2 text-[11px] text-white">{t('Also available')}: {others.map(l => [l.name, l.shapes.join('/'), sizeLabel(l)].filter(Boolean).join(' ')).join(' · ')}</p>}
+  </section>;
 }
 
 function StoneCard({ piece, onView, onBuy }: { piece: CatalogueStone; onView: () => void; onBuy: () => void }) {
@@ -223,6 +239,9 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
   // Ring setting: '' is the original pavé solitaire; the others come from the AMES CAD ring library.
   const [ringStyle,setRingStyle] = useState('');
   const [cut, setCut] = useState('');
+  const lots = lotsFor(useJewelleryStones(), stone.id);
+  const [lotId, setLotId] = useState('');
+  const lot = setting !== 'loose' ? lots.find(l => l.id === lotId) : undefined;
   const [metal,setMetal] = useState('silver');
   const [caseShape,setCaseShape] = useState('Original');
   const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');
@@ -266,10 +285,12 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
         {Object.entries({ring:'Ring',bracelet:'Bracelet',earrings:'Earrings',necklace:'Necklace',watch:'Watch',loose:'Loose stone'}).map(([id,name])=>
           <button key={id} type="button" aria-pressed={setting===id} onClick={()=>setSetting(id)} className={'min-h-10 shrink-0 rounded-full px-4 text-sm '+(setting===id?'font-medium shadow-lg':'border border-white/25')} style={setting===id?{background:'#ffffff',color:'#0c3b2e'}:undefined}>{t(name)}</button>)}
       </div>
+      {setting !== 'loose' && lots.length > 0 && <p className="mt-2 text-[11px] text-white" data-house-lots>{t('Available to set')}: {lots.map(l => [l.colour || l.name, l.shapes.join('/'), sizeLabel(l), quantityLabel(l.quantity).toLowerCase()].filter(Boolean).join(' · ')).join('; ')}</p>}
       </>}>
       {setting==='watch' && <WatchMovement/>}
       {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
-      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',sizes.configuration].filter(Boolean).join(' · ')}>
+      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',lot&&lot.name+' '+[lot.shapes.join('/'),sizeLabel(lot)].filter(Boolean).join(' '),sizes.configuration].filter(Boolean).join(' · ')}>
+      {setting !== 'loose' && lots.length > 0 && <HouseChoices label="Stone from the house" value={lotId} onChange={setLotId} choices={{'':'The house suggests one',...Object.fromEntries(lots.map(l=>[l.id,[l.name,l.colour,l.shapes.join('/'),sizeLabel(l)].filter(Boolean).join(' · ')]))}}/>}
       {setting !== 'loose' && stone.id !== 'stone-diamond' && <HouseChoices label="Stones" value={mixed} onChange={setMixed} choices={{'':'All '+stone.name.toLowerCase(),mixed:stone.name+' with diamonds'}}/>}
       {setting !== 'loose' && <HouseChoices label="Metal" value={metal} choices={{silver:'Silver',gold:'Gold','rose-gold':'Rose gold'}} onChange={setMetal}/>}
       {setting === 'necklace' && <HouseChoices label="Drop cut" value={dropCut} onChange={setDropCut} choices={{Pear:'Pear',Round:'Round',Oval:'Oval',Cushion:'Cushion'}}/>}
@@ -282,7 +303,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
       {['ring','bracelet','watch'].includes(setting) && <SizeGuide category={setting} model={sampleModel} key={setting} wrist={setting!=='ring'}/>}
       </MakeItYours>
       {/* One price row per selection; for jewellery the price line is the quote request's own heading (as in the Boutique). */}
-      <ConfigurationPrice key={'price:'+stone.id+setting+configuration} piece={stone.id} setting={setting} options={configuration}>{setting === 'loose' ? undefined : line => <SampleQuote heading={line} configuration={configuration} key={'quote:'+stone.id+setting+configuration} stone={stone.name} caseShape={setting==='watch'?caseShape+(strap==='leather'?' · '+leather+' leather strap':' · metal bracelet'):undefined} metal={metal} setting={setting} cut={setting === "ring" ? ringCut : setting === "necklace" ? dropCut : ""} />}</ConfigurationPrice>
+      <ConfigurationPrice key={'price:'+stone.id+setting+configuration} piece={stone.id} setting={setting} options={configuration}>{setting === 'loose' ? undefined : line => <SampleQuote heading={line} configuration={[configuration, lot && lotForRequest(lot)].filter(Boolean).join(' · ')} key={'quote:'+stone.id+setting+configuration+(lot?.id ?? '')} stone={stone.name} caseShape={setting==='watch'?caseShape+(strap==='leather'?' · '+leather+' leather strap':' · metal bracelet'):undefined} metal={metal} setting={setting} cut={setting === "ring" ? ringCut : setting === "necklace" ? dropCut : ""} />}</ConfigurationPrice>
       {<button type="button" aria-label={'Ask SAME about '+stone.name} className="ames-pill mt-5 min-h-11 rounded-full px-5 text-[12px]" onClick={()=>{
         const detail = setting==='watch'?caseShape+' case':setting==='necklace'?dropCut+' drop cut':setting==='ring'&&ringCut?ringCut+' cut':'';
         onAskSame(stone.id, setting==='loose' ? 'Tell me about '+stone.name+' as a loose gemstone with the '+(cut||stone.cut)+' cut.' : 'Tell me about this '+stone.name+' '+setting+' in '+metal.replace('-', ' ')+(detail?', '+detail:'')+'.');
