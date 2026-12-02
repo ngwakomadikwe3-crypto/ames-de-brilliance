@@ -190,7 +190,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
               {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, catalogue))}>{t('Back to the collection as designed')}</button>}
             </MakeItYours>
             {designs.length > 0
-              ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} price={price.complete && price.total && price.currency ? { amount: price.total, currency: price.currency } : null} configuration={request.slice(0, 2000)} stone={entry.name}
+              ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
                   setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? t('Own collection') : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
               : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
           </>}>

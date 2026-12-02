@@ -1,4 +1,5 @@
-// Reserve with a deposit, share a creation, and wear the chosen stone in try-on.
+// The made-to-order journey (personal price, accept, deposit, production, follow-ups), sharing a creation, and
+// wearing the chosen stone in try-on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,14 +17,29 @@ test('how to pay comes from the house settings, with line breaks; none means AME
   assert.equal(D.depositInstructions({ AMES_DEPOSIT_INSTRUCTIONS: 'Bank: X\\nOrange Money: Y' }), 'Bank: X\nOrange Money: Y');
   assert.equal(D.depositInstructions({}), null);
 });
-test('a reservation is stored, both emails go, staff record the payment once and the customer gets a receipt', () => {
-  const route = readFileSync('src/app/api/manufacturing-enquiries/route.ts', 'utf8');
-  assert.ok(route.includes('deposit:z.literal(\'on\').optional()') && route.includes('sendDepositInstructions(q.contact'));
-  assert.ok(route.indexOf('createStoneRequest(') < route.indexOf('sendDepositInstructions('), 'stored before any email');
+test('the journey: request, personal price, accept, deposit, production; each step emails the customer', () => {
+  const request = readFileSync('src/app/api/manufacturing-enquiries/route.ts', 'utf8');
+  assert.ok(!request.includes('deposit'), 'nothing to pay when asking for a price');
   const lib = readFileSync('src/lib/stone-requests.ts', 'utf8');
-  assert.ok(lib.includes("This deposit is already recorded.") && lib.includes("No deposit was requested."));
-  assert.ok(readFileSync('src/app/api/catalogue-requests/[id]/route.ts', 'utf8').includes('sendDepositReceipt('));
-  assert.ok(readFileSync('src/components/StoneRequests.tsx', 'utf8').includes('data-deposit-record'));
+  for (const rule of ['Add the lead time and how long the price holds before sending it.', 'The customer has accepted this price; it can no longer change.',
+    'Record the deposit before the piece goes into production.', 'This price has expired. Ask AMES for a new one.', 'This deposit is already recorded.'])
+    assert.ok(lib.includes(rule), rule);
+  assert.match(lib, /deposit: \{ requestedAt: at, estimate: due \}/, 'accepting makes the deposit due: 20% of the accepted price');
+  assert.match(lib, /timingSafeEqual\(Buffer\.from\(own\), Buffer\.from\(key\)\)/, 'the private link is checked in constant time');
+  assert.match(lib, /accessKey,\.\.\.customer\}=r\.data/, 'the key never leaves in a view');
+  const desk = readFileSync('src/app/api/catalogue-requests/[id]/route.ts', 'utf8');
+  for (const send of ['sendPriceOffer(', 'sendDepositReceipt(', 'sendStageUpdate(']) assert.ok(desk.includes(send), send);
+  const own = readFileSync('src/app/api/quote/[id]/route.ts', 'utf8');
+  assert.ok(own.includes('sendDepositInstructions(') && own.includes("'Price accepted'") && own.includes('customerQuoteView('));
+  const view = lib.slice(lib.indexOf('export function customerQuoteView'), lib.indexOf('export async function acceptOwnQuote'));
+  for (const secret of ['supplierQuote', 'makerCost', 'note', 'accessKey']) assert.ok(!view.includes(secret), `the customer view shows no ${secret}`);
+});
+test('follow-ups run daily with the cron secret, once per request and kind', () => {
+  const cron = readFileSync('src/app/api/cron/follow-ups/route.ts', 'utf8');
+  assert.ok(cron.includes("if (!secret) return") && cron.includes('timingSafeEqual(given, want)') && cron.includes('markFollowUp(record.id, kind)'));
+  assert.ok(JSON.parse(readFileSync('vercel.json', 'utf8')).crons.some(c => c.path === '/api/cron/follow-ups'));
+  const lib = readFileSync('src/lib/stone-requests.ts', 'utf8');
+  assert.match(lib, /!d\.reminders\?\.quote && d\.offer\.sentAt < cutoff/); assert.match(lib, /!d\.reminders\?\.deposit && d\.acceptedAt < cutoff/);
 });
 test('a creation travels as a link (pieces, stone, metal) and unknown pieces are dropped', () => {
   const cat = [{ code: 'W1', category: 'watch', options: [{ key: 'metal', choices: ['18k yellow gold'] }] }, { code: 'B2', category: 'bracelet', options: [] },

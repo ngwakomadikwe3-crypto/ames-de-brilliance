@@ -55,27 +55,38 @@ export async function sendJewellerInvite(to: string, businessName: string, url: 
 }
 
 /** Tell staff a jeweller piece went live automatically, so it can be checked or withdrawn. */
-/** The customer reserved a piece with a deposit: their reference, the deposit and how to pay. */
-export async function sendDepositInstructions(to: string, name: string, ref: string, title: string, line: string, howToPay: string | null): Promise<boolean> {
+/** The customer's private quote page, on the site that sent the email. */
+export const quoteLink = (origin: string, id: string, key: string) => `${origin}/quote/${id}?k=${encodeURIComponent(key)}`;
+const longDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Gaborone' });
+const fmt = (p: { amount: number; currency: string }) => new Intl.NumberFormat('en-BW', { style: 'currency', currency: p.currency }).format(p.amount);
+async function toCustomer(to: string, subject: string, text: string, what: string) {
   const mail = transport(); if (!mail) return false;
-  try {
-    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to, replyTo: NOTIFY_TO, subject: `Your ${title} is reserved — ${ref}`,
-      text: `Hello ${name},\n\nThank you. Your ${title} is reserved under reference ${ref}.\n\nDeposit to secure it: ${line}.\n\n`
-        + (howToPay ? `How to pay:\n${howToPay}\n\nPlease use ${ref} as the payment reference.` : `AMES will email you how to pay within one working day.`)
-        + `\n\nAMES confirms the final price and lead time with you before your piece is made. Your deposit counts towards the price.\n\nHOUSEofAMES` });
-    return true;
-  } catch (err: any) { console.error('[email] Deposit instructions failed:', err.message); return false; }
+  try { await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to, replyTo: NOTIFY_TO, subject, text: text + '\n\nHOUSEofAMES' }); return true; }
+  catch (err) { console.error(`[email] ${what} failed:`, (err as Error).message); return false; }
 }
+/** The customer's personal price for their piece, with the link to accept it. */
+export const sendPriceOffer = (to: string, name: string, ref: string, title: string, price: { amount: number; currency: string }, offer: { leadTime: string; validUntil: string }, link: string) =>
+  toCustomer(to, `Your price for your ${title} — ${ref}`,
+    `Hello ${name},\n\nYour personal price for your ${title} is ready.\n\nPrice: ${fmt(price)}\nMade in: ${offer.leadTime}\nThis price holds until ${longDate(offer.validUntil)}.\n\nSee your piece and accept the price here:\n${link}\n\nOnce you accept, a 20% deposit secures it and the rest is due when your piece is ready. Reply to this email with any question.`, 'Price offer');
+/** Accepted: the deposit and how to pay. */
+export const sendDepositInstructions = (to: string, name: string, ref: string, title: string, line: string, howToPay: string | null, link: string) =>
+  toCustomer(to, `Deposit for your ${title} — ${ref}`,
+    `Hello ${name},\n\nThank you for accepting your price. ${line} secures your ${title}.\n\n`
+      + (howToPay ? `How to pay:\n${howToPay}\n\nPlease use ${ref} as the payment reference.` : `AMES will email you how to pay within one working day.`)
+      + `\n\nFollow your piece here: ${link}`, 'Deposit instructions');
 /** The deposit has arrived: the customer's receipt. */
-export async function sendDepositReceipt(to: string, name: string, ref: string, title: string, paid: { amount: number; currency: string; reference: string }): Promise<boolean> {
-  const mail = transport(); if (!mail) return false;
-  const amount = new Intl.NumberFormat('en-BW', { style: 'currency', currency: paid.currency }).format(paid.amount);
-  try {
-    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to, replyTo: NOTIFY_TO, subject: `Deposit received — ${ref}`,
-      text: `Hello ${name},\n\nWe have received your deposit of ${amount} for your ${title} (reference ${ref}; payment ${paid.reference}).\n\nYour piece is secured. AMES will be in touch about the final price, sizes and lead time.\n\nHOUSEofAMES` });
-    return true;
-  } catch (err: any) { console.error('[email] Deposit receipt failed:', err.message); return false; }
-}
+export const sendDepositReceipt = (to: string, name: string, ref: string, title: string, paid: { amount: number; currency: string; reference: string }, link: string) =>
+  toCustomer(to, `Deposit received — ${ref}`,
+    `Hello ${name},\n\nWe have received your deposit of ${fmt(paid)} for your ${title} (reference ${ref}; payment ${paid.reference}).\n\nYour piece is secured and goes into production. Follow it here: ${link}`, 'Deposit receipt');
+/** Making the piece: in production, ready, delivered. */
+export const sendStageUpdate = (to: string, name: string, ref: string, title: string, stage: string, link: string) =>
+  toCustomer(to, `${stage}: your ${title} — ${ref}`, `Hello ${name},\n\nYour ${title}: ${stage.toLowerCase()}.\n\nFollow your piece here: ${link}`, 'Stage update');
+/** A gentle reminder, once: a price waiting to be accepted, or a deposit not yet paid. */
+export const sendFollowUp = (to: string, name: string, ref: string, title: string, kind: 'quote' | 'deposit', link: string) =>
+  toCustomer(to, kind === 'quote' ? `Your ${title} is waiting for you — ${ref}` : `Securing your ${title} — ${ref}`,
+    kind === 'quote'
+      ? `Hello ${name},\n\nYour personal price for your ${title} is still waiting for you. If you would like anything changed (metal, stone, size or budget), simply reply and we will adjust it.\n\nYour quote: ${link}`
+      : `Hello ${name},\n\nThank you again for choosing your ${title}. Your deposit has not reached us yet; once it does, your piece goes into production. The payment details are on your quote: ${link}\n\nIf you have already paid, reply with your payment reference and we will match it.`, 'Follow-up');
 
 /** Tell the house a buyer asked to buy a Catalogue Room stone. */
 export async function sendStoneRequestNotice(ref: string, title: string, buyer: string, email: string, label = 'Request to buy', details = ''): Promise<boolean> {

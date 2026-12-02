@@ -10,6 +10,10 @@
     {
       "path": "/api/intelligence/generate?type=compliance_briefing",
       "schedule": "0 6 1 1,4,7,10 *"
+    },
+    {
+      "path": "/api/cron/follow-ups",
+      "schedule": "7 7 * * *"
     }
   ]
 }
