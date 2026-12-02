@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {HouseChoices} from './HouseChoices';
 import {BAND_GEMS,BAND_WIDTHS,bandFile,bandUrl,setBandGem} from '../lib/wedding-bands';
+import {SHAPED,STONE_SHAPES,houseStyleFile,houseStyleSlug,styleTitle} from '../lib/house-styles';
 
 const necklaces=['Prong Set','Rub Over Tennis','Bow Tie','Illusion','Cluster'];
 const bracelets=['Tennis','Prong Set','Bezel Set','Delicate'];
@@ -13,29 +14,22 @@ export function useCollectionStyles(id:string){
   const [style,setStyle]=useState('Original'),[family,setFamily]=useState(kind==='ring'?'Women’s':'Bracelets');
   const [metal,setMetal]=useState('Platinum'),[width,setWidth]=useState('3'),[stone,setStone]=useState('Natural Diamond'),[shape,setShape]=useState('Round'),[gem,setGem]=useState('Sapphire');
   const [model,setModel]=useState({key:'',url:'',error:false});
-  // Rings: the real wedding bands (one model per style and width; metal by the engine, gemstone set here).
-  const band=kind==='ring'&&style!=='Original'?bandFile(family,style,width):'';
-  const bandGem=band&&style==='Gemstone'&&gem!=='Sapphire'?BAND_GEMS[gem]:'';
-  const key=JSON.stringify([kind,style,metal,width,stone,shape,band,bandGem]);
+  // Every style is a real model: rings the wedding bands (per style and width), necklaces and bracelets the house
+  // styles (per style and stone shape). Metal by the engine; gemstones set here, in the model's stone carriers.
+  const file=style==='Original'||!kind?'':kind==='ring'?bandFile(family,style,width):houseStyleFile(kind,family,style,shape);
+  const gemmed=kind==='ring'?style==='Gemstone'&&gem!=='Sapphire':kind==='bracelet'&&stone==='Gemstone';
+  const gemId=file&&gemmed?BAND_GEMS[gem]:'';
+  const key=JSON.stringify([file,gemId,metal]);
   useEffect(()=>{
-    if(!band||!bandGem)return;
+    if(!file||!gemId)return;
     let disposed=false,url='';
-    fetch(band).then(r=>{if(!r.ok)throw Error('Band unavailable');return r.arrayBuffer()}).then(raw=>{
+    fetch(file).then(r=>{if(!r.ok)throw Error('Style unavailable');return r.arrayBuffer()}).then(raw=>{
       if(disposed)return;
-      url=URL.createObjectURL(new Blob([setBandGem(raw,bandGem,metal)],{type:'model/gltf-binary'}));
+      url=URL.createObjectURL(new Blob([setBandGem(raw,gemId,metal)],{type:'model/gltf-binary'}));
       setModel({key,url,error:false});
     }).catch(()=>{if(!disposed)setModel({key,url:'',error:true})});
     return ()=>{disposed=true;if(url)URL.revokeObjectURL(url)};
-  },[band,bandGem,metal,key]);
-  useEffect(()=>{
-    if(!kind||style==='Original'||band)return;
-    let disposed=false,url='';
-    import('../lib/collection-style-model').then(m=>m.makeStyleModel(kind,style,metal,Number(width),stone,shape)).then(blob=>{
-      if(disposed)return;
-      url=URL.createObjectURL(blob);setModel({key,url,error:false});
-    }).catch(()=>{if(!disposed)setModel({key,url:'',error:true})});
-    return ()=>{disposed=true;if(url)URL.revokeObjectURL(url)};
-  },[kind,style,metal,width,stone,shape,key,band]);
+  },[file,gemId,metal,key]);
   function row(label:string,value:string,items:string[],change:(v:string)=>void){
     return <HouseChoices label={label} value={value} choices={Object.fromEntries(items.map(v=>[v,label==='Band width'?v+' mm':v]))} onChange={change}/>;
   }
@@ -48,9 +42,14 @@ export function useCollectionStyles(id:string){
       {kind==='ring'&&row('Band width',width,BAND_WIDTHS,setWidth)}
       {kind==='ring'&&style==='Gemstone'&&row('Gemstone',gem,Object.keys(BAND_GEMS),setGem)}
       {kind==='bracelet'&&row('Stone type',stone,['Natural Diamond','Gemstone'],setStone)}
-      {kind==='bracelet'&&row('Stone shape',shape,['Round','Princess','Pear'],setShape)}
+      {kind==='bracelet'&&stone==='Gemstone'&&row('Gemstone',gem,Object.keys(BAND_GEMS),setGem)}
+      {kind==='bracelet'&&SHAPED.has(houseStyleSlug(kind,family,style))&&row('Stone shape',shape,STONE_SHAPES,setShape)}
     </>}
   </div>;
-  const src=band&&!bandGem?bandUrl(band,metal):model.key===key?model.url:'';
-  return {metal,configuration:[kind!=='necklace'&&family,style,metal,kind==='ring'&&width+' mm',kind==='ring'&&style==='Gemstone'&&gem,kind==='bracelet'&&stone,kind==='bracelet'&&shape].filter(Boolean).join(' · '),controls,active:!!kind&&style!=='Original',src,error:!src&&model.key===key&&model.error,style};
+  const src=file&&!gemId?bandUrl(file,metal):model.key===key?model.url:'';
+  const shaped=kind==='bracelet'&&SHAPED.has(houseStyleSlug(kind,family,style));
+  const configuration=[kind!=='necklace'&&family,style,metal,kind==='ring'&&width+' mm',kind==='ring'&&style==='Gemstone'&&gem,
+    kind==='bracelet'&&(stone==='Gemstone'?gem:stone),shaped&&shape].filter(Boolean).join(' · ');
+  return {metal,configuration,controls,active:!!kind&&style!=='Original',src,error:!src&&!!file&&model.key===key&&model.error,style,
+    title:kind&&style!=='Original'?styleTitle(kind,family,style):''};
 }

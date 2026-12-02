@@ -21,13 +21,17 @@ const FLAGS: Panel[] = [
 ];
 
 /** PMREM environment; rotation (radians about +y) turns the whole studio round the piece. */
-export function createMetalStudioEnvironment(renderer: WebGLRenderer, rotation = 0): { texture: Texture; dispose(): void } {
+/** room: the walls between the softboxes. Near-black by default (the studio look); a try-on passes a warm light grey so a
+ *  thin band, which mostly mirrors the room rather than a softbox, still reads as bright metal on skin. */
+export function createMetalStudioEnvironment(renderer: WebGLRenderer, rotation = 0, room_ = '#0b0c0e'): { texture: Texture; dispose(): void } {
   const scene = new Scene();
-  const room = new Mesh(new BoxGeometry(24, 24, 24), new MeshBasicMaterial({ color: new Color('#0b0c0e'), side: BackSide }));
+  const room = new Mesh(new BoxGeometry(24, 24, 24), new MeshBasicMaterial({ color: new Color(room_), side: BackSide }));
   scene.add(room);
   const plane = new PlaneGeometry(1, 1);
   for (const p of [...SOFTBOXES, ...FLAGS]) {
-    const material = new MeshBasicMaterial({ color: new Color(p.tint ?? '#000000').multiplyScalar(p.light), side: DoubleSide });
+    // Flags are black in the studio; in a lit room (try-on) they are only darker panels of it, never a black hole.
+    const colour = p.light === 0 && room_ !== '#0b0c0e' ? new Color(room_).multiplyScalar(0.45) : new Color(p.tint ?? '#000000').multiplyScalar(p.light);
+    const material = new MeshBasicMaterial({ color: colour, side: DoubleSide });
     const m = new Mesh(plane, material);
     m.scale.set(p.w, p.h, 1); m.position.set(...p.at); m.lookAt(0, 0, 0);
     scene.add(m);

@@ -148,6 +148,8 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     key.shadow.camera.near = 50; key.shadow.camera.far = 1200; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.6; key.shadow.radius = 4;
     scene.add(key, new AmbientLight('#ffffff', 0.25), rimGlow);
     const metalStudio = createMetalStudioEnvironment(renderer); disposables.push(metalStudio);
+    // Worn metal: the same softboxes in a warm, lit room (like daylight on a hand), so a thin band never mirrors black.
+    const wornStudio = createMetalStudioEnvironment(renderer, 0, '#a39d93'); disposables.push(wornStudio);
     let skinMat: import('three').MeshPhysicalMaterial | null = null;
 
     // view (gestures + showcase) > hand (follows the live wrist) > mirror > skinned hand + jewellery
@@ -286,7 +288,8 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const wear = (url: string, cat: string, onWorn?: (w: Worn) => void) => loader.load(url, gltf => {
       if (stopped) return;
-      const piece = gltf.scene; dress(piece, metalStudio.texture); piece.updateMatrixWorld(true);
+      const chosen = new URL(url, location.href).searchParams.get('metal') ?? '';
+      const piece = gltf.scene; dress(piece, wornStudio.texture, chosen); piece.updateMatrixWorld(true);
       const isWrist = cat === 'watch' || cat === 'bracelet' || cat === 'bangle';
       let head: Object3D | undefined, clasp: Object3D | undefined, crown: Object3D | undefined, crownSize = 0;
       piece.traverse(o => {

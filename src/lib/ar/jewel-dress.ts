@@ -2,8 +2,21 @@ import { Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, 
 import { brilliantGeometry } from './brilliant';
 // Jewellery materials for live views: stones refract with fire, polished metal, see-through watch glass, and the
 // pavé the models store as a layout set as instanced stones.
-/** metalEnv: an environment for polished metal only (e.g. the softbox studio); stones keep the scene's. */
-export function dress(piece: Object3D, metalEnv?: import('three').Texture) {
+/** The house metals as worn (colour, and the least roughness the finish keeps). */
+const METALS: Record<string, { color: string; rough: number }> = {
+  gold: { color: '#efc57e', rough: 0.06 }, 'rose-gold': { color: '#eab29c', rough: 0.06 }, 'white-gold': { color: '#ebe8e1', rough: 0.06 },
+  platinum: { color: '#e6e6e4', rough: 0.06 }, palladium: { color: '#dddcd8', rough: 0.07 }, 'black-zirconium': { color: '#3c3d41', rough: 0.2 },
+};
+/** Which metal a material is, from the chosen one or its name (a styled piece bakes the metal into the name). */
+function metalOf(chosen: string, name: string) {
+  if (chosen && METALS[chosen]) return chosen;
+  const n = name.toLowerCase();
+  return /zirconium/.test(n) ? 'black-zirconium' : /palladium/.test(n) ? 'palladium' : /rose gold/.test(n) ? 'rose-gold'
+    : /yellow gold|\bgold\b/.test(n) && !/white gold/.test(n) ? 'gold' : '';
+}
+/** metalEnv: an environment for polished metal only (e.g. the softbox studio); stones keep the scene's.
+ *  metal: wear the chosen house metal ('' = as named in the model); leave it undefined to keep the model's own colour. */
+export function dress(piece: Object3D, metalEnv?: import('three').Texture, metal?: string) {
   const gems: MeshPhysicalMaterial[] = [];
   const stone = (from: Material | Material[]) => {
     const src = (Array.isArray(from) ? from[0] : from) as MeshPhysicalMaterial;
@@ -30,6 +43,9 @@ export function dress(piece: Object3D, metalEnv?: import('three').Texture) {
         m.metalness = 1; m.envMapIntensity = 1.25;
         m.roughness = /brushed|satin|matte/i.test(m.name) ? Math.min(0.45, Math.max(0.3, m.roughness)) : Math.min(0.15, Math.max(0.06, m.roughness));
         if (metalEnv) m.envMap = metalEnv;
+        const worn = metal === undefined ? '' : metalOf(metal, m.name);
+        if (worn) { m.color.set(METALS[worn].color); m.roughness = Math.max(m.roughness, METALS[worn].rough); }
+        else if (metal !== undefined && m.color.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5) m.color.set(METALS.platinum.color);   // a dark-authored white metal
       }
       mesh.material = m;
     }

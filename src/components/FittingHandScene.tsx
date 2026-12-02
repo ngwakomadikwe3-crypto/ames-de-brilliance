@@ -2,13 +2,16 @@
 import {Canvas,useThree} from '@react-three/fiber';
 import {Environment,OrbitControls,useGLTF} from '@react-three/drei';
 import {useEffect,useMemo,useRef} from 'react';
-import {Box3,CatmullRomCurve3,Color,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,Quaternion,SRGBColorSpace,TextureLoader,Vector3} from 'three';
+import {Box3,CatmullRomCurve3,Color,Group,MeshBasicMaterial,MeshStandardMaterial,Quaternion,SRGBColorSpace,TextureLoader,Vector3} from 'three';
 import {MarchingCubes} from 'three/examples/jsm/objects/MarchingCubes.js';
+import {dress} from '../lib/ar/jewel-dress';
+import {createMetalStudioEnvironment} from '../lib/metal-studio-env';
 import {defaultJoints,poseJoints,trackedPose,type Joint,type HandFit} from '../lib/fitting-hand';
 
 function Model({model,fit,wrist,watch,tone,colour,curls,live}:{model:string;fit:HandFit|null;wrist:boolean;watch:boolean;tone:number;colour?:string;live:Joint[]|null;curls:number[]}){
  const {invalidate,gl,camera}=useThree();
  const pivot=useRef<Group>(null);
+ const studio=useMemo(()=>createMetalStudioEnvironment(gl,0,'#a39d93'),[gl]);useEffect(()=>()=>studio.dispose(),[studio]);
  useEffect(()=>{
    const canvas=gl.domElement,home=camera.position.clone(),target=new Vector3(0,wrist?-.37:.35,0);
    let animation=0;
@@ -112,11 +115,8 @@ function Model({model,fit,wrist,watch,tone,colour,curls,live}:{model:string;fit:
  useEffect(()=>()=>hand.geometry.dispose(),[hand]);useEffect(()=>()=>skin.dispose(),[skin]);
  const piece=useMemo(()=>{
    const group=new Group(),copy=scene.clone(true);
-   const metal=new URL(model,window.location.href).searchParams.get('metal');
-   copy.traverse(o=>{if(o instanceof Mesh && metal && ['gold','rose-gold'].includes(metal)){
-     const repaint=(m:MeshStandardMaterial)=>{if(!m.isMeshStandardMaterial||m.metalness<.65)return m;const v=m.clone();v.color.set(metal==='gold'?'#edbe75':'#e6a994');return v};
-     o.material=Array.isArray(o.material)?o.material.map(repaint):repaint(o.material);
-   }});
+   // Worn metal: the chosen house metal, lit by the softbox studio in a warm, lit room (never black on skin).
+   dress(copy,studio.texture,new URL(model,window.location.href).searchParams.get('metal')??'');
    const bounds=new Box3().setFromObject(copy),size=bounds.getSize(new Vector3());
    copy.position.sub(bounds.getCenter(new Vector3()));group.add(copy);
    const axis=size.z<=size.x&&size.z<=size.y?new Vector3(0,0,1):size.y<=size.x?new Vector3(0,1,0):new Vector3(1,0,0);
@@ -127,7 +127,7 @@ function Model({model,fit,wrist,watch,tone,colour,curls,live}:{model:string;fit:
    mount.position.copy(wrist?points[0].clone().add(new Vector3(0,-.22,0)):points[13].clone().lerp(points[14],.35));
    if(!wrist)mount.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(0,1,0),points[14].clone().sub(points[13]).normalize()));
    return mount;
- },[model,scene,points,wrist,watch,wristRadius,finger]);
+ },[model,scene,points,wrist,watch,wristRadius,finger,studio]);
  return <group ref={pivot} scale={[fit?.mirror?-1:1,1,1]}><primitive object={hand}/><primitive object={piece}/></group>;
 }
 export default function FittingHandScene(props:{model:string;fit:HandFit|null;wrist:boolean;watch:boolean;tone:number;colour?:string;live:Joint[]|null;curls:number[]}){

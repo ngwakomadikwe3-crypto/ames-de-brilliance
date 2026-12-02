@@ -19,8 +19,9 @@ export default function SampleQuote({ stone, setting, cut, metal, caseShape, con
     data.set('shape', setting);
     data.set('color', stone);
     data.set('configuration',configuration||[metal,caseShape,cut].filter(Boolean).join(' · '));
+    if (subject) data.set('title', subject);
     data.set('metal',metal);
-    data.set('notes', [configuration,stone + ' ' + setting, 'Metal: ' + metal, caseShape && 'Case shape: ' + caseShape, cut && (setting==='necklace'?'Drop cut: ':'Centre cut: ') + cut, 'Please confirm supplier availability, total price, currency and lead time.', data.get('preferences')].filter(Boolean).join('\n'));
+    data.set('notes', [configuration,subject ?? stone + ' ' + setting, 'Metal: ' + metal, caseShape && 'Case shape: ' + caseShape, cut && (setting==='necklace'?'Drop cut: ':'Centre cut: ') + cut, 'Please confirm supplier availability, total price, currency and lead time.', data.get('preferences')].filter(Boolean).join('\n'));
     try {
       const response = await fetch('/api/manufacturing-enquiries', {method:'POST', body:data});
       const result = await response.json();

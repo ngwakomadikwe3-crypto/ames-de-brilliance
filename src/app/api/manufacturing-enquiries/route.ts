@@ -11,11 +11,14 @@ export async function POST(req:NextRequest){
     checkChatOrigin(req);
     const f=await req.formData();
     const q=z.object({name:z.string().trim().min(1).max(150),contact:z.email(),color:z.string().trim().min(1).max(150),
-      shape:settingSchema,metal:z.string().max(100),notes:z.string().max(3500),country:z.string().max(150),consent:z.literal('on'),configuration:z.string().max(2000)}).parse(Object.fromEntries(f));
+      shape:settingSchema,metal:z.string().max(100),notes:z.string().max(3500),country:z.string().max(150),consent:z.literal('on'),configuration:z.string().max(2000),
+      title:z.string().trim().max(150).optional()}).parse(Object.fromEntries(f));
+    // What the request is for: the chosen style when there is one (a Women’s Gemstone wedding band), else the piece.
+    const title=q.title||q.color;
     const id=randomUUID(),ref='AMES-'+id.slice(0,8).toUpperCase();
-    await createStoneRequest({$id:'guest-'+id,name:q.name,email:q.contact},{enquiryType:'jewelry',stoneId:id,ref,title:q.color,carats:0,configuration:q.configuration},
+    await createStoneRequest({$id:'guest-'+id,name:q.name,email:q.contact},{enquiryType:'jewelry',stoneId:id,ref,title,carats:0,configuration:q.configuration},
       {stoneId:id,setting:q.shape,metal:q.metal,phone:'',message:q.notes+'\nDelivery country: '+q.country});
-    await sendStoneRequestNotice(ref,q.color,q.name,q.contact,'Jewelry enquiry',`Configuration: ${q.configuration||'as shown'}\n\n${q.notes}\nDelivery country: ${q.country}`).catch(()=>false);   // stored first: a failed email never loses the request
+    await sendStoneRequestNotice(ref,title,q.name,q.contact,'Jewelry enquiry',`Configuration: ${q.configuration||'as shown'}\n\n${q.notes}\nDelivery country: ${q.country}`).catch(()=>false);   // stored first: a failed email never loses the request
     return NextResponse.json({id:ref},{status:201});
   }catch(e){return listingFailure(e)}
 }

@@ -20,3 +20,26 @@ async function patch(rel, from, to) {
 }
 await patch('jewelry/PhysicalStudioModel.tsx','const {scene} = useGLTF(url)','const {scene} = useGLTF(modelFileUrl(url))');
 await patch('renderer/PhysicalStudioScene.tsx','useMemo(()=>useGLTF.preload(modelUrl),[modelUrl])','useMemo(()=>useGLTF.preload(modelFileUrl(modelUrl)),[modelUrl])');
+// A swapped-out piece keeps its materials until its background shader compile settles: three's compileAsync polls
+// each material's program, and one disposed mid-compile has none (an uncaught "reading 'isReady'" each swap).
+{
+  const file=resolve(root,'jewelry/PhysicalStudioModel.tsx'); let source=await readFile(file,'utf8');
+  const dispose="useEffect(()=>()=>{built.materials.forEach(m=>m.dispose());built.geometries.forEach(g=>g.dispose())},[built])";
+  const later="useEffect(()=>()=>{const drop=()=>{built.materials.forEach(m=>m.dispose());built.geometries.forEach(g=>g.dispose())};const c=(built.root.userData as {amesCompiled?:Promise<unknown>}).amesCompiled;if(c)void c.catch(()=>{}).then(drop);else drop()},[built])";
+  const compile="ready=gl.compileAsync(built.root,camera,stageScene)}";
+  const kept="ready=gl.compileAsync(built.root,camera,stageScene);built.root.userData.amesCompiled=ready}";
+  if(source.includes('amesCompiled'))console.log('fast swap: compile-safe disposal already in');
+  else{
+    if(!source.includes(dispose)||!source.includes(compile))throw Error('Engine changed: material disposal');
+    await writeFile(file,source.replace(dispose,later).replace(compile,kept));console.log('fast swap: compile-safe disposal patched');
+  }
+}
+// And in three itself: a material disposed while compileAsync polls has no program; count it as done rather than
+// throwing on every poll (the swap and the detailed-stone pass both replace materials while a compile runs).
+{
+  const file=resolve(dirname(require.resolve('three')),'three.module.js'); const source=await readFile(file,'utf8');
+  const from='if ( program.isReady() ) {', to='if ( program === undefined || program.isReady() ) {';
+  if(source.includes(to))console.log('fast swap: three compile poll already safe');
+  else if(!source.includes(from))throw Error('three changed: compileAsync poll');
+  else{await writeFile(file,source.replace(from,to));console.log('fast swap: three compile poll made safe')}
+}
