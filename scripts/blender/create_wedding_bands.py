@@ -2,7 +2,7 @@
 stand-ins). One band per style and width:
 
   women-diamond-set   half-eternity: round diamonds across the top half in a polished groove, shared claws between
-                      them; one row up to 3 mm, two staggered rows at 4 mm, three at 5 mm
+                      them; one row up to 3 mm, two staggered rows at 4 and 5 mm
   women-vintage       millegrain edges all round, bead-set diamonds across the front in a raised millegrain border,
                       a hand-engraved leaf scroll over the rest of the band
   women-gemstone      a channel of gemstones alternating with diamonds across the top, held by polished channel walls
@@ -117,7 +117,7 @@ def set_weight(a):
 
 # Stone layouts (size per width), decided before the surface so the groove fits them.
 if STYLE == 'women-diamond-set':
-    rows = 1 if W <= 3 else 2 if W <= 4 else 3
+    rows = 1 if W <= 3 else 2                     # 5 mm: two rows of larger stones (three rows were too heavy to render on modest phones)
     STONE = min(2.2, W * 0.62) if rows == 1 else (W - 0.9) / rows * 1.02
 elif STYLE == 'women-vintage':
     rows, STONE = 1, min(1.7, W * 0.5)
@@ -244,7 +244,7 @@ def add_torus(*args):
 if STYLE == 'women-diamond-set':
     floor = D - GROOVE_DEPTH
     pitch = STONE * 1.08
-    zs = [0.0] if rows == 1 else [(-0.5 + i) * STONE * 1.0 for i in range(rows)] if rows == 2 else [-STONE, 0.0, STONE]
+    zs = [0.0] if rows == 1 else [(-0.5 + i) * STONE * 1.0 for i in range(rows)]
     for ri, z in enumerate(zs):
         offset = (pitch / 2) / (R_IN + floor) if rows > 1 and ri % 2 else 0
         for a in stone_angles(pitch, R_IN + floor, ARC - math.radians(8)):
