@@ -4,7 +4,7 @@ import {Environment,OrbitControls,useGLTF} from '@react-three/drei';
 import {useEffect,useMemo,useRef} from 'react';
 import {Box3,CatmullRomCurve3,Color,Group,MeshBasicMaterial,MeshStandardMaterial,Quaternion,SRGBColorSpace,TextureLoader,Vector3} from 'three';
 import {MarchingCubes} from 'three/examples/jsm/objects/MarchingCubes.js';
-import {dress} from '../lib/ar/jewel-dress';
+import {dress,wornFrom} from '../lib/ar/jewel-dress';
 import {createMetalStudioEnvironment} from '../lib/metal-studio-env';
 import {defaultJoints,poseJoints,trackedPose,type Joint,type HandFit} from '../lib/fitting-hand';
 
@@ -116,7 +116,7 @@ function Model({model,fit,wrist,watch,tone,colour,curls,live}:{model:string;fit:
  const piece=useMemo(()=>{
    const group=new Group(),copy=scene.clone(true);
    // Worn metal: the chosen house metal, lit by the softbox studio in a warm, lit room (never black on skin).
-   dress(copy,studio.texture,new URL(model,window.location.href).searchParams.get('metal')??'');
+   const worn=wornFrom(model);dress(copy,studio.texture,worn.metal??'',worn.stone);
    const bounds=new Box3().setFromObject(copy),size=bounds.getSize(new Vector3());
    copy.position.sub(bounds.getCenter(new Vector3()));group.add(copy);
    const axis=size.z<=size.x&&size.z<=size.y?new Vector3(0,0,1):size.y<=size.x?new Vector3(0,1,0):new Vector3(1,0,0);

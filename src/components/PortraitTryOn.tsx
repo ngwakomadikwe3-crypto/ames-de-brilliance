@@ -17,7 +17,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
 import { faceTrackingAssets } from '../lib/hand-tracking-assets';
-import { dress } from '../lib/ar/jewel-dress';
+import { dress, wornFrom } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { loadPortraitHead, bakeIdentity, meshPointsMm, anchoredPoints, eyeCentres, LIP_ZONES_URL } from '../lib/portrait-head';
 import { SKIN_ENV_YAW, portraitSkinV2, teethMaterial, tongueMaterial, lipBoxFrom, portraitEyeTextured, EYE_TEXTURE_URL, type ToneMap } from '../lib/portrait-materials';
@@ -200,7 +200,7 @@ export default function PortraitTryOn({ model, category, title, onClose, detacha
       const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
       const load = (url: string, kind: string) => loader.load(url, gltf => {
         if (stopped) return;
-        const root = gltf.scene; root.scale.setScalar(1000); dress(root, metalStudio.texture);
+        const root = gltf.scene; root.scale.setScalar(1000); const worn = wornFrom(url); dress(root, metalStudio.texture, worn.metal, worn.stone);
         root.traverse(o => { if ((o as Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         if (kind === category) { pieceRoot = root; if (detachable) root.traverse(o => { if (o.name === detachable || o.name.startsWith(detachable + '_')) o.visible = wearNow === 'full'; }); }
         if (kind === 'necklace' || kind === 'pendant') { const h = setNecklace(root, anchors!); headFrame.add(h); pieces.push(h); }

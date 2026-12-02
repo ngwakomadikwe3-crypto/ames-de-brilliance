@@ -11,22 +11,27 @@ import { activityId, readActivity, writeActivity, listActivity, type Activity } 
     AMES DE BRILLIANTE stone trade enquiry (/trade). Older records without a type are jewelry enquiries. */
 export type EnquiryType = 'jewelry' | 'trade';
 export const enquiryLabel = (type?: EnquiryType) => type === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
-export type StoneRequestData = { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; makerId?:string; makerName?:string; makerCost?:{amount:number;currency:string;reference:string}; version: number; stoneId: string; ref: string; title: string; carats: number; buyerName: string; buyerEmail: string; phone: string; message: string; note: string; setting?:string; metal?:string; supplierQuote?:z.infer<typeof supplierQuote>; customerPrice?:ReturnType<typeof retailQuote>;
+export type StoneRequestData = { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; makerId?:string; makerName?:string; makerCost?:{amount:number;currency:string;reference:string}; version: number; stoneId: string; ref: string; title: string; carats: number; buyerName: string; buyerEmail: string; phone: string; message: string; note: string; setting?:string; metal?:string;
+  /** reserved with a deposit: what the customer saw (estimate, when priced) and, once paid, what staff recorded */
+  deposit?:{requestedAt:string;estimate?:{amount:number;currency:string};received?:{amount:number;currency:string;reference:string;at:string}};
+  supplierQuote?:z.infer<typeof supplierQuote>; customerPrice?:ReturnType<typeof retailQuote>;
   history: { action: string; at: string; by: 'buyer' | 'staff' }[] };
 export type StoneRequestStatus = 'requested' | 'contacted' | 'closed';
 export const requestInput = z.object({ stoneId: z.string().trim().min(1).max(64), configuration:z.string().trim().max(500).optional(), setting:settingSchema.default('loose'), metal:z.string().trim().max(40).default(''), phone: z.string().trim().max(40).default(''), message: z.string().trim().max(1000).default('') }).strict();
-export async function createStoneRequest(user: { $id: string; name: string; email: string }, stone: { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; stoneId: string; ref: string; title: string; carats: number }, input: z.infer<typeof requestInput>) {
+export async function createStoneRequest(user: { $id: string; name: string; email: string }, stone: { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; stoneId: string; ref: string; title: string; carats: number; deposit?: StoneRequestData['deposit'] }, input: z.infer<typeof requestInput>) {
   // One open request per buyer and stone: asking again updates it rather than adding another.
   const subject=input.configuration?activityId('stone-selection',JSON.stringify([stone.stoneId,input.setting,input.metal,input.configuration])):input.setting==='loose'?stone.stoneId:JSON.stringify([stone.stoneId,input.setting,input.metal]);
   const open = (await listActivity<StoneRequestData>('stone-request', { owner: user.$id, subject, status: ['requested', 'contacted'] }, 5)).records[0];
   const at = new Date().toISOString();
-  if (open) return writeActivity({ ...open, data: { ...open.data, phone: input.phone || open.data.phone, message: input.message || open.data.message, version: open.data.version + 1, history: [...open.data.history, { action: 'asked_again', at, by: 'buyer' as const }].slice(-30) } });
+  if (open) return writeActivity({ ...open, data: { ...open.data, ...(stone.deposit && !open.data.deposit ? { deposit: stone.deposit } : {}), phone: input.phone || open.data.phone, message: input.message || open.data.message, version: open.data.version + 1, history: [...open.data.history, { action: 'asked_again', at, by: 'buyer' as const }].slice(-30) } });
   const record: Activity<StoneRequestData> = { id: activityId('stone-request', randomUUID()), kind: 'stone-request', owner: user.$id, subject, status: 'requested', createdAt: at,
     data: { version: 1, setting:input.setting,metal:input.metal,configuration:input.configuration,...stone, buyerName: user.name, buyerEmail: user.email, phone: input.phone, message: input.message, note: '', history: [{ action: 'requested', at, by: 'buyer' }] } };
   return writeActivity(record, true);
 }
 export const listStoneRequests = (owner?: string, cursor?: string) => listActivity<StoneRequestData>('stone-request', owner ? { owner } : {}, 50, cursor);
-const changeInput = z.object({ version: z.number().int(), status: z.enum(['contacted', 'closed', 'requested']), makerId:z.uuid().optional(), pricing:supplierQuote.optional(), note: z.string().trim().max(600).default('') }).strict();
+const changeInput = z.object({ version: z.number().int(), status: z.enum(['contacted', 'closed', 'requested']), makerId:z.uuid().optional(), pricing:supplierQuote.optional(), note: z.string().trim().max(600).default(''),
+  /** the deposit as paid: staff record it once, from the payment they received */
+  depositReceived:z.object({amount:z.number().positive().max(1e8),currency:z.string().regex(/^[A-Z]{3}$/),reference:z.string().trim().min(1).max(120)}).strict().optional() }).strict();
 export async function changeStoneRequest(id: string, input: unknown) {
   return withListingLock(id,async()=>{
   const v = changeInput.parse(input), record = await readActivity<StoneRequestData>(id);
@@ -45,7 +50,9 @@ export async function changeStoneRequest(id: string, input: unknown) {
     if(!confirmed || confirmed.amount!==v.pricing.makerCost || confirmed.currency!==v.pricing.currency || confirmed.reference!==v.pricing.makerRef)throw Error('Use the assigned manufacturer’s confirmed quote.');
   }
   const price=v.pricing?retailQuote(v.pricing,record.data.setting??'loose'):undefined;
-  return writeActivity({ ...record, status: v.status, data: { ...record.data, ...assignment, ...(price?{supplierQuote:v.pricing,customerPrice:price}:{}), note: v.note || record.data.note, version: record.data.version + 1, history: [...record.data.history, { action: v.status, at, by: 'staff' as const }].slice(-30) } });
+  if(v.depositReceived && (!record.data.deposit || record.data.deposit.received))throw Error(record.data.deposit?'This deposit is already recorded.':'No deposit was requested.');
+  const deposit=v.depositReceived&&record.data.deposit?{deposit:{...record.data.deposit,received:{...v.depositReceived,at}}}:{};
+  return writeActivity({ ...record, status: v.status, data: { ...record.data, ...assignment, ...(price?{supplierQuote:v.pricing,customerPrice:price}:{}), ...deposit, note: v.note || record.data.note, version: record.data.version + 1, history: [...record.data.history, { action: v.depositReceived ? 'deposit_received' : v.status, at, by: 'staff' as const }].slice(-30) } });
   });
 }
 export function stoneRequestView(r:Activity<StoneRequestData>, staff=false){

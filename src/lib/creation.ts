@@ -60,13 +60,31 @@ export function pickInto(picks: string[], catalogue: CustomDesign[], code: strin
 }
 
 /** The creation as a collection: the chosen pieces in place order, opening with the chosen stone. */
-export function creationEntry(picks: string[], catalogue: CustomDesign[], gem: string): CollectionEntry {
+export function creationEntry(picks: string[], catalogue: CustomDesign[], gem: string, metal?: string): CollectionEntry {
   const order = (c: string) => PLACES.indexOf(catalogue.find(d => d.code === c)?.category ?? '');
   const stone = gem === 'Diamond' ? 'diamonds, as each piece is designed' : `${gem.toLowerCase()}s`;
   return {
     id: 'my-creation', name: 'My creation',
     description: `Your own collection, chosen piece by piece from the Boutique and the made-to-order designs, set with ${stone}. Every piece is made to order for you.`,
     pieces: [...picks].sort((a, b) => order(a) - order(b)),
-    defaults: { accent: gemChoice(gem) },
+    defaults: { accent: gemChoice(gem), ...(metal ? { metal } : {}) },
   };
 }
+
+/** A creation as a link anyone can open: /app?creation=W1,ames-tennis-bracelet&stone=Sapphire. */
+export function creationLink(origin: string, picks: string[], gem: string, metal?: string) {
+  const q = new URLSearchParams({ creation: picks.join(','), stone: gem, ...(metal ? { metal } : {}) });
+  return `${origin}/app?${q.toString()}`;
+}
+/** Read a creation back from a link or storage, keeping only pieces the catalogue still has (one per place). */
+export function readCreation(search: string, catalogue: CustomDesign[]): { picks: string[]; gem: string; metal?: string } | null {
+  const q = new URLSearchParams(search), list = q.get('creation');
+  if (list === null) return null;
+  let picks: string[] = [];
+  for (const code of list.split(',').map(c => c.trim()).filter(Boolean)) if (catalogue.some(d => d.code === code)) picks = pickInto(picks, catalogue, code).picks;
+  const gem = CREATION_GEMS.some(g => g.name === q.get('stone')) ? q.get('stone')! : 'Diamond';
+  const metal = catalogue.flatMap(d => d.options).find(o => o.key === 'metal')?.choices.find(c => c === q.get('metal'));
+  return { picks, gem, ...(metal ? { metal } : {}) };
+}
+/** The set's stone as the creation's gem ('None' = Diamond). */
+export const gemOfChoice = (accent?: string) => (accent && accent !== 'None' && CREATION_GEMS.some(g => g.name === accent) ? accent : 'Diamond');

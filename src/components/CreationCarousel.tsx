@@ -8,7 +8,7 @@ import { useAtelierLanguage } from './AtelierLanguage';
 import type { CustomDesign } from '../lib/custom-designs';
 import { CREATION_GEMS, gemPoster, pickInto, placeName } from '../lib/creation';
 
-export type Creation = { picks: string[]; gem: string };
+export type Creation = { picks: string[]; gem: string; metal?: string };
 type Card = { id: string; name: string; label: string; image: string; tile?: string };
 
 /** Every card sits on one full ring seen from a little above, as in a showroom carousel: the front arc large and
@@ -18,8 +18,10 @@ const PX_PER_CARD = 118;      // drag distance that turns the ring by one card
 const bubble = { background: '#ffffff', color: '#0c3b2e' };
 const wrap = (d: number, n: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
 
-export default function CreationCarousel({ catalogue, creation, onChange, onCreate }: {
+export default function CreationCarousel({ catalogue, creation, onChange, onCreate, onShare }: {
   catalogue: CustomDesign[]; creation: Creation; onChange: (c: Creation) => void; onCreate: () => void;
+  /** shares the creation: 'shared', 'copied', '' (cancelled) or the link itself when it could not be copied */
+  onShare?: () => Promise<string>;
 }) {
   const { t } = useAtelierLanguage();
   const [source, setSource] = useState<'pieces' | 'gems'>('pieces');
@@ -176,7 +178,9 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
       <div className="mx-4 mt-4 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }} data-creation-tray>
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs">{t('My creation')} · {picked.length} {t(picked.length === 1 ? 'piece' : 'pieces')} · {t(gem.name)}</p>
-          {picked.length > 0 && <button type="button" className="text-[11px] underline" onClick={() => { onChange({ picks: [], gem: creation.gem }); setStatus(t('Creation cleared')); }}>{t('Clear')}</button>}
+          {picked.length > 0 && <span className="flex gap-3">
+            {onShare && <button type="button" className="text-[11px] underline" data-creation-share onClick={async () => { const r = await onShare(); setStatus(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r ? r : ''); }}>{t('Share')}</button>}
+            <button type="button" className="text-[11px] underline" onClick={() => { onChange({ picks: [], gem: creation.gem }); setStatus(t('Creation cleared')); }}>{t('Clear')}</button></span>}
         </div>
         <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('My creation')}>
           {picked.map(d => (

@@ -10,6 +10,8 @@ import PieceDetails from './PieceDetails';
 import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import { HouseChoices } from './HouseChoices';
+import { wornUrl } from '../lib/ar/jewel-dress';
+import { gemOfChoice } from '../lib/creation';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
 import { DesignThumb } from './CustomDesigns';
@@ -35,7 +37,9 @@ const canRun3D = () => webglAnswer ??= probeWebgl();
 const probeWebgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
 /** catalogue: the designs the set can hold. A customer's own creation passes the Boutique pieces with the designs. */
-export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[] }) {
+export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS, onShare }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[];
+  /** a customer's own creation: share it as it stands now (pieces swapped in, stone chosen) */
+  onShare?: (picks: string[], gem: string, metal?: string) => Promise<string> }) {
   const { t } = useAtelierLanguage();
   const [picks, setPicks] = useState<Picks>(() => startingPicks(entry, catalogue));
   const designs = useMemo(() => pickedCodes(picks).map(code => catalogue.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks, catalogue]);
@@ -47,6 +51,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const [sceneFailed, setSceneFailed] = useState('');
   const webgl = useSyncExternalStore(noop, canRun3D, () => null);   // null until the browser has answered
   const [trySet, setTrySet] = useState(false);
+  const [shareNote, setShareNote] = useState('');
 
   const shared = useMemo(() => sharedOptions(catalogue.filter(d => (SET_PLACES as readonly string[]).includes(d.category))), [catalogue]);
   const resolved = useMemo(() => resolveSet(designs, state.shared, state.overrides), [designs, state]);
@@ -134,6 +139,11 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
                 </button>
               ))}
             </div>
+            {onShare && <div className="mt-2 flex items-center gap-3">
+              <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
+                onClick={async () => { const r = await onShare(pickedCodes(picks), gemOfChoice(state.shared.accent), state.shared.metal); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>
+              <span className="text-[11px] text-white/80" role="status" aria-live="polite">{shareNote}</span>
+            </div>}
             <MakeItYours summary={summary} open={sheet} onOpenChange={setSheet}>
               <section className="pt-1" aria-label={t('For the whole set')} data-set-choices>
                 <p className="text-xs text-white/80">{t('For the whole set')}</p>
@@ -180,7 +190,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
               {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, catalogue))}>{t('Back to the collection as designed')}</button>}
             </MakeItYours>
             {designs.length > 0
-              ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
+              ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} price={price.complete && price.total && price.currency ? { amount: price.total, currency: price.currency } : null} configuration={request.slice(0, 2000)} stone={entry.name}
                   setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? t('Own collection') : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
               : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
           </>}>
@@ -196,7 +206,9 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
       </div>
 
       {trySet && <FullSetTryOn title={entry.name} onClose={() => setTrySet(false)}
-        pieces={designs.map(d => ({ code: d.code, name: d.name, category: d.category, glb: d.glb!, detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
+        pieces={designs.map(d => ({ code: d.code, name: d.name, category: d.category,
+          // worn as chosen: the set's metal and stone (every stone of a Boutique piece, the accents of a design)
+          glb: wornUrl(d.glb!, { metal: scenePieces.find(p => p.code === d.code)?.metal, stone: scenePieces.find(p => p.code === d.code)?.accent, all: !!d.poster }), detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
     </div>
   );
 }

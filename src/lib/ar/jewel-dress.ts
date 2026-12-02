@@ -7,6 +7,26 @@ const METALS: Record<string, { color: string; rough: number }> = {
   gold: { color: '#efc57e', rough: 0.06 }, 'rose-gold': { color: '#eab29c', rough: 0.06 }, 'white-gold': { color: '#ebe8e1', rough: 0.06 },
   platinum: { color: '#e6e6e4', rough: 0.06 }, palladium: { color: '#dddcd8', rough: 0.07 }, 'black-zirconium': { color: '#3c3d41', rough: 0.2 },
 };
+/** The house stones as worn and on the silk ('None' = as designed). */
+export const STONE_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f',
+  Amethyst: '#8b4fd0', Aquamarine: '#72c6e0', Morganite: '#f2a7b4' };
+/** A set's metal names (custom designs) as the metals pieces are worn in. */
+const SET_METAL: [RegExp, string][] = [[/rose gold/i, 'rose-gold'], [/yellow gold/i, 'gold'], [/white gold/i, 'white-gold'], [/platinum/i, 'platinum'],
+  [/palladium/i, 'palladium'], [/zirconium/i, 'black-zirconium'], [/silver/i, 'platinum']];
+/** A piece's model URL carrying what the customer chose, so a try-on wears it: ?metal=gold&stone=Sapphire&stones=all
+ *  (all: every stone, as a Boutique piece in a creation; else only the accents, as the made-to-order designs). */
+export function wornUrl(glb: string, chosen: { metal?: string; stone?: string; all?: boolean }) {
+  if (glb.startsWith('blob:')) return glb;
+  const u = new URL(glb, 'https://x.invalid'), metal = chosen.metal ? SET_METAL.find(([r]) => r.test(chosen.metal!))?.[1] ?? chosen.metal : '';
+  if (metal && !u.searchParams.has('metal')) u.searchParams.set('metal', metal);
+  if (chosen.stone && STONE_COLOURS[chosen.stone]) { u.searchParams.set('stone', chosen.stone); if (chosen.all) u.searchParams.set('stones', 'all'); }
+  return /^https?:/i.test(glb) ? u.href : u.pathname + u.search;
+}
+/** What a try-on should wear, read back from the model URL (metal undefined = the model's own colour). */
+export function wornFrom(url: string): { metal?: string; stone?: { colour: string; all: boolean } } {
+  const q = new URL(url, 'https://x.invalid').searchParams, colour = STONE_COLOURS[q.get('stone') ?? ''];
+  return { metal: q.get('metal') ?? undefined, stone: colour ? { colour, all: q.get('stones') === 'all' } : undefined };
+}
 /** Which metal a material is, from the chosen one or its name (a styled piece bakes the metal into the name). */
 function metalOf(chosen: string, name: string) {
   if (chosen && METALS[chosen]) return chosen;
@@ -16,7 +36,8 @@ function metalOf(chosen: string, name: string) {
 }
 /** metalEnv: an environment for polished metal only (e.g. the softbox studio); stones keep the scene's.
  *  metal: wear the chosen house metal ('' = as named in the model); leave it undefined to keep the model's own colour. */
-export function dress(piece: Object3D, metalEnv?: import('three').Texture, metal?: string) {
+/** stone: the set's stone, on every stone (all) or only on the accents (a mesh or material named accent). */
+export function dress(piece: Object3D, metalEnv?: import('three').Texture, metal?: string, worn?: { colour: string; all: boolean }) {
   const gems: MeshPhysicalMaterial[] = [];
   const stone = (from: Material | Material[]) => {
     const src = (Array.isArray(from) ? from[0] : from) as MeshPhysicalMaterial;
@@ -34,7 +55,12 @@ export function dress(piece: Object3D, metalEnv?: import('three').Texture, metal
   piece.traverse(o => {
     const mesh = o as Mesh; if (!mesh.isMesh) return;
     const data = mesh.userData ?? {};
-    if (data.ames_gemstone_id || /diamond|sapphire|gem/i.test(String((mesh.material as Material).name))) mesh.material = stone(mesh.material);
+    const accent = /accent/i.test(mesh.name) || /accent/i.test(String((mesh.material as Material).name));
+    if (data.ames_gemstone_id || /diamond|sapphire|gem/i.test(String((mesh.material as Material).name)) || (worn && accent)) {
+      const m = stone(mesh.material);
+      if (worn && (worn.all || accent)) m.color.set(worn.colour);
+      mesh.material = m;
+    }
     else if (data.ames_glass) { const g = (mesh.material as MeshStandardMaterial).clone(); g.transparent = true; g.opacity = 0.12; g.depthWrite = false; mesh.material = g; }
     else {
       const m = (mesh.material as MeshStandardMaterial).clone();

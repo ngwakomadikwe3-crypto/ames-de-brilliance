@@ -32,7 +32,7 @@ import { fitLoop } from '../lib/ar/model-fit';
 import { skinSection, ringBand, braceletLinks, braceletHang, layLinks, RING_SIZES, sizeForRing, wristAround } from '../lib/hand-fit';
 import { fittingFor, handAnchor } from '../lib/atelier/fitting-registry';
 import { FRAMING_PRESETS, fitPoints, presetFor, zoomRange } from '../lib/try-on-framing';
-import { dress } from '../lib/ar/jewel-dress';
+import { dress, wornFrom } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { gestureDebugEnabled } from '../lib/gesture-controller';
 import { WandController, Lift, hapticTick, type WandOutput } from '../lib/wand-gestures';
@@ -288,8 +288,8 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const wear = (url: string, cat: string, onWorn?: (w: Worn) => void) => loader.load(url, gltf => {
       if (stopped) return;
-      const chosen = new URL(url, location.href).searchParams.get('metal') ?? '';
-      const piece = gltf.scene; dress(piece, wornStudio.texture, chosen); piece.updateMatrixWorld(true);
+      const wear = wornFrom(url);
+      const piece = gltf.scene; dress(piece, wornStudio.texture, wear.metal ?? '', wear.stone); piece.updateMatrixWorld(true);
       const isWrist = cat === 'watch' || cat === 'bracelet' || cat === 'bangle';
       let head: Object3D | undefined, clasp: Object3D | undefined, crown: Object3D | undefined, crownSize = 0;
       piece.traverse(o => {

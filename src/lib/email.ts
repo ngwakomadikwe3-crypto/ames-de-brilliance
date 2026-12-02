@@ -55,6 +55,28 @@ export async function sendJewellerInvite(to: string, businessName: string, url: 
 }
 
 /** Tell staff a jeweller piece went live automatically, so it can be checked or withdrawn. */
+/** The customer reserved a piece with a deposit: their reference, the deposit and how to pay. */
+export async function sendDepositInstructions(to: string, name: string, ref: string, title: string, line: string, howToPay: string | null): Promise<boolean> {
+  const mail = transport(); if (!mail) return false;
+  try {
+    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to, replyTo: NOTIFY_TO, subject: `Your ${title} is reserved — ${ref}`,
+      text: `Hello ${name},\n\nThank you. Your ${title} is reserved under reference ${ref}.\n\nDeposit to secure it: ${line}.\n\n`
+        + (howToPay ? `How to pay:\n${howToPay}\n\nPlease use ${ref} as the payment reference.` : `AMES will email you how to pay within one working day.`)
+        + `\n\nAMES confirms the final price and lead time with you before your piece is made. Your deposit counts towards the price.\n\nHOUSEofAMES` });
+    return true;
+  } catch (err: any) { console.error('[email] Deposit instructions failed:', err.message); return false; }
+}
+/** The deposit has arrived: the customer's receipt. */
+export async function sendDepositReceipt(to: string, name: string, ref: string, title: string, paid: { amount: number; currency: string; reference: string }): Promise<boolean> {
+  const mail = transport(); if (!mail) return false;
+  const amount = new Intl.NumberFormat('en-BW', { style: 'currency', currency: paid.currency }).format(paid.amount);
+  try {
+    await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to, replyTo: NOTIFY_TO, subject: `Deposit received — ${ref}`,
+      text: `Hello ${name},\n\nWe have received your deposit of ${amount} for your ${title} (reference ${ref}; payment ${paid.reference}).\n\nYour piece is secured. AMES will be in touch about the final price, sizes and lead time.\n\nHOUSEofAMES` });
+    return true;
+  } catch (err: any) { console.error('[email] Deposit receipt failed:', err.message); return false; }
+}
+
 /** Tell the house a buyer asked to buy a Catalogue Room stone. */
 export async function sendStoneRequestNotice(ref: string, title: string, buyer: string, email: string, label = 'Request to buy', details = ''): Promise<boolean> {
   const mail = transport(); if (!mail) return false;

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 type Pricing={currency:string;dealerRef:string;dealerCost:number;makerRef:string;makerCost:number;markup:number};
 type Request = { enquiryType?:'jewelry'|'trade'; company?:string; interest?:string; configuration?:string; makerId?:string;makerName?:string;makerCost?:{amount:number;currency:string;reference:string}; id: string; status: 'requested' | 'contacted' | 'closed'; createdAt: string; version: number; stoneId: string; ref: string; title: string; carats: number;
-  setting?:string;metal?:string;supplierQuote?:Pricing;customerPrice?:{amount:number;currency:string};buyerName: string; buyerEmail: string; phone: string; message: string; note: string };
+  setting?:string;metal?:string;deposit?:{requestedAt:string;estimate?:{amount:number;currency:string};received?:{amount:number;currency:string;reference:string;at:string}};supplierQuote?:Pricing;customerPrice?:{amount:number;currency:string};buyerName: string; buyerEmail: string; phone: string; message: string; note: string };
 const LABEL = { requested: 'New request', contacted: 'Buyer contacted', closed: 'Closed' };
 const KIND = (r: Request) => r.enquiryType === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
 type Filter = 'all' | 'jewelry' | 'trade';
@@ -30,10 +30,10 @@ export default function StoneRequests() {
     const timer=setInterval(refresh,30000);
     return ()=>{alive=false;clearInterval(timer)};
   }, []);
-  async function change(r: Request, status: Request['status'], pricing?:Pricing,makerId?:string) {
+  async function change(r: Request, status: Request['status'], pricing?:Pricing,makerId?:string,depositReceived?:{amount:number;currency:string;reference:string}) {
     setError('');
     try {
-      const response = await fetch(`/api/catalogue-requests/${r.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: r.version, status, pricing, makerId,note: notes[r.id] || '' }) });
+      const response = await fetch(`/api/catalogue-requests/${r.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: r.version, status, pricing, makerId, depositReceived, note: notes[r.id] || '' }) });
       const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Update failed');
       setRows(list => list.map(x => x.id === r.id ? body : x));
     } catch (e) { setError(e instanceof Error ? e.message : 'Update failed'); }
@@ -47,7 +47,7 @@ export default function StoneRequests() {
     {loading ? <p role="status" className="text-sm">Loading requests…</p> : !rows.length ? <p className="text-sm text-white">No requests yet.</p> :
       <ul className="space-y-3">{rows.filter(r=>filter==='all'||(filter==='trade')===(r.enquiryType==='trade')).map(r => <li key={r.id} className="space-y-2 rounded-2xl border border-white/15 p-4 text-sm" data-enquiry-kind={r.enquiryType==='trade'?'trade':'jewelry'}>
         <p className="text-[11px] uppercase tracking-[0.12em] text-white/80" data-enquiry-label>{KIND(r)}</p>
-        <div className="flex flex-wrap justify-between gap-2"><span><span className="font-mono">{r.ref}</span> · {r.title}{r.carats>0?' · '+r.carats+' ct':''}</span><span className="text-xs text-white">{LABEL[r.status]} · {r.createdAt.slice(0, 10)}</span></div>
+        <div className="flex flex-wrap justify-between gap-2"><span><span className="font-mono">{r.ref}</span> · {r.title}{r.carats>0?' · '+r.carats+' ct':''}</span><span className="text-xs text-white">{LABEL[r.status]}{r.deposit ? (r.deposit.received ? ' · Deposit paid' : ' · Deposit due') : ''} · {r.createdAt.slice(0, 10)}</span></div>
         <p>{r.buyerName} · <a className="underline" href={`mailto:${r.buyerEmail}?subject=${encodeURIComponent(r.enquiryType==='trade'?`Your AMES DE BRILLIANTE trade enquiry ${r.ref}`:`Your request for ${r.ref}`)}`}>{r.buyerEmail}</a>{r.phone ? <> · <a className="underline" href={`https://wa.me/${r.phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">{r.phone}</a></> : null}</p>
         {r.enquiryType==='trade' && <p data-trade-details>Company: {r.company} · Interest: {r.interest}</p>}
         {r.configuration && <p className="text-white" data-configuration>Configuration: {r.configuration}</p>}
@@ -56,6 +56,18 @@ export default function StoneRequests() {
         {r.enquiryType!=='trade' && r.setting && r.setting!=='loose' && !r.customerPrice && r.status!=='closed' && <label>Manufacturer <select value={r.makerId||''} disabled={!!r.makerCost} onChange={e=>void change(r,r.status,undefined,e.target.value)}><option value="" disabled>Assign a verified studio</option>{makers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
         {r.makerId && <p>{r.makerCost ? r.makerName+' quoted '+r.makerCost.currency+' '+r.makerCost.amount+' · '+r.makerCost.reference : 'Awaiting quote from '+r.makerName}</p>}
         {r.customerPrice&&<p>Customer quote · {r.customerPrice.currency} {r.customerPrice.amount.toFixed(2)}</p>}
+        {r.deposit && (r.deposit.received
+          ? <p data-deposit-state="received">Deposit received · {r.deposit.received.currency} {r.deposit.received.amount.toFixed(2)} · {r.deposit.received.reference} · {r.deposit.received.at.slice(0, 10)} · receipt emailed</p>
+          : <div className="rounded-lg p-3" style={{ border: '1px solid rgba(255,255,255,0.35)' }} data-deposit-state="due">
+              <p>Reserved with a deposit · {r.deposit.estimate ? `customer saw ${r.deposit.estimate.currency} ${r.deposit.estimate.amount.toFixed(2)} (20%)` : '20% of the price you confirm'} · awaiting payment</p>
+              <form className="mt-2 grid gap-2 sm:grid-cols-4" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget);
+                void change(r, r.status, undefined, undefined, { amount: Number(f.get('amount')), currency: String(f.get('currency')), reference: String(f.get('reference')) }); }}>
+                <label>Amount received <input required name="amount" type="number" min=".01" step=".01" defaultValue={r.deposit.estimate?.amount} className="mt-1 block min-h-11 w-full rounded-lg bg-[#10372f] px-3" /></label>
+                <label>Currency <select name="currency" defaultValue={r.deposit.estimate?.currency ?? 'BWP'} className="mt-1 block min-h-11 w-full rounded-lg bg-[#10372f] px-3">{['BWP','USD','ZAR','EUR','GBP'].map(c => <option key={c}>{c}</option>)}</select></label>
+                <label>Payment reference <input required name="reference" maxLength={120} className="mt-1 block min-h-11 w-full rounded-lg bg-[#10372f] px-3" /></label>
+                <button className="ames-pill min-h-11 self-end rounded-full" data-deposit-record>Deposit received · email receipt</button>
+              </form>
+            </div>)}
         {r.enquiryType!=='trade'&&r.status!=='closed'&&(!r.makerId||r.makerCost)&&<details><summary className="cursor-pointer py-2">Supplier quotes and retail price</summary>
           <form className="grid gap-3 py-3 sm:grid-cols-2" onSubmit={e=>{
             e.preventDefault();const f=new FormData(e.currentTarget);

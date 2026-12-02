@@ -12,7 +12,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { dress } from '../lib/ar/jewel-dress';
+import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { fitLoop } from '../lib/ar/model-fit';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { LOAD_ORDER } from '../lib/collections';
@@ -26,8 +26,7 @@ export interface ScenePiece { code: string; category: string; glb: string; metal
 export const METAL_COLOURS: Record<string, string> = {
   '925 silver, rhodium plated': '#f3f4f6', '18k white gold': '#ebe8e1', '18k yellow gold': '#ffcd6b', '18k rose gold': '#f3b69c', Platinum: '#e3e2de',
 };
-export const ACCENT_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f',
-  Amethyst: '#8b4fd0', Aquamarine: '#72c6e0', Morganite: '#f2a7b4' };
+export const ACCENT_COLOURS = STONE_COLOURS;
 
 // Still-life layout on the silk, in millimetres (x right, z toward the viewer)
 // Close enough to read as one set and fill a phone screen, with room between pieces.
