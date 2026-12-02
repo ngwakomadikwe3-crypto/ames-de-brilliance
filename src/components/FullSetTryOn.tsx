@@ -9,7 +9,7 @@ const PortraitTryOn = dynamic(() => import('./PortraitTryOn'), { ssr: false });
 const CloneTryOn = dynamic(() => import('./CloneTryOn'), { ssr: false });
 
 export type SetPiece = { code: string; name: string; category: string; glb: string; detachable?: string; wearLabels?: { stud: string; full: string } };
-const PORTRAIT = ['earrings', 'necklace', 'pendant'], WRIST = ['watch', 'bracelet'];
+const PORTRAIT = ['earrings', 'necklace', 'pendant'], WRIST = ['watch', 'bracelet', 'ring'];
 
 class Boundary extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
   state = { failed: false }; static getDerivedStateFromError() { return { failed: true }; }

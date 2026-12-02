@@ -23,7 +23,7 @@ export interface CollectionEntry {
 }
 
 /** The places in a set, in the order they are shown; each holds one design or is left empty. */
-export const SET_PLACES = ['necklace', 'earrings', 'bracelet', 'watch'] as const;
+export const SET_PLACES = ['necklace', 'earrings', 'ring', 'bracelet', 'watch'] as const;
 export type Picks = Record<string, string | null>;
 
 /** The set as the collection presents it: each place holds the collection's design for it, other places empty. */

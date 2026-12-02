@@ -26,4 +26,4 @@ export const collectionById = (id: string) => COLLECTIONS.find(c => c.id === id)
 export const collectionDesigns = (c: CollectionEntry): CustomDesign[] =>
   c.pieces.map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d);
 /** Heaviest visual first: the scene loads pieces in this order (necklace first, watch last). */
-export const LOAD_ORDER: Record<string, number> = { necklace: 0, earrings: 1, bracelet: 2, watch: 3 };
+export const LOAD_ORDER: Record<string, number> = { necklace: 0, earrings: 1, ring: 2, bracelet: 3, watch: 4 };

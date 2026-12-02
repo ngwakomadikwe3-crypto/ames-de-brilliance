@@ -13,10 +13,13 @@ export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
 
 export interface CustomDesign {
-  code: DesignCode;
+  /** A design code, or a Boutique piece's asset id when it joins a creation (src/lib/creation.ts). */
+  code: DesignCode | (string & {});
   name: string;
   /** Boutique category key the design appears under. */
-  category: 'watch' | 'bracelet' | 'necklace' | 'earrings';
+  category: 'watch' | 'bracelet' | 'necklace' | 'earrings' | 'ring';
+  /** A Boutique piece's own picture (its tile), shown wherever the design's thumbnail is. */
+  poster?: string;
   summary: string;
   images: { front: DesignImage | null; back: DesignImage | null };
   alt: { front: string; back: string };
@@ -37,7 +40,7 @@ export interface CustomDesign {
 }
 
 const img = (code: DesignCode, view: string) => ((manifest as Record<string, Record<string, DesignImage | null>>)[code]?.[view] ?? null);
-const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
+export const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
 const STONES: DesignOption = { key: 'stones', label: 'Stones', choices: ['Moissanite', 'Natural diamond'] };
 const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] };
 const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };

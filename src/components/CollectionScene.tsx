@@ -19,18 +19,21 @@ import { LOAD_ORDER } from '../lib/collections';
 import HandClasp from './HandClasp';
 import { useSilk, type Background } from './SilkPreference';
 
-export interface ScenePiece { code: string; category: string; glb: string; metal: string; accent: string; included: boolean }
+/** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
+export interface ScenePiece { code: string; category: string; glb: string; metal: string; accent: string; included: boolean; allStones?: boolean }
 
 // Metal colours (sRGB): the alloy's own reflectance, as the house's PBR library uses it.
 export const METAL_COLOURS: Record<string, string> = {
   '925 silver, rhodium plated': '#f3f4f6', '18k white gold': '#ebe8e1', '18k yellow gold': '#ffcd6b', '18k rose gold': '#f3b69c', Platinum: '#e3e2de',
 };
-export const ACCENT_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f' };
+export const ACCENT_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f',
+  Amethyst: '#8b4fd0', Aquamarine: '#72c6e0', Morganite: '#f2a7b4' };
 
 // Still-life layout on the silk, in millimetres (x right, z toward the viewer)
 // Close enough to read as one set and fill a phone screen, with room between pieces.
 const SPOT: Record<string, { x: number; z: number; turn: number }> = {
   necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -14, z: 64, turn: 0.35 }, bracelet: { x: 64, z: 28, turn: -0.4 }, watch: { x: -60, z: 22, turn: 0.55 },
+  ring: { x: 34, z: 78, turn: -0.2 },
 };
 // The 3D cloth in each background colour, taken from the satin photos the app uses for that background.
 const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
@@ -96,7 +99,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     tone.current(silkNow.current);
 
     const table = new Group(); scene.add(table);                         // the arrangement turns as one
-    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: (MeshPhysicalMaterial | MeshStandardMaterial)[]; pave: { mesh: InstancedMesh; full: number }[] }>();
+    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: (MeshPhysicalMaterial | MeshStandardMaterial)[]; pave: { mesh: InstancedMesh; full: number }[]; stones: { m: MeshStandardMaterial; own: string }[] }>();
 
     // live configuration: metal and accent colours, pieces in or out of the set
     const refresh = () => {
@@ -107,6 +110,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         for (const m of item.metals) m.color.copy(metal);
         const accent = ACCENT_COLOURS[p.accent];
         for (const m of item.accents) m.color.set(accent ?? '#ffffff');
+        if (p.allStones) for (const { m, own } of item.stones) m.color.set(accent ?? own);
       }
     };
 
@@ -122,7 +126,9 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const piece = gltf.scene;
         // Stones here are lit like the catalogue viewer's: bright reflective facets from the studio, not refraction.
         // Refraction would show the dark silk through every small pavé stone, so one set read as two finishes.
-        for (const g of dress(piece, metalStudio.texture)) {
+        const gems = dress(piece, metalStudio.texture);
+        const stones = gems.map(m => ({ m, own: '#' + m.color.getHexString() }));
+        for (const g of gems) {
           g.transmission = 0; g.metalness = 0.55; g.roughness = 0.02; g.envMap = metalStudio.texture; g.envMapIntensity = 2.4;
           g.clearcoat = 1; g.clearcoatRoughness = 0; g.dispersion = 0; g.needsUpdate = true;
         }
@@ -163,7 +169,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const box = new Box3().setFromObject(root), centre = box.getCenter(new Vector3());
         root.position.set(spot.x - centre.x, silkHeight(spot.x, spot.z) + 0.6 - box.min.y, spot.z - centre.z);
         table.add(root);
-        loaded.set(p.code, { root, metals, accents, pave });
+        loaded.set(p.code, { root, metals, accents, pave, stones });
         refresh();
       }
       if (!disposed) { setLoading(''); ready.current?.(); }

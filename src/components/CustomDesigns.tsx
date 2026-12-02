@@ -40,6 +40,10 @@ export function ImageToCome({ label }: { label: string }) {
 /** A design's thumbnail: the piece itself floating on display (the transparent cut-out of its 3D model), or its
     photograph when it has no model yet. */
 export function DesignThumb({ design, sizes, eager }: { design: CustomDesign; sizes?: string; eager?: boolean }) {
+  if (design.poster) return <div className="ames-piece-image flex h-full w-full items-center justify-center" data-design-thumb>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={design.poster} alt={design.name} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className="h-full w-full object-contain" />
+  </div>;
   if (design.glb) return <div className="ames-piece-image flex h-full w-full items-center justify-center" style={{ aspectRatio: 'auto' }} data-design-thumb>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} width={900} height={900} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className="h-full w-full object-contain" />

@@ -20,7 +20,7 @@ import { SET_PLACES, applyShared, bundlePrice, packageRequest, pickedCodes, reso
 
 const FullSetTryOn = dynamic(() => import('./FullSetTryOn'), { ssr: false });
 
-const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', bracelet: 'Bracelet', watch: 'Watch' };
+const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch' };
 const SAME = '__set', MIXED = '__mixed', NONE = '__none';
 const MIXED_LABEL: Record<string, string> = { metal: 'Mixed metals', stones: 'Mixed stones', accent: 'Mixed accents' };
 const METAL_SHORT = (m: string) => m.replace(/^925 silver.*/, 'Silver').replace(/^18k /, '').replace(/^./, c => c.toUpperCase());
@@ -34,10 +34,11 @@ let webglAnswer: boolean | undefined;
 const canRun3D = () => webglAnswer ??= probeWebgl();
 const probeWebgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
-export default function CollectionView({ entry, onClose }: { entry: CollectionEntry; onClose?: () => void }) {
+/** catalogue: the designs the set can hold. A customer's own creation passes the Boutique pieces with the designs. */
+export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[] }) {
   const { t } = useAtelierLanguage();
-  const [picks, setPicks] = useState<Picks>(() => startingPicks(entry, CUSTOM_DESIGNS));
-  const designs = useMemo(() => pickedCodes(picks).map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks]);
+  const [picks, setPicks] = useState<Picks>(() => startingPicks(entry, catalogue));
+  const designs = useMemo(() => pickedCodes(picks).map(code => catalogue.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks, catalogue]);
   const [state, setState] = useState<{ shared: Choice; overrides: Record<string, Choice> }>(() => ({ shared: { ...(entry.defaults ?? {}) }, overrides: {} }));
   const [sheet, setSheet] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
   const webgl = useSyncExternalStore(noop, canRun3D, () => null);   // null until the browser has answered
   const [trySet, setTrySet] = useState(false);
 
-  const shared = useMemo(() => sharedOptions(CUSTOM_DESIGNS.filter(d => (SET_PLACES as readonly string[]).includes(d.category))), []);
+  const shared = useMemo(() => sharedOptions(catalogue.filter(d => (SET_PLACES as readonly string[]).includes(d.category))), [catalogue]);
   const resolved = useMemo(() => resolveSet(designs, state.shared, state.overrides), [designs, state]);
   const configs = useMemo(() => Object.fromEntries(resolved.map(p => [p.code, designConfiguration(designs.find(d => d.code === p.code)!, p.choice)])), [resolved, designs]);
 
@@ -84,7 +85,7 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
   const request = packageRequest(entry, resolved.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
   const scenePieces = designs.filter(d => d.glb).map(d => {
     const r = resolved.find(p => p.code === d.code)!;
-    return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true };
+    return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true, allStones: !!d.poster };
   });
   const canTry = designs.length > 0 && designs.every(d => d.glb);
   const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code));
@@ -145,8 +146,8 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
               </section>
               <section className="mt-5" aria-label={t('The pieces')} data-set-places>
                 <p className="text-xs text-white/80">{t('The pieces')} · {t('swap a design, leave one out, or change one piece')}</p>
-                {SET_PLACES.map(place => {
-                  const code = picks[place], options = CUSTOM_DESIGNS.filter(d => d.category === place);
+                {SET_PLACES.filter(place => catalogue.some(d => d.category === place)).map(place => {   // a place shows when there is something to put there
+                  const code = picks[place], options = catalogue.filter(d => d.category === place);
                   const piece = resolved.find(p => p.code === code);
                   return <details key={place} className="border-b border-white/15 text-sm" data-set-place={place}>
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3">
@@ -176,11 +177,11 @@ export default function CollectionView({ entry, onClose }: { entry: CollectionEn
                 })}
               </section>
               <HouseStonesNote />
-              {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, CUSTOM_DESIGNS))}>{t('Back to the collection as designed')}</button>}
+              {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, catalogue))}>{t('Back to the collection as designed')}</button>}
             </MakeItYours>
             {designs.length > 0
               ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
-                  setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={`${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
+                  setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? t('Own collection') : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
               : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
           </>}>
           <p className="mt-3 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>

@@ -21,9 +21,11 @@ import { loadPublishedBoutiqueContent, originLabel, stockLabel } from '@/lib/cat
 import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import { DesignDetail, DesignTile } from './CustomDesigns';
-import { designsInCategory, type CustomDesign } from '../lib/custom-designs';
+import { CUSTOM_DESIGNS, designsInCategory, type CustomDesign } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
+import CreationCarousel, { type Creation } from './CreationCarousel';
+import { creationCatalogue, creationEntry } from '../lib/creation';
 import { activeCollections } from '../lib/collections';
 import type { CollectionEntry } from '../lib/collection-logic';
 
@@ -122,6 +124,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
   const [selected, setSelected] = useState<BoutiquePiece | null>(null);
   const [design, setDesign] = useState<CustomDesign | null>(null);
   const [collection, setCollection] = useState<CollectionEntry | null>(null);
+  // the customer's own collection, kept while they open it and come back to change it
+  const [creation, setCreation] = useState<Creation>({ picks: [], gem: 'Diamond' });
   const [catalogueError, setCatalogueError] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -149,9 +153,13 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
   return (
     <div data-boutique-panel className="flex-1 min-h-0 flex flex-col" style={{ background: 'transparent' }}>
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
-      {collection ? <CollectionView key={collection.id} entry={collection} onClose={() => setCollection(null)} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
+      {collection ? <CollectionView key={collection.id === 'my-creation' ? collection.id + collection.pieces.join() + collection.defaults?.accent : collection.id} entry={collection} onClose={() => setCollection(null)}
+        catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-initial min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
-          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
+          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
+            <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation}
+              onCreate={() => setCollection(creationEntry(creation.picks, creationCatalogue(pieces, CUSTOM_DESIGNS), creation.gem))} />
+            <h3 className="mb-3 mt-6 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Or begin with a house collection')}</h3>
             <div className="grid gap-4 sm:grid-cols-2">{activeCollections().map(c => <CollectionCard key={c.id} entry={c} onOpen={() => setCollection(c)} />)}</div>
           </section>}
           {category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 0 && <div className="h-full flex items-center justify-center px-8 text-center" style={{ color: '#ffffff', fontSize: 13 }}>No pieces in this category yet.</div>}
