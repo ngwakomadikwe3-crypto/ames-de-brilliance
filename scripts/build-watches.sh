@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# The house watches, built in Blender: W1 The Classic Pavé, W2 The Square Boutique and the AMES iced watch (W2's
+# case and parts, AMES_WATCH=iced). Shared parts: scripts/blender/ames_watch_parts.py (tapered bracelet, end links,
+# the AMES mark, the date wheel, two-tone hands, the engraved screw-down back and clasp).
+#   bash scripts/build-watches.sh            (then the tiles and poster: see scripts/blender/render_watch_poster.py
+#                                              or capture the engine with /dev/finish-lab?bare=1)
+set -euo pipefail
+tmp=$(mktemp -d)
+python3 scripts/blender/create_w1_classic_pave.py "$tmp/W1.glb" > /dev/null 2>&1
+python3 scripts/blender/create_w2_square_boutique.py "$tmp/W2.glb" > /dev/null 2>&1
+AMES_WATCH=iced python3 scripts/blender/create_w2_square_boutique.py "$tmp/ICED.glb" > /dev/null 2>&1
+node scripts/finish-watch-gems.mjs "$tmp/ICED.glb" > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/W1.glb" public/atelier/designs/W1/W1-classic-pave-watch.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/W2.glb" public/atelier/designs/W2/W2-square-boutique-watch.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/ICED.glb" public/ames-engine/ames-iced-watch/web/watch-iced.glb > /dev/null
+ls -la public/atelier/designs/W1/W1-classic-pave-watch.glb public/atelier/designs/W2/W2-square-boutique-watch.glb public/ames-engine/ames-iced-watch/web/watch-iced.glb | awk '{print $5, $9}'
+rm -rf "$tmp"

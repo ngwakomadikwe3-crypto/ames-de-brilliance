@@ -92,6 +92,15 @@ export function dress(piece: Object3D, metalEnv?: import('three').Texture, metal
     inst.instanceMatrix.needsUpdate = true;
     mesh.parent?.add(inst); mesh.visible = false;
   }
+  // a watch reads the time and today's date wherever it is worn (the studio keeps them ticking; here they are set
+  // as the piece is put on): hands turned on their dial-centre pivots, only today's number left on the date wheel
+  const now = new Date(), minutes = now.getMinutes() + now.getSeconds() / 60, hours = (now.getHours() % 12) + minutes / 60;
+  piece.traverse(o => {
+    const hand = o.userData.ames_watch_hand, day = o.userData.ames_date_digit;
+    if (hand === 'hour' || hand === 'minute' || hand === 'second')
+      o.rotation.set(0, 0, -Math.PI * 2 * (hand === 'hour' ? hours / 12 : hand === 'minute' ? minutes / 60 : now.getSeconds() / 60));
+    if (typeof day === 'number') o.visible = day === now.getDate();
+  });
   return gems;
 }
 
