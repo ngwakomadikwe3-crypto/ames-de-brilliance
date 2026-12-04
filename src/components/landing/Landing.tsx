@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { preload } from 'react-dom';
 import HouseWordmark, { houseScript } from '../HouseWordmark';
-import { HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
+import { BackgroundChooser, HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
+import { LANDING_BACKGROUNDS } from '@/lib/landing-backgrounds';
 import { inWords, landingFacts } from '@/lib/landing-facts';
 
 const WHATSAPP = 'https://wa.me/26772839152';
@@ -57,8 +58,9 @@ export default function Landing() {
   preload('/landing/hero-wide.webp', { as: 'image', media: '(min-aspect-ratio: 1/1)', fetchPriority: 'high' });
   const of = <span className={houseScript + ' lp-script'}>yours</span>;
 
-  return <div className="ames-landing" data-landing>
+  return <div className="ames-landing" data-landing data-bg="emerald">
     <a href="#main" className="lp-skip">Skip to content</a>
+    <div className="lp-backdrop" aria-hidden="true">{LANDING_BACKGROUNDS.map(b => <i key={b.id} data-bg={b.id} />)}</div>
 
     <LandingMotion />
     <header className="lp-nav">
@@ -99,6 +101,7 @@ export default function Landing() {
           <li><strong>3D</strong><span>live, in your hand</span></li>
           <li><strong>AR</strong><span>camera try-on</span></li>
         </ul>
+        <BackgroundChooser />
       </section>
 
       <section id="pieces" className="lp-band" aria-labelledby="lp-pieces-title">

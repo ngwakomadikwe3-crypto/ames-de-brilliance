@@ -1,12 +1,16 @@
 """Compose the landing hero film: the app's emerald silk (its CSS gradient, drawn by Chrome) moving on a seamless
 loop, with the engine-rendered turntable frames of the pavé solitaire placed on it.
-compose_hero.py <frames_dir> <out_dir> <wide|tall> [first_only]"""
+compose_hero.py <frames_dir> <out_dir> <wide|tall> [emerald|burgundy|sapphire|dark|white]
+Emerald is the app's CSS silk drawn by Chrome; the others are the app's satin photographs (public/satin-*.webp),
+drifting slowly on the same seamless loop. FIRST=1 composes frame 0 only (the poster)."""
 import asyncio, math, os, sys, glob
 from PIL import Image, ImageFilter
 from playwright.async_api import async_playwright
 
 frames_dir, out_dir, kind = sys.argv[1], sys.argv[2], sys.argv[3]
-first_only = len(sys.argv) > 4
+BG = sys.argv[4] if len(sys.argv) > 4 else 'emerald'
+first_only = os.environ.get('FIRST') == '1'
+GLOW = {'emerald': (140, 220, 196, 46), 'sapphire': (150, 190, 255, 40), 'burgundy': (235, 150, 175, 34), 'dark': (210, 210, 220, 26), 'white': (255, 255, 255, 0)}[BG]
 W, H = (1920, 1080) if kind == 'wide' else (1080, 1920)
 N = 384; T = N  # one loop = one full turn
 os.makedirs(out_dir, exist_ok=True)
@@ -34,8 +38,21 @@ async def silk_frames(idx):
       await pg.screenshot(path=f'{out_dir}/silk-{i:04d}.png')
     await b.close()
 
+SATIN = None
+def satin_frame(i):
+  # the satin photograph, covering the frame with room to drift, moved along a closed loop
+  global SATIN
+  if SATIN is None:
+    here = os.path.dirname(os.path.abspath(__file__))
+    img = Image.open(os.path.join(here, '..', '..', 'public', f'satin-{BG}.webp')).convert('RGB')
+    scale = max(W * 1.14 / img.width, H * 1.14 / img.height)
+    SATIN = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+  a = 2 * math.pi * i / T
+  ox = (SATIN.width - W) / 2 * (1 + 0.8 * math.sin(a)); oy = (SATIN.height - H) / 2 * (1 + 0.6 * math.sin(2 * a + 0.7))
+  return SATIN.crop((round(ox), round(oy), round(ox) + W, round(oy) + H)).convert('RGBA')
+
 def place(i):
-  bg = Image.open(f'{out_dir}/silk-{i:04d}.png').convert('RGBA')
+  bg = Image.open(f'{out_dir}/silk-{i:04d}.png').convert('RGBA') if BG == 'emerald' else satin_frame(i)
   ring = Image.open(f'{frames_dir}/f{i:04d}.png').convert('RGBA')
   # the piece floats a little, twice a loop, like the app's floating piece
   bob = 7 * math.sin(4 * math.pi * i / T)
@@ -48,9 +65,9 @@ def place(i):
   glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
   g = Image.new('L', (int(size * 1.3), int(size * 1.3)), 0)
   from PIL import ImageDraw
-  m = int(size * .25); ImageDraw.Draw(g).ellipse((m, m, g.width - m, g.height - m), fill=46)
+  m = int(size * .25); ImageDraw.Draw(g).ellipse((m, m, g.width - m, g.height - m), fill=GLOW[3])
   g = g.filter(ImageFilter.GaussianBlur(size * .12))
-  glow.paste((140, 220, 196, 255), (int(cx - g.width / 2), int(cy - g.height / 2 - 30)), g)
+  glow.paste(GLOW[:3] + (255,), (int(cx - g.width / 2), int(cy - g.height / 2 - 30)), g)
   bg.alpha_composite(glow)
   bg.alpha_composite(ring, (int(cx - size / 2), int(cy - size / 2 + bob)))
   bg.convert('RGB').save(f'{out_dir}/c{i:04d}.png')
@@ -58,7 +75,7 @@ def place(i):
 if __name__ == '__main__':
   idx = [0] if first_only else list(range(N))
   todo = [i for i in idx if not os.path.exists(f'{out_dir}/silk-{i:04d}.png')]
-  if todo: asyncio.run(silk_frames(todo))
+  if todo and BG == 'emerald': asyncio.run(silk_frames(todo))
   for i in idx:
     if os.path.exists(f'{frames_dir}/f{i:04d}.png') and not os.path.exists(f'{out_dir}/c{i:04d}.png'): place(i)
   print('done', kind, len(glob.glob(f'{out_dir}/c*.png')))

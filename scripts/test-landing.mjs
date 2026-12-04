@@ -42,7 +42,9 @@ test('the house look: white type, white bubbles with dark green, the house fonts
   assert.match(css, /\.lp-btn \{[^}]*background: #ffffff; color: var\(--lp-green\)/s);
   assert.match(css, /--lp-green: #0c3b2e/);
   assert.ok(!/#(c9a|d4af|b8860b|ffd700|e6c)/i.test(css), 'no gold');
-  for (const m of css.matchAll(/(?<![-\w])color: (#[0-9a-f]{3,6}|rgba?\([^)]*\))/gi)) {
+  // white type everywhere; only the White silk's own rules take the app's dark ink
+  const outsideWhite = css.replace(/[^{}]*\[data-bg=white\][^{]*\{[^}]*\}/g, '');
+  for (const m of outsideWhite.matchAll(/(?<![-\w])color: (#[0-9a-f]{3,6}|rgba?\([^)]*\))/gi)) {
     const c = m[1].toLowerCase();
     assert.ok(['#ffffff', '#fff'].includes(c) || c.startsWith('rgba(255, 255, 255'), `text colour ${c} is white`);
   }
@@ -85,4 +87,36 @@ test('the numbers on the page are the app’s own: pieces to customise, collecti
   for (const k of ['facts.customisable', 'facts.gemstones', 'facts.settable', 'facts.collections.map']) assert.ok(landing.includes(k), k);
   assert.ok(landing.includes('href={`/collections/${c.id}`}'), 'each collection opens its page');
   assert.ok(existsSync('src/app/collections/[id]/page.tsx'));
+});
+
+test('the background changes every 30 seconds through the app’s own silks, the film following it', () => {
+  const bgs = readFileSync('src/lib/landing-backgrounds.ts', 'utf8');
+  const silk = readFileSync('src/components/SilkPreference.tsx', 'utf8');
+  const islands = readFileSync('src/components/landing/LandingIslands.tsx', 'utf8');
+  assert.match(bgs, /BACKGROUND_SECONDS = 30;/);
+  const ids = [...bgs.matchAll(/\{ id: '(\w+)', name: '(\w+)'/g)].map(m => m[2]);
+  const app = silk.match(/backgrounds=\[([^\]]+)\]/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));
+  assert.deepEqual([...ids].sort(), [...app].sort(), 'the same five silks as the app');
+  for (const id of ids.map(n => n.toLowerCase())) {
+    const base = id === 'emerald' ? '/landing/hero-' : `/landing/hero-${id}-`;
+    for (const f of ['wide.mp4', 'tall.mp4', 'wide.webp', 'tall.webp']) {
+      const path = pub(base + f);
+      assert.ok(existsSync(path), path);
+      if (f.endsWith('.mp4')) assert.ok(statSync(path).size < 6_000_000, `${path} stays light`);
+    }
+    assert.ok(id === 'emerald' || css.includes(`url('/satin-${id}.webp')`), `${id} backdrop`);
+    assert.ok(id === 'emerald' || css.includes(`.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=${id}]`), `${id} waits for the first paint`);
+    assert.ok(id === 'emerald' || existsSync(pub(`/satin-${id}.webp`)), `satin-${id}.webp`);
+  }
+  // the turn: a timer per silk, paused by a pick, never with reduced motion; a pick is saved for the app
+  assert.ok(islands.includes('BACKGROUND_SECONDS * 1000') && islands.includes("prefers-reduced-motion: reduce"));
+  assert.ok(islands.includes('chooseBackground(b.name)') && islands.includes('setAuto(false)'));
+  assert.ok(islands.includes('aria-pressed={bg === b.id}'), 'the chooser says which silk is showing');
+  // the incoming film starts at the same moment of the turn as the outgoing one
+  assert.ok(islands.includes('incoming.currentTime = outgoing.currentTime'));
+  // white silk takes the app's dark ink, as the app does; every other silk keeps white type
+  assert.match(css, /\[data-bg=white\] \{ --lp-ink: #141414;/);
+  assert.ok(!/\[data-bg=(?:sapphire|burgundy|dark|emerald)\][^{]*\{[^}]*--lp-ink/.test(css), 'only white changes the ink');
+  // the list is shared data, not a client-module export, so the server page can render the backdrop
+  assert.ok(!bgs.includes("'use client'") && landing.includes("from '@/lib/landing-backgrounds'"));
 });
