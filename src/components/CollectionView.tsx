@@ -4,6 +4,7 @@
 // the metal, stones and accent colour for every piece at once, which design fills each place (or leaves a place
 // out), and each piece's own choices. The price and quote row is the app's: the package price (pieces minus the
 // house's set discount, from two pieces up) and one made-to-order request for the set as configured.
+import { TRY_ON_ENABLED } from '@/lib/try-on';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import PieceDetails from './PieceDetails';
@@ -92,7 +93,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
     const r = resolved.find(p => p.code === d.code)!;
     return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true, allStones: !!d.poster };
   });
-  const canTry = designs.length > 0 && designs.every(d => d.glb);
+  const canTry = TRY_ON_ENABLED && designs.length > 0 && designs.every(d => d.glb);
   const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code));
 
   // the value a whole-set row shows: the choice every piece shares, or "Mixed" when pieces differ
@@ -200,7 +201,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
               ? (price.discountPercent ? `${t('Bought separately')} ${money(price.currency, price.subtotal)}. ${t('Together')} ${money(price.currency, price.total)} (${price.discountPercent}% ${t('set discount')}).` : t('Add a second piece for the set discount.'))
               : `${price.discountPercent ? `${price.discountPercent}% ${t('off the pieces together')}. ` : `${t('The set discount starts from two pieces.')} `}${t('Each piece is made to order; the house confirms the package price with your quote.')}`}
           </p>
-          <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>{t('Try on the set: earrings and necklace on your 3D portrait, the watch or bracelet on your 3D hand, together.')}</p>
+          {TRY_ON_ENABLED && <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>{t('Try on the set: earrings and necklace on your 3D portrait, the watch or bracelet on your 3D hand, together.')}</p>}
           {staff && <StaffDiscount value={discount ?? 10} onSaved={setDiscount} />}
         </PieceDetails>
       </div>

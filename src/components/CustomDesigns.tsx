@@ -2,11 +2,13 @@
 // The eight custom-order designs in the Boutique: grid cards, the detail view (Front / Back gallery, 3D when the
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
+import { TRY_ON_ENABLED } from '@/lib/try-on';
 import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import PieceDetails from './PieceDetails';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import EngineJewelryViewer from './EngineJewelryViewer';
+import { designLiveUrl } from '../lib/design-live';
 import FittingHand from './FittingHand';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import SampleQuote from './SampleQuote';
@@ -94,7 +96,7 @@ const canRun3D = () => {
 };
 
 /** The design's 3D model when it exists and runs; otherwise, or the moment it fails, the renders. */
-export function DesignStage({ design, wear, eager }: { design: CustomDesign; wear: WearState; eager?: boolean }) {
+export function DesignStage({ design, wear, eager, live }: { design: CustomDesign; wear: WearState; eager?: boolean; live?: string }) {
   const [mode, setMode] = useState<'3d' | 'photos'>(() => (design.glb ? '3d' : 'photos'));
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -130,7 +132,7 @@ export function DesignStage({ design, wear, eager }: { design: CustomDesign; wea
     <div ref={host} className="relative h-full w-full">
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
-      <EngineJewelryViewer src={design.glb} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
+      <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
         opticsProfile="mounted-gem-studio" style={{ width: '100%', height: '100%' }} />
     </div>
   );
@@ -162,7 +164,8 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
   const [wear, setWear] = useState<WearState>('full');
   const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])));
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
-  const canTryOn = !!design.glb && TRY_ON_CATEGORIES.has(design.category);
+  const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
+  const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-design-detail={design.code}>
       <div className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
@@ -171,8 +174,8 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
         </button>}
         {canTryOn
           ? <FittingHand category={design.category} title={design.name} model={design.glb!} detachable={design.convertible?.parts.detachable}
-              wearLabels={design.convertible?.stateLabels}><DesignStage design={design} wear={wear} /></FittingHand>
-          : <DesignStage design={design} wear={wear} eager />}
+              wearLabels={design.convertible?.stateLabels}><DesignStage design={design} wear={wear} live={live} /></FittingHand>
+          : <DesignStage design={design} wear={wear} live={live} eager />}
       </div>
 
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
@@ -222,7 +225,7 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
         </MakeItYours>
 
         {/* Try on: the floating button on the stage when the design's model exists; otherwise say when it will */}
-        {!canTryOn && <section className="mt-5" data-try-on-entry={design.code}>
+        {TRY_ON_ENABLED && !canTryOn && <section className="mt-5" data-try-on-entry={design.code}>
           <p className="text-[11px]" style={{ color: '#ffffff' }}>
             {t(design.category === 'earrings' || design.category === 'necklace'
               ? 'Try-on for this design, including both ways to wear it, opens when its 3D model and the portrait try-on are ready.'

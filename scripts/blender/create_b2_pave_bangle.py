@@ -3,7 +3,7 @@
 Original AMES geometry built in Blender with ames_jewel_kit: a D-section band (7 mm wide, 3.2 mm deep) on an oval
 bore of 60 x 50 mm (Medium); four rows of melee over the domed top half, the middle two on their own carrier named
 'accent' so a collection's accent choice turns them into a coloured line; a hinge barrel at one side and a
-hidden box catch at the other. Conventions as W1: mm under a 0.001 root, pave layouts on 'Pave .' carriers.
+hidden box catch at the other; the plain half swings open on the hinge in the studio (ames_open). Conventions as W1: mm under a 0.001 root, pave layouts on 'Pave .' carriers.
 
 Run:  python scripts/blender/create_b2_pave_bangle.py <out.glb>      (bpy module)
 """
@@ -131,26 +131,39 @@ for i in range(1, 5): a = math.pi * i / 10; section.append((0.45 - 0.45 * math.c
 for i in range(21):
     z = W / 2 - W * i / 20; section.append((dome(z)[0], z))
 for i in range(1, 5): a = math.pi / 2 + math.pi * i / 10; section.append((0.45 - 0.45 * math.cos(a - math.pi / 2), -W / 2 * 0.86 - (W / 2 * 0.14) * math.sin(math.pi - a + math.pi / 2)))
-SEG = 360
-verts, faces = [], []
-for k in range(SEG):
-    x, y, nx, ny = bore(TAU * k / SEG)
-    for r, z in section: verts.append(g2b((x + nx * r, y + ny * r, z)))
+# The band is two halves on a concealed hinge, so the bangle opens in the studio (ames_open): the paved half stays,
+# the plain half swings out about the hinge barrel. The hinge and the catch sit just past the ends of the pavé.
+SPLIT = math.radians(104)
 m = len(section)
-for k in range(SEG):
-    for j in range(m):
-        a, b = k * m + j, k * m + (j + 1) % m
-        c, d = ((k + 1) % SEG) * m + (j + 1) % m, ((k + 1) % SEG) * m + j
-        faces.append((a, d, c, b))
-add('Bangle band', verts, faces, SATIN, root, smooth=True)        # brushed body: no black mirror; the rails carry the polish
+def band_half(name, t0, t1, parent, origin, steps=200):
+    """The D-section band from t0 to t1 (an open arc), its two ends capped, in `parent`'s frame (origin: glTF)."""
+    verts, faces = [], []
+    for k in range(steps + 1):
+        x, y, nx, ny = bore(t0 + (t1 - t0) * k / steps)
+        for r, z in section: verts.append(g2b((x + nx * r - origin[0], y + ny * r - origin[1], z - origin[2])))
+    for k in range(steps):
+        for j in range(m):
+            a, b = k * m + j, k * m + (j + 1) % m
+            faces.append((a, a + m, b + m, b))
+    for k, flip in ((0, True), (steps, False)):            # end caps: a fan round the section's centre
+        c = sum((Vector(verts[k * m + j]) for j in range(m)), Vector()) / m; verts.append(c); ci = len(verts) - 1
+        faces += [((k * m + j, k * m + (j + 1) % m, ci) if flip else (k * m + (j + 1) % m, k * m + j, ci)) for j in range(m)]
+    return add(name, verts, faces, SATIN, parent, smooth=True)
+band_half('Bangle band', -SPLIT, SPLIT, root, (0, 0, 0))   # brushed body: no black mirror; the rails carry the polish
 
-# hinge barrel at 9 o'clock, flush in the band; a fine seam and the hidden catch at 3 o'clock
-for t0, name in ((math.pi / 2, 'Hinge barrel'), (-math.pi / 2, 'Catch seam')):
+# hinge barrel at the top end of the split, flush in the band; a fine seam and the hidden catch at the other
+hx, hy, hnx, hny = bore(SPLIT); hr = dome(0)[0] * 0.55
+HINGE = (hx + hnx * hr, hy + hny * hr, 0.0)
+hinge = bpy.data.objects.new('Bangle hinge', None); bpy.context.scene.collection.objects.link(hinge); hinge.parent = root
+hinge.location = g2b(HINGE)
+hinge['ames_open'] = {'axis': [0, 0, 1], 'angle': -38, 'label': 'bangle'}
+band_half('Bangle band (opening half)', SPLIT, TAU - SPLIT, hinge, HINGE)
+for t0, name in ((SPLIT, 'Hinge barrel'), (-SPLIT, 'Catch seam')):
     x, y, nx, ny = bore(t0); r = dome(0)[0] * 0.55
     if name == 'Hinge barrel':
         o = kit.sweep(name, [g2b((x + nx * r, y + ny * r, -W / 2 + 0.3)), g2b((x + nx * r, y + ny * r, W / 2 - 0.3))], 1.05, SATIN, sides=24)
     else:
-        o = kit.sweep(name, [g2b((x, y + ny * (dome(z)[0] + 0.02), z)) for z in [W / 2 * (1 - 2 * i / 12) * 0.98 for i in range(13)]], 0.07, SATIN, sides=6)
+        o = kit.sweep(name, [g2b((x + nx * (dome(z)[0] + 0.02), y + ny * (dome(z)[0] + 0.02), z)) for z in [W / 2 * (1 - 2 * i / 12) * 0.98 for i in range(13)]], 0.07, SATIN, sides=6)
     if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
     o.parent = root
 

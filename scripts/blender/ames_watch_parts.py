@@ -55,6 +55,17 @@ def end_links(h, wall_y, rows_frames, half_pitch, width=20.1, z_lo=0.6, z_hi=7.0
                 d = (b - a).normalized(); n = d.cross(Vector((1, 0, 0))).normalized()
                 if n.z + 0.3 * sy * n.y < 0: n = -n
                 stones.append(h['pave_record'](tuple(to_link @ (p - n * 0.15)), tuple((to_link.to_3x3() @ n).normalized()), 1.4))
+        # polished edge rails down both sides of the end link, from the case to the first row: the brushed, paved top is
+        # framed in high polish where the bracelet leaves the case (as the owner's Altair reference)
+        bpy = __import__('bpy'); rails = []
+        for sx in (-1, 1):
+            x = sx * (hw - 0.32)
+            a = Vector((x, sy * yc, z_hi - 0.12)); b = M @ Vector((x, sgn * half_pitch, link_half_height - 0.05))
+            pts = [g2b(to_link @ (a + (b - a) * (k / 8))) for k in range(9)]
+            rail = h['kit'].sweep(f'end link rail {e}{sx}', pts, 0.3, h['POLISHED'], sides=14)
+            if rail.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(rail)
+            rails.append(rail)
+        h['merge'](rails, f'End link {e + 1} polished edges', carry[e][0] if carry else h['head'])
         if carry:
             h['from_bm'](f'End link {e + 1}', bm, h['SATIN'], carry[e][0], smooth=False); per_end.append((carry[e][0], stones))
     if carry: return per_end
@@ -207,13 +218,16 @@ def bracelet(h, loop_point, arc_param, t_lug, pitch=6.9, taper=0.18, colour_of=N
         flat = arc(0, tm) if i <= back else -arc(tm, TAU)               # by chain side, not by angle: the clasp row may sit past the bottom
         L = link_node(h, f'Bracelet link {i + 1}', F, order_of[i], flat); links.append(L); frames.append(F)
         M = K                                                         # the row's geometry in its link's frame
-        parts = []
+        parts, polished = [], []
         if i == back:                                                 # deployant clasp: brushed cover, push buttons, engraved
             parts += clasp_cover(h, M, 20.0 * f, pitch - 0.4, HC, parent=L)
         else:
-            parts.append(crisp_box(h, (7.0 * f, pitch - 0.22, HC), 0.42, M))
-            # underneath, the row is one solid brushed link (as on a real bracelet): the wrist sees seams only between rows
-            parts.append(crisp_box(h, (20.0 * f - 0.6, pitch - 0.22, 0.9), 0.3, M @ Matrix.Translation((0, 0, -HC / 2 + 0.45))))
+            # as a fine steel bracelet (the owner's Altair reference): the centre link high-polished between brushed
+            # outer links, every link with crisp, softly rounded edges
+            polished.append(crisp_box(h, (7.0 * f, pitch - 0.22, HC), 0.42, M))
+            # underneath, the row is one solid brushed link (as on a real bracelet): the wrist sees seams only between rows.
+            # It reaches 0.14 mm below the upper links, so no two faces lie on top of each other (no stepped shading)
+            parts.append(crisp_box(h, (20.0 * f - 0.5, pitch - 0.22, 1.04), 0.36, M @ Matrix.Translation((0, 0, -HC / 2 + 0.38)), segments=4))
             row_stones = {}
             for sx in (-1, 1):
                 parts.append(crisp_box(h, (6.2 * f, pitch - 0.22, HS), 0.4, M @ Matrix.Translation((sx * 6.75 * f, 0, -(HC - HS) / 2))))
@@ -242,10 +256,12 @@ def bracelet(h, loop_point, arc_param, t_lug, pitch=6.9, taper=0.18, colour_of=N
             for key, recs in row_stones.items():
                 counts[key] = counts.get(key, 0) + len(recs)
                 pave_carrier(f'Pavé · bracelet {i + 1}' + ('' if key == 'white' else ' ' + key), recs, L, key)
-        bm = bmesh.new()
-        for lb in parts:
-            me = bpy.data.meshes.new('tmp'); lb.to_mesh(me); lb.free(); bm.from_mesh(me); bpy.data.meshes.remove(me)
-        h['from_bm'](f'Bracelet link {i + 1} metal', bm, h['SATIN'], L, smooth=True)
+        for group, name, mat in ((parts, f'Bracelet link {i + 1} metal', h['SATIN']), (polished, f'Bracelet link {i + 1} centre', h['POLISHED'])):
+            if not group: continue
+            bm = bmesh.new()
+            for lb in group:
+                me = bpy.data.meshes.new('tmp'); lb.to_mesh(me); lb.free(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+            h['from_bm'](name, bm, mat, L, smooth=True)
     # the watch head: the middle link, at the top of the loop under the case, the case group inside it unmoved
     H0 = frame(0.0)
     head_link = link_node(h, 'Watch head (strap link)', H0, order_of['head'], 0.0); links.append(head_link)

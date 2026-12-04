@@ -40,7 +40,7 @@ const STONES = [
 const steps = (f: ReturnType<typeof landingFacts>) => [
   { n: '01', title: 'Choose', body: `Begin with one of ${f.customisable} house pieces in the Boutique, or with one of ${f.settable} gemstones and the setting it goes into.` },
   { n: '02', title: 'Make it yours', body: 'Metal, stone, cut, case and size: every choice changes the piece in front of you, live in 3D.' },
-  { n: '03', title: 'Try it on', body: 'Your camera puts the ring on your finger and the watch around your wrist, before anything is made.' },
+  { n: '03', title: 'See it as it is', body: 'Turn it, zoom into the setting, unclasp the bracelet and measure it: the piece in front of you is the piece that will be made.' },
   { n: '04', title: 'Your personal price', body: 'Send us your piece. AMES emails your price and lead time to accept. Nothing to pay until you do.' },
 ];
 
@@ -88,7 +88,7 @@ export default function Landing() {
             <span className="lp-rise" style={{ '--d': '320ms' } as React.CSSProperties}>made {of}.</span>
           </h1>
           <p className="lp-lede lp-rise" style={{ '--d': '480ms' } as React.CSSProperties}>
-            Turn every piece in live 3D, try it on with your camera, and choose the stone it carries. Then receive your personal price, with nothing to pay until you accept.
+            Turn every piece in live 3D, make it yours, and choose the stone it carries. Then receive your personal price, with nothing to pay until you accept.
           </p>
           <div className="lp-cta-row lp-rise" style={{ '--d': '620ms' } as React.CSSProperties}>
             <Bubble href={LINKS.app} data-cta="hero-primary">Enter the House <Arrow /></Bubble>
@@ -99,7 +99,6 @@ export default function Landing() {
           <li><strong>{facts.customisable}</strong><span>pieces to make yours</span></li>
           <li><strong>{facts.gemstones}</strong><span>gemstones to explore</span></li>
           <li><strong>3D</strong><span>live, in your hand</span></li>
-          <li><strong>AR</strong><span>camera try-on</span></li>
         </ul>
         <BackgroundChooser />
       </section>

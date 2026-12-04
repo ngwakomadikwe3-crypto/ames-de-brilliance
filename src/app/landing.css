@@ -104,14 +104,14 @@ body:has(.ames-landing) > main { min-height: 0; }
 .lp-lede { margin-top: 34px; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; text-wrap: pretty; text-shadow: 0 1px 18px rgba(0, 0, 0, .35); }
 .lp-hero-facts {
   width: min(1180px, calc(100% - 40px)); margin: clamp(36px, 7vh, 72px) auto 0;
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; border-radius: 22px; overflow: hidden;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border-radius: 22px; overflow: hidden;
   background: rgba(var(--lp-tint), .14); border: 1px solid rgba(var(--lp-tint), .14);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 .lp-hero-facts li { display: grid; gap: 2px; padding: 14px 18px; background: rgba(var(--lp-scrim), .5); }
 .lp-hero-facts strong { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; }
 .lp-hero-facts span { font-size: 13px; }
-@media (min-width: 760px) { .lp-hero-facts { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 420px) { .lp-hero-facts li { padding: 12px 12px; } .lp-hero-facts span { font-size: 12px; } }
 /* phones and tall screens: the film is a stage above the words, fading into the page, never behind the text */
 @media (max-aspect-ratio: 1/1) {
   .lp-hero { --stage: min(118vw, 70svh); min-height: 0; align-content: start; padding-top: calc(var(--stage) - 8px); }

@@ -48,8 +48,7 @@ POLISHED = material('White gold | visual study', (0.86, 0.85, 0.82), 1, 0.08)
 SATIN = material('Brushed white gold | satin bracelet', (0.84, 0.83, 0.8), 1, 0.36)
 DIAMOND = material('Diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
 ACCENT = material('Accent diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
-DIALBASE = (material('White lacquer dial', (0.93, 0.93, 0.91), 0, 0.28) if ICED else
-            material('Dial pavé base | satin white gold', (0.8, 0.8, 0.78), 1, 0.42))   # satin under the pavé: bright from every angle
+DIALBASE = material('White lacquer dial', (0.93, 0.93, 0.91), 0, 0.28)   # every house watch has the white lacquer dial (Dec 2026)
 LACQUER = material('Black lacquer | dial print', (0.01, 0.01, 0.012), 0, 0.22)
 DATEDISC = material('Date disc | white lacquer', (0.92, 0.92, 0.9), 0, 0.3)
 GLASS = material('Watch glass', (0, 0, 0), 0, 0.02)
@@ -172,7 +171,7 @@ def along(h, spacing, phase=0.0):
 H = 18.0
 loft('Case and lugs', [(14.5, 0.0), (16.6, 0.3), (17.5, 1.0), (18.0, 2.2), (18.05, 7.2), (17.9, 8.2), (17.5, 8.8), (17.0, 9.0)], POLISHED)
 # screw-down case back: a brushed domed round centre in a polished stepped square ring (notches and engraving below)
-revolve('Case back', [(0.0, -0.9), (6.0, -0.87), (10.0, -0.78), (12.4, -0.6)], SATIN)
+revolve('Case back', [(0.0, -0.9), (6.0, -0.87), (10.0, -0.78), (12.4, -0.6)], POLISHED)   # bright polished white gold
 revolve('Case back ring', [(12.4, -0.6), (13.0, -0.55), (13.2, -0.34), (13.9, -0.25)], POLISHED)
 loft('Case back frame', [(13.9, -0.25), (14.5, 0.0)], POLISHED)
 _cv, _cf, _n = [], [], 256                                    # flat polished plate from the round ring to the square frame
@@ -249,7 +248,7 @@ for j in range(-30, 31):
         if not inside_sq(x, y, 11.75) or math.hypot(x, y) < 2.3: continue
         if any(math.hypot(x - cx, y - cy) < rr for cx, cy, rr in centres): continue
         if abs(x) < 3.6 and (4.0 < y < 8.2 or -6.2 < y < -4.5): continue          # the AMES and GABORONE cartouches
-        if not ICED: dial_stones.append(pave_record((x, y, Z_DIAL + 0.32), (0, 0, 1), 0.84))   # the iced dial is white lacquer
+        if False: dial_stones.append(pave_record((x, y, Z_DIAL + 0.32), (0, 0, 1), 0.84))   # the iced dial is white lacquer
 if dial_stones: pave_carrier('Pavé · dial', dial_stones, head)
 revolve('Dial boss', [(2.2, Z_DIAL), (2.2, Z_DIAL + 0.25), (1.5, Z_DIAL + 0.4)], POLISHED, segments=64, cap_top=True)
 
@@ -299,8 +298,7 @@ pave_carrier('Pavé · crown', crown_pave, head, {'ames_gemstone_id': PINK} if I
 H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_record, text_mesh=text_mesh, add=add,
          POLISHED=POLISHED, SATIN=SATIN, ENGRAVE=ENGRAVE, LACQUER=LACQUER, ACCENT=ACCENT, head=head, root=root, kit=kit, orient=orient, merge=merge)
 # the house mark: AMES on a black lacquer cartouche below 12, GABORONE above 6
-if ICED: parts.house_mark(H, 5.6, Z_DIAL + 0.05, size=1.35, sub='GABORONE  ·  AUTOMATIC', sub_y=-6.2, name_mat=LACQUER)
-else: parts.house_mark(H, 5.0, Z_DIAL + 0.3, size=1.25, sub='GABORONE', sub_y=-5.3, plaque=LACQUER)
+parts.house_mark(H, 5.6, Z_DIAL + 0.05, size=1.35, sub='GABORONE  ·  AUTOMATIC', sub_y=-6.2, name_mat=LACQUER)   # printed on white, every variant
 
 # --- the wrist loop: end links and bracelet ------------------------------------------------------------------------------
 # Inside of the bracelet: an ellipse in the glTF y-z plane through the case back (z = 0) at 12 o'clock's foot.

@@ -1,4 +1,5 @@
 "use client";
+import { TRY_ON_ENABLED } from '@/lib/try-on';
 import SavedHandPanel from './SavedHandPanel';
 
 import { useState, useSyncExternalStore, useCallback } from 'react';
@@ -122,7 +123,7 @@ export default function CustomerProfile() {
       </form>
       </details>
 
-      <SavedHandPanel/>
+      {TRY_ON_ENABLED && <SavedHandPanel/>}
       {user && <nav aria-label="Profile links" className="flex flex-wrap gap-5 text-sm"><Link href="/app/billing" className="underline">Billing information</Link></nav>}
 
 

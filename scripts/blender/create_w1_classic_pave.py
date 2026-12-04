@@ -45,7 +45,7 @@ POLISHED = material('White gold | visual study', (0.86, 0.85, 0.82), 1, 0.08)
 SATIN = material('Brushed white gold | satin bracelet', (0.84, 0.83, 0.8), 1, 0.36)
 DIAMOND = material('Diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
 ACCENT = material('Accent diamond | closed dielectric', (0.99, 1, 1), 0, 0.012)
-DIALBASE = material('Dial pavé base | satin white gold', (0.8, 0.8, 0.78), 1, 0.42)   # satin under the pavé: bright from every angle
+DIALBASE = material('White lacquer dial', (0.93, 0.93, 0.91), 0, 0.28)   # white lacquer, as the AMES iced watch (owner's call, Dec 2026)
 LACQUER = material('Black lacquer | dial print', (0.01, 0.01, 0.012), 0, 0.22)
 DATEDISC = material('Date disc | white lacquer', (0.92, 0.92, 0.9), 0, 0.3)
 GLASS = material('Watch glass', (0, 0, 0), 0, 0.02)
@@ -131,7 +131,7 @@ def pave_record(pos_g, normal_g, diameter):
 R_CASE, Z_BACK, Z_MID, Z_FLANGE = 20.6, 0.0, 8.4, 9.6
 case = revolve('Case and lugs', [(16.8, 0.0), (18.6, 0.25), (19.6, 0.9), (20.3, 1.8), (20.6, 3.0), (20.65, 5.5), (20.6, 7.6), (20.4, 8.6), (20.0, 9.3), (19.4, 9.6)], POLISHED)
 # screw-down case back: a brushed domed centre inside a polished stepped ring (notches and engraving below)
-back = revolve('Case back', [(0.0, -0.95), (6.0, -0.92), (11.0, -0.82), (13.4, -0.62)], SATIN, cap_bottom=False)
+back = revolve('Case back', [(0.0, -0.95), (6.0, -0.92), (11.0, -0.82), (13.4, -0.62)], POLISHED, cap_bottom=False)   # bright polished white gold
 back_ring = revolve('Case back ring', [(13.4, -0.62), (15.2, -0.56), (15.4, -0.34), (16.6, -0.22), (16.8, 0.0)], POLISHED)
 # bezel: a domed ring carrying the large stones
 bezel = revolve('Bezel', [(15.4, 9.4), (15.6, 10.6), (16.5, 11.1), (18.4, 11.35), (20.3, 11.05), (20.75, 10.4), (20.6, 9.6), (19.4, 9.6)], POLISHED)
@@ -184,12 +184,12 @@ def inside_petal(x, y, angle, r0=3.6, r1=13.4, width=1.55, margin=0.0):
     return abs(d) < w - margin
 PETALS = [TAU * k / 12 + TAU / 24 for k in range(12)]
 rims = []
-for k, a in enumerate(PETALS):
+for k, a in enumerate(PETALS if False else []):   # no petal outlines on the white dial
     pts = petal(a)
     rims.append(kit.sweep(f'petal rim {k}', [g2b((x, y, Z_DIAL + 0.16)) for x, y in pts], 0.17, POLISHED, sides=8, closed=True))
 for o in rims:
     if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
-merge(rims, 'Dial petal outlines', head)
+if rims: merge(rims, 'Dial petal outlines', head)
 
 # Roman numerals (black lacquer), radial, with the date window at 3
 NUMERALS = {12: 'XII', 1: 'I', 2: 'II', 4: 'IIII', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII', 9: 'IX', 10: 'X', 11: 'XI'}
@@ -232,8 +232,8 @@ for j in range(-32, 33):
         if 10.3 < r < 13.3 and any(abs(math.atan2(math.sin(math.atan2(y, x) - (math.pi / 2 - TAU * h / 12)), math.cos(math.atan2(y, x) - (math.pi / 2 - TAU * h / 12)))) * r < 1.9 for h in NUMERALS): continue
         if abs(x - DX) < 2.4 and abs(y) < 2.0: continue
         if abs(x) < 3.9 and (5.0 < y < 9.6 or -7.4 < y < -5.5): continue          # the AMES and GABORONE cartouches
-        dial_stones.append(pave_record((x, y, Z_DIAL + 0.32), (0, 0, 1), 0.86))
-pave_carrier('Pavé · dial', dial_stones, head)
+        pass   # the dial is white lacquer now: no pavé on it
+if dial_stones: pave_carrier('Pavé · dial', dial_stones, head)
 boss = revolve('Dial boss', [(2.3, Z_DIAL), (2.3, Z_DIAL + 0.25), (1.6, Z_DIAL + 0.4)], POLISHED, segments=64, cap_top=True)
 
 # --- hands (pivot at the dial centre, pointing to 12; the viewer turns them to the time) ------------------------------
@@ -281,7 +281,7 @@ H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_rec
 
 parts.date_wheel(H, DX, 0, Z_DIAL + 0.6, 1.55, LACQUER)
 # the house mark: AMES on a black lacquer cartouche below 12, GABORONE above 6 (clear of the pavé under them)
-parts.house_mark(H, 6.1, Z_DIAL + 0.3, size=1.35, sub='GABORONE', sub_y=-6.4, plaque=LACQUER)
+parts.house_mark(H, 6.1, Z_DIAL + 0.05, size=1.35, sub='GABORONE  ·  AUTOMATIC', sub_y=-6.4, name_mat=LACQUER)   # printed on white, as the iced watch
 
 # --- the wrist loop: end links and bracelet ------------------------------------------------------------------------------
 # Inside of the bracelet: an ellipse in the glTF y-z plane through the case back (z = 0) at 12 o'clock's foot.

@@ -48,16 +48,16 @@ const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: [
 export const CUSTOM_DESIGNS: CustomDesign[] = [
   {
     code: 'W1', name: 'The Classic Pavé', category: 'watch',
-    summary: 'Round iced watch: graduated brilliants around the bezel, a pavé dial under polished hands, a date window at 3 o’clock, and links that flow from the case.',
+    summary: 'Round iced watch: graduated brilliants around the bezel, a white lacquer dial with black Roman numerals under polished hands, a date window at 3 o’clock, and a bracelet of polished centre links that flows from the case.',
     images: { front: img('W1', 'front'), back: img('W1', 'back') },
     alt: { front: 'The Classic Pavé watch — front view, diamond bezel and Roman numeral dial on emerald silk', back: 'The Classic Pavé watch — back view, case back and bracelet links on emerald silk' },
     glb: "/atelier/designs/W1/W1-classic-pave-watch.glb",
-    options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '42 mm', '44 mm'] }, { key: 'dial', label: 'Dial', choices: ['Pavé, Roman numerals', 'Pavé, baguette markers'] },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '42 mm', '44 mm'] }, { key: 'dial', label: 'Dial', choices: ['White lacquer, Roman numerals', 'White lacquer, baguette markers', 'Pavé, Roman numerals'] },
       { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
   },
   {
     code: 'W2', name: 'The Square Boutique', category: 'watch',
-    summary: 'Square iced watch: a braided pavé frame around a pavé dial with black Roman numerals, stones down the case sides and around the crown.',
+    summary: 'Square iced watch: a braided pavé frame around a white lacquer dial with black Roman numerals, stones down the case sides and around the crown.',
     images: { front: img('W2', 'front'), back: img('W2', 'back') },
     alt: { front: 'The Square Boutique watch — front view, braided pavé frame and Roman numeral dial on emerald silk', back: 'The Square Boutique watch — back view, case back and pavé case sides on emerald silk' },
     glb: "/atelier/designs/W2/W2-square-boutique-watch.glb",
