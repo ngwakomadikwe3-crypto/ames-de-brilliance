@@ -66,3 +66,23 @@ test('standards: landmarks, headings, motion, search and share', () => {
   assert.equal((page_.match(/<Link /g) ?? []).length, (page_.match(/<Link prefetch=\{false\} /g) ?? []).length, 'the app is not prefetched until someone enters');
   for (const f of ['src/components/header.tsx', 'src/components/footer.tsx']) assert.match(readFileSync(f, 'utf8'), /if \(isHome\) return null;/, f);
 });
+
+test('the numbers on the page are the app’s own: pieces to customise, collections, gemstones', () => {
+  const facts = readFileSync('src/lib/landing-facts.ts', 'utf8');
+  const boutique = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
+  const gems = readFileSync('src/components/EngineCataloguePanel.tsx', 'utf8');
+  // the Boutique's "Make it yours" list matches the pieces counted here
+  const listed = boutique.match(/const customizable = ring \|\| \[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1));
+  const counted = facts.match(/CUSTOMISABLE_HOUSE_PIECES = \[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1));
+  assert.deepEqual(counted.filter(id => id !== 'demo-pave-solitaire').sort(), listed.sort(), 'the same house pieces open Make it yours');
+  const house = JSON.parse(readFileSync('src/lib/boutique-house-pieces.json', 'utf8'));
+  assert.ok(house.some(p => p.assetId === 'demo-pave-solitaire' && p.category === 'ring'), 'the ring counted is the Boutique ring');
+  // the loose-only house stones match the Gemstones tab
+  const loose = gems.match(/existingLooseIds = new Set\(\[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1));
+  assert.deepEqual(facts.match(/LOOSE_ONLY_HOUSE = \[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1)).sort(), loose.sort());
+  // the page states counts from the data, never a fixed number
+  assert.ok(!/\b56\b|Fifty-six/.test(landing), 'no stale gemstone count');
+  for (const k of ['facts.customisable', 'facts.gemstones', 'facts.settable', 'facts.collections.map']) assert.ok(landing.includes(k), k);
+  assert.ok(landing.includes('href={`/collections/${c.id}`}'), 'each collection opens its page');
+  assert.ok(existsSync('src/app/collections/[id]/page.tsx'));
+});

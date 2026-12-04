@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Landing from '@/components/landing/Landing';
+import { landingFacts } from '@/lib/landing-facts';
 import './landing.css';
 
 const title = 'HOUSEofAMES · Fine jewellery, made yours · Gaborone, Botswana';
-const description = 'Diamond and gemstone jewellery made to order in Botswana. Turn every piece in live 3D, try it on with your camera, choose from 56 gemstones and receive your personal price. Nothing to pay until you accept.';
+const facts = landingFacts();
+const description = `Made-to-order diamond and gemstone jewellery from Botswana: ${facts.customisable} pieces and ${facts.collections.length} collections to customise, ${facts.gemstones} gemstones, live 3D and camera try-on. Your personal price, nothing to pay until you accept.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://houseofames.com'),

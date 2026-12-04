@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { preload } from 'react-dom';
 import HouseWordmark, { houseScript } from '../HouseWordmark';
 import { HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
+import { inWords, landingFacts } from '@/lib/landing-facts';
 
 const WHATSAPP = 'https://wa.me/26772839152';
 
@@ -35,12 +36,12 @@ const STONES = [
   ['tanzanite', 'Tanzanite'], ['paraiba-tourmaline', 'Paraíba tourmaline'], ['morganite', 'Morganite'], ['amethyst', 'Amethyst'], ['aquamarine', 'Aquamarine'],
 ] as const;
 
-const STEPS = [
-  { n: '01', title: 'Choose', body: 'Begin with a house piece in the Boutique, or with a stone from 56 gemstones and the setting it goes into.' },
+const steps = (f: ReturnType<typeof landingFacts>) => [
+  { n: '01', title: 'Choose', body: `Begin with one of ${f.customisable} house pieces in the Boutique, or with one of ${f.settable} gemstones and the setting it goes into.` },
   { n: '02', title: 'Make it yours', body: 'Metal, stone, cut, case and size: every choice changes the piece in front of you, live in 3D.' },
   { n: '03', title: 'Try it on', body: 'Your camera puts the ring on your finger and the watch around your wrist, before anything is made.' },
   { n: '04', title: 'Your personal price', body: 'Send us your piece. AMES emails your price and lead time to accept. Nothing to pay until you do.' },
-] as const;
+];
 
 function Bubble({ href, children, glass = false, ...rest }: { href: string; children: React.ReactNode; glass?: boolean } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <Link prefetch={false} href={href} className={glass ? 'lp-btn lp-btn-glass' : 'lp-btn'} {...rest}>{children}</Link>;
@@ -50,6 +51,7 @@ const Arrow = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 
 /** The landing page renders on the server; only the motion, the film and the live piece run in the browser. */
 export default function Landing() {
+  const facts = landingFacts();
   // the hero's first frame is the largest thing on screen: fetch it before anything else
   preload('/landing/hero-tall.webp', { as: 'image', media: '(max-aspect-ratio: 1/1)', fetchPriority: 'high' });
   preload('/landing/hero-wide.webp', { as: 'image', media: '(min-aspect-ratio: 1/1)', fetchPriority: 'high' });
@@ -92,18 +94,18 @@ export default function Landing() {
           </div>
         </div>
         <ul className="lp-hero-facts lp-rise" style={{ '--d': '780ms' } as React.CSSProperties} aria-label="The house in brief">
-          <li><strong>56</strong><span>gemstones to choose</span></li>
+          <li><strong>{facts.customisable}</strong><span>pieces to make yours</span></li>
+          <li><strong>{facts.gemstones}</strong><span>gemstones to explore</span></li>
           <li><strong>3D</strong><span>live, in your hand</span></li>
           <li><strong>AR</strong><span>camera try-on</span></li>
-          <li><strong>BW</strong><span>made to order in Botswana</span></li>
         </ul>
       </section>
 
       <section id="pieces" className="lp-band" aria-labelledby="lp-pieces-title">
         <div className="lp-wrap lp-head" data-reveal>
-          <p className="lp-eyebrow">The house designs</p>
-          <h2 id="lp-pieces-title" className="lp-h2">Eight pieces, each made for one person.</h2>
-          <p className="lp-body">Watches, necklaces, earrings and bracelets in diamonds or the stone you choose, set by our manufacturing partners once your price is accepted.</p>
+          <p className="lp-eyebrow">Made to customise</p>
+          <h2 id="lp-pieces-title" className="lp-h2">{facts.customisable} pieces, each made for one person.</h2>
+          <p className="lp-body">Every one of them is yours to customise: {facts.houseDesigns} house designs and {facts.customisable - facts.houseDesigns} Boutique pieces in diamonds or the stone you choose, your metal and your size, set by our manufacturing partners once your price is accepted.</p>
         </div>
         <div className="lp-marquee" data-reveal>
           <ul className="lp-marquee-track">
@@ -140,7 +142,7 @@ export default function Landing() {
           <h2 id="lp-steps-title" className="lp-h2">From your screen to your hand.</h2>
         </div>
         <ol className="lp-step-grid">
-          {STEPS.map((s, i) => <li key={s.n} className="lp-step" data-reveal style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
+          {steps(facts).map((s, i) => <li key={s.n} className="lp-step" data-reveal style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
             <span className="lp-step-n">{s.n}</span>
             <h3>{s.title}</h3>
             <p>{s.body}</p>
@@ -153,7 +155,7 @@ export default function Landing() {
         <div className="lp-wrap lp-head" data-reveal>
           <p className="lp-eyebrow">Gemstones</p>
           <h2 id="lp-stones-title" className="lp-h2">Choose the stone first.</h2>
-          <p className="lp-body">Fifty-six gemstones, each one you can turn in 3D. Pick one and see it set in a ring, earrings, a necklace, a bracelet or a watch, alone or with diamonds.</p>
+          <p className="lp-body">{inWords(facts.gemstones)[0].toUpperCase() + inWords(facts.gemstones).slice(1)} gemstones to turn in 3D, and {facts.settable} of them ready to be set: pick one and see it in a ring, earrings, a necklace, a bracelet or a watch, alone or with diamonds.</p>
         </div>
         <ul className="lp-stone-grid lp-wrap">
           {STONES.map(([id, name], i) => <li key={id} data-reveal style={{ '--d': `${(i % 5) * 70}ms` } as React.CSSProperties}>
@@ -163,13 +165,36 @@ export default function Landing() {
             </Link>
           </li>)}
         </ul>
-        <div className="lp-center" data-reveal><Bubble href={LINKS.gemstones} data-cta="gemstones">See all 56 gemstones <Arrow /></Bubble></div>
+        <div className="lp-center" data-reveal><Bubble href={LINKS.gemstones} data-cta="gemstones">See all {facts.gemstones} gemstones <Arrow /></Bubble></div>
+      </section>
+
+      <section className="lp-sets lp-wrap" aria-labelledby="lp-sets-title">
+        <div className="lp-head" data-reveal>
+          <p className="lp-eyebrow">The collections</p>
+          <h2 id="lp-sets-title" className="lp-h2">{inWords(facts.collections.length)[0].toUpperCase() + inWords(facts.collections.length).slice(1)} suites, made to be worn together.</h2>
+          <p className="lp-body">Each collection is a matching set of house pieces. Take it as it is, or change the metal, the stones and the sizes of every piece, and receive one price for the whole set.</p>
+        </div>
+        <ul className="lp-set-grid">
+          {facts.collections.map((c, i) => <li key={c.id} data-reveal style={{ '--d': `${i * 120}ms` } as React.CSSProperties}>
+            <Link prefetch={false} href={`/collections/${c.id}`} className="lp-set" data-cta={`collection-${c.id}`}>
+              <ul className="lp-set-pieces" aria-label={`The pieces in ${c.name}`}>
+                {c.pieces.map(p => <li key={p.code}>
+                  <img src={`/landing/pieces/${p.code}.webp`} alt={p.name} width={640} height={640} loading="lazy" decoding="async" />
+                </li>)}
+              </ul>
+              <span className="lp-set-count">{c.pieces.length} pieces</span>
+              <h3>{c.name}</h3>
+              <p>{c.pieces.map(p => p.name.replace(/^The /, '')).join(' · ')}</p>
+              <span className="lp-set-go">See the collection <Arrow /></span>
+            </Link>
+          </li>)}
+        </ul>
       </section>
 
       <section className="lp-feature lp-wrap" aria-labelledby="lp-coll-title">
         <div className="lp-feature-copy" data-reveal>
-          <p className="lp-eyebrow">Collections</p>
-          <h2 id="lp-coll-title" className="lp-h2">Build a set that is entirely yours.</h2>
+          <p className="lp-eyebrow">Or build your own</p>
+          <h2 id="lp-coll-title" className="lp-h2">A set that is entirely yours.</h2>
           <p className="lp-body">Scroll through the house pieces and gemstones, gather the ones you love into one creation, and share it. A collection is one request, with every piece priced together.</p>
           <div className="lp-cta-row">
             <Bubble href={LINKS.collections} data-cta="collections">Build a collection <Arrow /></Bubble>
