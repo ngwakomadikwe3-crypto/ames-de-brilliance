@@ -31,20 +31,23 @@ p.add_argument('--lens', type=float, default=100, help='focal length, mm (a macr
 p.add_argument('--fstop', type=float, default=0, help='aperture; high numbers keep the whole piece crisp like a focus-stacked macro, 0 = all sharp')
 p.add_argument('--fill', type=float, default=1.08, help='how much of the frame the piece fills')
 p.add_argument('--res', type=int, default=1200); p.add_argument('--spp', type=int, default=256)
-p.add_argument('--tent', type=float, default=.5, help='light tent brightness')
+p.add_argument('--tent', type=float, default=.25, help='light tent brightness (darker leaves the stones dark to reflect, the negative fill that gives facets their contrast)')
 p.add_argument('--sparkle', type=float, default=1.0, help='strength of the small hard lamps')
 p.add_argument('--key', type=float, default=1.0, help='strength of the broad soft key light')
 p.add_argument('--exposure', type=float, default=0, help='camera exposure, stops')
 p.add_argument('--table', type=float, default=.02, help='how light the table is (0 black .. 1 white); it shows only as reflections and shadow')
 p.add_argument('--threads', type=int, default=0)
 p.add_argument('--gpu', action='store_true', help='render on the graphics card when Blender finds one (OptiX, CUDA, HIP, Metal or oneAPI); falls back to the processor')
-p.add_argument('--room', type=float, default=6.5, help='brightness of the white panels the stones see')
+p.add_argument('--room', type=float, default=3, help='brightness of the white panels the stones see')
 p.add_argument('--aim', type=float, default=0, help='where the lens points: 0 the middle of the piece, 1 its top (for close-ups of a setting)')
 p.add_argument('--mm', action='store_true', help='the piece is modelled in millimetres (1 unit = 1 mm) rather than metres')
 p.add_argument('--hang', action='store_true', help='a piece that hangs (earrings, pendants): no table or shadow under it')
 p.add_argument('--clay', action='store_true', help='plain grey model check, no studio materials')
 p.add_argument('--frames', type=int, default=0, help='turntable: number of frames round the piece (0 = one still)')
 p.add_argument('--save', default='', help='also save the lit studio scene as a .blend')
+p.add_argument('--clamp', type=float, default=0, help='indirect light clamp; 0 = unclamped, so caustics and fire keep their full strength (use 10-20 only for quick low-sample drafts)')
+p.add_argument('--glare', type=float, default=.2, help='compositor bloom on the brightest highlights, as a lens sees them (0 = none)')
+p.add_argument('--stars', type=float, default=.25, help='compositor four-point stars on the brightest flashes of the stones (0 = none)')
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 a = p.parse_args(argv)
 T0 = time.time()
@@ -80,7 +83,7 @@ cy.max_bounces = 72; cy.transmission_bounces = 64; cy.glossy_bounces = 64;   # l
 cy.diffuse_bounces = 4; cy.transparent_max_bounces = 16
 # Light may pass through the stones onto metal and table (it is what lights a setting from inside).
 cy.caustics_refractive = True; cy.caustics_reflective = True; cy.blur_glossy = .6
-cy.sample_clamp_indirect = 14; cy.sample_clamp_direct = 0
+cy.sample_clamp_indirect = a.clamp; cy.sample_clamp_direct = 0
 sc.render.resolution_x = sc.render.resolution_y = a.res
 sc.render.resolution_percentage = 100
 sc.render.film_transparent = True
@@ -99,17 +102,35 @@ def nodes_of(name):
     return m, nt, nt.nodes.new('ShaderNodeOutputMaterial')
 
 
+# How much each stone spreads white light into colour (its "fire"): the B-G dispersion, as gemmologists quote it.
+DISPERSION = {'diamond': .044, 'stone-fancy-color-diamond': .044, 'stone-amber': .016, 'stone-emerald': .014, 'stone-alexandrite': .015,
+              'stone-amethyst': .013, 'stone-ametrine': .013, 'stone-aquamarine': .014, 'stone-citrine': .013, 'stone-garnet': .024,
+              'stone-iolite': .017, 'stone-kunzite': .017, 'stone-morganite': .014, 'stone-peridot': .020, 'stone-ruby': .018,
+              'stone-sapphire': .018, 'stone-spinel': .020, 'stone-tanzanite': .021, 'stone-topaz': .014, 'stone-tourmaline': .017,
+              'stone-zircon': .039}
+
+
+def abbe(ior, dispersion):
+    """Blender takes dispersion as an Abbe number. The C-F spread is about B-G / 1.6, so Abbe = (n - 1) / (B-G / 1.6):
+    diamond 2.417 with .044 gives 52 (measured 55), sapphire 1.762 with .018 gives 68 (measured 72)."""
+    return (ior - 1) / (dispersion / 1.6)
+
+
+def clear_stone(b, ior, dispersion):
+    """A faceted stone surface: fully transmissive at the stone's own index, with real dispersion (Cycles traces each
+    wavelength, so the fire is a continuous spectrum rather than three coloured copies)."""
+    b.inputs['Base Color'].default_value = (1, 1, 1, 1); b.inputs['Metallic'].default_value = 0
+    b.inputs['Roughness'].default_value = 0; b.inputs['IOR'].default_value = ior
+    b.inputs['Transmission Weight'].default_value = 1
+    b.inputs['Transmission Dispersion Scale'].default_value = 1
+    b.inputs['Transmission Dispersion Abbe Number'].default_value = abbe(ior, dispersion)
+
+
 def diamond_material():
-    """Clear diamond. Its fire is real dispersion: red, green and blue light each bend by their own index."""
+    """Clear diamond: index 2.417 and a diamond's dispersion (.044), the fire that splits white light into colour."""
     m, nt, out = nodes_of('AMES studio diamond')
-    last = None
-    for colour, ior in (((1, 0, 0, 1), 2.4105), ((0, 1, 0, 1), 2.4180), ((0, 0, 1, 1), 2.4320)):
-        g = nt.nodes.new('ShaderNodeBsdfGlass'); g.distribution = 'BECKMANN'
-        g.inputs['Color'].default_value = colour; g.inputs['Roughness'].default_value = 0; g.inputs['IOR'].default_value = ior
-        if last is None: last = g.outputs[0]
-        else:
-            add = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(last, add.inputs[0]); nt.links.new(g.outputs[0], add.inputs[1]); last = add.outputs[0]
-    nt.links.new(last, out.inputs['Surface'])
+    b = nt.nodes.new('ShaderNodeBsdfPrincipled'); clear_stone(b, 2.417, DISPERSION['diamond'])
+    nt.links.new(b.outputs['BSDF'], out.inputs['Surface'])
     return m
 
 
@@ -144,12 +165,11 @@ def gem_material(gem_id, span):
     rgb = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     lin = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in rgb]
     m, nt, out = nodes_of('AMES studio ' + gem_id)
-    g = nt.nodes.new('ShaderNodeBsdfGlass'); g.distribution = 'BECKMANN'
-    g.inputs['Color'].default_value = (1, 1, 1, 1); g.inputs['Roughness'].default_value = 0; g.inputs['IOR'].default_value = ior
+    g = nt.nodes.new('ShaderNodeBsdfPrincipled'); clear_stone(g, ior, DISPERSION.get(gem_id, .015))
     v = nt.nodes.new('ShaderNodeVolumeAbsorption'); v.inputs['Color'].default_value = (*lin, 1)
     # The viewer's distances are for a stone about 2.2 units across; scale to this stone's real size.
     v.inputs['Density'].default_value = 2.6 / (distance * span / 2.2)
-    nt.links.new(g.outputs[0], out.inputs['Surface']); nt.links.new(v.outputs[0], out.inputs['Volume'])
+    nt.links.new(g.outputs['BSDF'], out.inputs['Surface']); nt.links.new(v.outputs[0], out.inputs['Volume'])
     return m
 
 
@@ -338,6 +358,29 @@ if a.fstop > 0:
     focus.location = centre + Vector((0, 0, (hi.z - centre.z) * .7)) + view * size * .08
     cam_data.dof.use_dof = True; cam_data.dof.focus_object = focus; cam_data.dof.aperture_fstop = a.fstop
     # Blender's lens works in scene units; the piece is modelled in metres, so the real f-number applies as is.
+
+# --- compositor glare: what the lens adds to the brightest light ---------------------------------------------------
+def glare_node(tree, source, kind, strength, threshold, size=None, streaks=None):
+    g = tree.nodes.new('CompositorNodeGlare')
+    g.inputs['Type'].default_value = kind; g.inputs['Quality'].default_value = 'High'
+    g.inputs['Threshold'].default_value = threshold; g.inputs['Strength'].default_value = strength
+    if size is not None: g.inputs['Size'].default_value = size
+    if streaks is not None: g.inputs['Streaks'].default_value = streaks; g.inputs['Streaks Angle'].default_value = math.radians(45)
+    tree.links.new(source, g.inputs['Image'])
+    return g.outputs['Image']
+
+
+if a.glare > 0 or a.stars > 0:
+    # A soft bloom only where the render is brighter than white (AgX keeps that headroom), so metal and stone
+    # highlights glow as through a lens, and, if asked, four-point stars on the very brightest flashes of the stones.
+    tree = bpy.data.node_groups.new('AMES studio finish', 'CompositorNodeTree')
+    tree.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    layers = tree.nodes.new('CompositorNodeRLayers'); last = layers.outputs['Image']
+    if a.glare > 0: last = glare_node(tree, last, 'Bloom', a.glare, 2.0, size=.5)
+    if a.stars > 0: last = glare_node(tree, last, 'Streaks', a.stars, 4.0, streaks=4)
+    out_node = tree.nodes.new('NodeGroupOutput'); tree.links.new(last, out_node.inputs[0])
+    sc.compositing_node_group = tree
+    sc.render.use_compositing = True
 
 if a.save:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
