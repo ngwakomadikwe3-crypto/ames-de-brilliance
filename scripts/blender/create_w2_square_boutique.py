@@ -23,8 +23,11 @@ import ames_watch_parts as parts  # noqa: E402
 OUT = sys.argv[-1]
 # AMES_WATCH=iced builds the house's AMES iced watch from the same case and parts: a taller rectangle (ASP), a white
 # lacquer dial, pink sapphire flanks and crown, and an all-pavé bracelet in pink, white and yellow rows.
-ICED = __import__('os').environ.get('AMES_WATCH') == 'iced'
-ASP = 1.14 if ICED else 1.0
+VARIANT = __import__('os').environ.get('AMES_WATCH', '')
+# rect / slim: the Gemstones catalogue's rectangles, white like W2 (a gemstone takes the centre stones, ?gem=)
+ICED = VARIANT in ('iced', 'rect', 'slim')
+GEMMED = VARIANT in ('rect', 'slim')
+ASP = 1.3 if VARIANT == 'slim' else 1.14 if ICED else 1.0
 PINK, YELLOW = 'house-pink-sapphire', 'house-yellow-sapphire'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 TAU = math.tau
@@ -195,7 +198,7 @@ for i in range(2):
         u = (math.pi / 2 + TAU * m - i * math.pi) / K; x, y = sq(u, HB)
         braid_stones.append(pave_record((x, y, ZB + AMP + 0.55), (0, 0, 1), 1.05))
 merge(strands, 'Braided frame', head)
-pave_carrier('Pavé · braid', braid_stones, head)
+pave_carrier('Pavé · braid', braid_stones, head, None if ICED else {'ames_band_gem': True})
 
 # inner pavé band on the bezel slope, two rows
 band = []
@@ -212,7 +215,7 @@ for row, z in enumerate((3.2, 4.9, 6.6)):
         if x > 0 and abs(y) < 3.4 and abs(z - CROWN_Z) < 3.0: continue
         if abs(x) < 11.0 and abs(y) > 15 * ASP: continue                                # the end links at 12 and 6
         flank.append(pave_record((x + nx * 0.08, y + ny * 0.08, z), (nx, ny, 0), 1.28))
-pave_carrier('Pavé · case side', flank, head, {'ames_gemstone_id': PINK} if ICED else None)
+pave_carrier('Pavé · case side', flank, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
 
 # --- the dial --------------------------------------------------------------------------------------------------
 Z_DIAL = 9.35                                          # just under the crystal: no deep well round the dial
@@ -282,7 +285,7 @@ for i in range(5):
     for k in range(seg): crown_f.append((i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k))
 add('Crown', crown_v, crown_f, POLISHED, head, smooth=True)
 cs = kit.round_brilliant('Crown diamond', 1.3, DIAMOND); bpy.context.scene.collection.objects.link(cs)
-orient(cs, (21.95, 0, CROWN_Z), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'
+orient(cs, (21.95, 0, CROWN_Z), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'; cs['ames_band_gem'] = True
 crown_pave = []
 for ring, x0 in enumerate((19.55, 20.75)):                          # two rings of melee round the crown barrel
     for k in range(18):
@@ -291,7 +294,7 @@ for ring, x0 in enumerate((19.55, 20.75)):                          # two rings 
 for k in range(14):                                                 # and a halo on the case side round the crown tube
     a = TAU * k / 14
     crown_pave.append(pave_record((18.12, 3.05 * math.cos(a), CROWN_Z + 3.05 * math.sin(a)), (1, 0, 0), 1.0))
-pave_carrier('Pavé · crown', crown_pave, head, {'ames_gemstone_id': PINK} if ICED else None)
+pave_carrier('Pavé · crown', crown_pave, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
 
 H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_record, text_mesh=text_mesh, add=add,
          POLISHED=POLISHED, SATIN=SATIN, ENGRAVE=ENGRAVE, LACQUER=LACQUER, ACCENT=ACCENT, head=head, root=root, kit=kit, orient=orient, merge=merge)
@@ -314,31 +317,33 @@ def arc_param(length_mm, start):
     while acc < length_mm: p0, _, _ = loop_point(t); p1, _, _ = loop_point(t + dt); acc += (p1 - p0).length; t += dt
     return t
 
-T_LUG = 0.75 if ICED else 0.66                                          # the bracelet starts close under the case edge: a short end link
+T_LUG = 0.86 if VARIANT == 'slim' else 0.75 if ICED else 0.66                                          # the bracelet starts close under the case edge: a short end link
 
 # the bracelet: tapering from the case to the clasp, thin crisp links (ames_watch_parts.bracelet)
-if ICED:   # every row pavé, the rows in turn pink, white and yellow, as the house's iced watch
-    BR = parts.bracelet(H, loop_point, arc_param, T_LUG, colour_of=lambda i, side: ('pink', 'white', 'yellow')[i % 3], centre='pave')
-    for key, gem in (('pink', PINK), ('white', None), ('yellow', YELLOW)):
-        if BR['stones'].get(key): pave_carrier(f'Pavé · bracelet {key}', BR['stones'][key], root, {'ames_gemstone_id': gem} if gem else None)
-    rows, accent_stones, link_stones = BR['rows'], [], sum(BR['stones'].values(), [])
+GEM_OF = {'pink': PINK, 'yellow': YELLOW, 'white': None, 'feature': None}
+carrier = lambda name, recs, parent, colour: pave_carrier(name, recs, parent, {'ames_gemstone_id': GEM_OF[colour]} if GEM_OF[colour] else {'ames_band_gem': True} if colour == 'feature' else None)
+if GEMMED:   # all white; the centre columns are the main stones a gemstone takes
+    BR = parts.bracelet(H, loop_point, arc_param, T_LUG, colour_of=lambda i, side: 'feature' if side == 0 else 'white', centre='pave', pave_carrier=carrier)
+elif ICED:   # every row pavé, the rows in turn pink, white and yellow, as the house's iced watch
+    BR = parts.bracelet(H, loop_point, arc_param, T_LUG, colour_of=lambda i, side: ('pink', 'white', 'yellow')[i % 3], centre='pave', pave_carrier=carrier)
 else:
-    BR = parts.bracelet(H, loop_point, arc_param, T_LUG)
-    rows, accent_stones, link_stones = BR['rows'], BR['accents'], BR['stones']['white']
-    pave_carrier('Pavé · bracelet', link_stones, root)
+    BR = parts.bracelet(H, loop_point, arc_param, T_LUG, pave_carrier=carrier)
+rows, accent_stones, link_stones = BR['rows'], BR['accents'], [None] * sum(BR['stones'].values())
 
 # solid end links: the case flows straight into the bracelet (no open lugs), paved on top
 def row_frame(tm):
     c, tan, nrm = loop_point(tm, BR['link_half_height'])
     return Matrix(((1, tan.x, nrm.x, c.x), (0, tan.y, nrm.y, c.y), (0, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
 end_stones = parts.end_links(H, lambda x: ASP * max(0.0, 18.0 ** N - abs(x) ** N) ** (1 / N), [(row_frame(rows[0]), -1), (row_frame(rows[-1]), 1)], (6.9 - 0.45) / 2,
-                           width=20.1 * BR['width_at'](rows[0]), link_half_height=BR['link_half_height'])
-pave_carrier('Pavé · end links', end_stones, head, {'ames_gemstone_id': PINK} if ICED else None)
+                           width=20.1 * BR['width_at'](rows[0]), link_half_height=BR['link_half_height'],
+                           carry=[(BR['links'][0], BR['frames'][0]), (BR['links'][-2], BR['frames'][-1])])
+for _k, (_link, _recs) in enumerate(end_stones): pave_carrier(f'Pavé · end link {_k + 1}', _recs, _link, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
+end_stones = [r for _, recs in end_stones for r in recs]
 
 # the case back's engraving and grip notches
-parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'HOUSEofAMES', 'AMES ICED  ·  GABORONE' if ICED else 'W2  ·  THE SQUARE BOUTIQUE',
+parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'HOUSEofAMES', 'AMES ICED  ·  GABORONE' if VARIANT == 'iced' else 'AMES  ·  GABORONE' if GEMMED else 'W2  ·  THE SQUARE BOUTIQUE',
                            10.75, -0.76, -0.9, 12.75, -0.32)
-root['ames_design'] = {'code': 'ICED' if ICED else 'W2', 'name': 'AMES iced watch' if ICED else 'The Square Boutique', 'case_mm': [36.1, round(36.1 * ASP, 1)], 'bracelet_rows': len(rows),
+root['ames_design'] = {'code': VARIANT.upper() or 'W2', 'name': {'iced': 'AMES iced watch', 'rect': 'AMES rectangle', 'slim': 'AMES slim rectangle'}.get(VARIANT, 'The Square Boutique'), 'case_mm': [36.1, round(36.1 * ASP, 1)], 'bracelet_rows': len(rows),
                        'stones': {'bracelet_centre': len(accent_stones), 'pave': len(braid_stones) + len(band) + len(flank) + len(dial_stones) + len(crown_pave) + len(end_stones) + len(link_stones), 'crown': 1}}
 print('rows', len(rows), 'pave braid/band/flank/dial/crown', len(braid_stones), len(band), len(flank), len(dial_stones), len(crown_pave), 'end/links', len(end_stones), len(link_stones), 'accent', len(accent_stones))
 

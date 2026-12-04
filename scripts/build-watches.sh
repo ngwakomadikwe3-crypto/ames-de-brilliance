@@ -9,9 +9,14 @@ tmp=$(mktemp -d)
 python3 scripts/blender/create_w1_classic_pave.py "$tmp/W1.glb" > /dev/null 2>&1
 python3 scripts/blender/create_w2_square_boutique.py "$tmp/W2.glb" > /dev/null 2>&1
 AMES_WATCH=iced python3 scripts/blender/create_w2_square_boutique.py "$tmp/ICED.glb" > /dev/null 2>&1
+# the Gemstones catalogue's case shapes: the rectangle and a slimmer, taller rectangle, white, set by ?gem=
+AMES_WATCH=rect python3 scripts/blender/create_w2_square_boutique.py "$tmp/RECT.glb" > /dev/null 2>&1
+AMES_WATCH=slim python3 scripts/blender/create_w2_square_boutique.py "$tmp/SLIM.glb" > /dev/null 2>&1
 node scripts/finish-watch-gems.mjs "$tmp/ICED.glb" > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W1.glb" public/atelier/designs/W1/W1-classic-pave-watch.glb > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W2.glb" public/atelier/designs/W2/W2-square-boutique-watch.glb > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/ICED.glb" public/ames-engine/ames-iced-watch/web/watch-iced.glb > /dev/null
-ls -la public/atelier/designs/W1/W1-classic-pave-watch.glb public/atelier/designs/W2/W2-square-boutique-watch.glb public/ames-engine/ames-iced-watch/web/watch-iced.glb | awk '{print $5, $9}'
+node scripts/pack-design-glb.mjs "$tmp/RECT.glb" public/ames-engine/ames-iced-watch/web/watch-gem-rect.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/SLIM.glb" public/ames-engine/ames-iced-watch/web/watch-gem-slim.glb > /dev/null
+ls -la public/atelier/designs/W1/W1-classic-pave-watch.glb public/atelier/designs/W2/W2-square-boutique-watch.glb public/ames-engine/ames-iced-watch/web/watch-iced.glb public/ames-engine/ames-iced-watch/web/watch-gem-*.glb | awk '{print $5, $9}'
 rm -rf "$tmp"

@@ -50,6 +50,11 @@ function matches(stone: CatalogueStone, term: string, species: string) {
   return (!species || stone.species === species) && (!term || `${stone.ref} ${stone.title} ${stone.species}`.toLocaleLowerCase().includes(term));
 }
 
+/** The Gemstones catalogue's watches: the house watches built in Blender (scripts/build-watches.sh), by case shape. */
+const WATCH_SHAPES: Record<string, string> = {
+  Original: '/ames-engine/ames-iced-watch/web/watch-gem-rect.glb', Slim: '/ames-engine/ames-iced-watch/web/watch-gem-slim.glb',
+  Square: '/atelier/designs/W2/W2-square-boutique-watch.glb', Round: '/atelier/designs/W1/W1-classic-pave-watch.glb',
+};
 export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,question:string)=>void}) {
   const {t}=useAtelierLanguage();
   const [pieces, setPieces] = useState<CatalogueStone[]>([]);
@@ -245,7 +250,10 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
   const [metal,setMetal] = useState('silver');
   const [caseShape,setCaseShape] = useState('Original');
   const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');
-  const baseModel = `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting==='ring'&&ringStyle?'ring-'+ringStyle:setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
+  // Watches are the house watches (any case shape), set in the chosen stone by the engine (?gem=): with diamonds, the
+  // main stones; otherwise every stone.
+  const watchModel = setting==='watch' ? `${WATCH_SHAPES[caseShape] ?? WATCH_SHAPES.Original}${stone.id==='stone-diamond'?'':'?gem='+stone.id+(mixed?'':'&gems=all')}` : '';
+  const baseModel = watchModel ? watchModel+(metal==='silver'?'':(watchModel.includes('?')?'&':'?')+'metal='+metal) : `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting==='ring'&&ringStyle?'ring-'+ringStyle:setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
   const sampleModel=setting==='watch' && strap==='leather'?baseModel+(baseModel.includes('?')?'&':'?')+'leather='+leather:baseModel;
   const configuration=[setting==='loose'?cut||stone.cut:metal,setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const modelCut = cut || (stone.id === 'stone-amethyst' ? 'Emerald' : '');

@@ -100,6 +100,15 @@ if(!source.includes('const curvedStrap')){
  await writeFile(file,source);
 }
 
+// End links ride on their neighbouring strap link; under leather they stay as the metal piece meeting the case.
+{
+ const hideAll='for(const child of object.children)hide.push(child);';
+ if(source.includes(hideAll)){
+  source=source.replace(hideAll,"for(const child of object.children)if(!/end[_ ]link/i.test(child.name))hide.push(child);");
+  await writeFile(file,source);
+ }
+}
+
 if(!source.includes('const railJoints:')){
  const anchor='    return {root,size:bounds.getSize';
  const insert=`    const railJoints: {from:Object3D;to:Object3D;end:Vector3;start:Vector3;bridge:Mesh}[]=[];

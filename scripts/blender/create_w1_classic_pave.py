@@ -143,7 +143,7 @@ for k in range(24):
     r = 1.98 * grade; c = (18.25 * math.cos(a), 18.25 * math.sin(a))
     n = Vector((math.cos(a) * math.sin(math.radians(13)), math.sin(a) * math.sin(math.radians(13)), math.cos(math.radians(13))))
     s = kit.round_brilliant(f'bezel stone {k}', r, DIAMOND); bpy.context.scene.collection.objects.link(s)
-    orient(s, (c[0], c[1], 11.0 + 0.55 * r), n, spin=k * 0.3); s.parent = head; s['ames_gemstone_id'] = 'stone-diamond'; s['ames_cut'] = 'round'; s.name = f'Bezel stone {k + 1}'; stones.append(s)
+    orient(s, (c[0], c[1], 11.0 + 0.55 * r), n, spin=k * 0.3); s.parent = head; s['ames_gemstone_id'] = 'stone-diamond'; s['ames_cut'] = 'round'; s.name = f'Bezel stone {k + 1}'; s['ames_band_gem'] = True; stones.append(s)
     for side in (-1, 1):
         b = a + side * TAU / 48
         for rr in (16.4, 20.1):
@@ -274,7 +274,7 @@ for i in range(5):
     for k in range(seg): crown_f.append((i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k))
 add('Crown', crown_v, crown_f, POLISHED, head, smooth=True)
 cs = kit.round_brilliant('Crown diamond', 1.5, DIAMOND); bpy.context.scene.collection.objects.link(cs)
-orient(cs, (24.8, 0, 5.2), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'
+orient(cs, (24.8, 0, 5.2), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'; cs['ames_band_gem'] = True
 
 H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_record, text_mesh=text_mesh, add=add,
          POLISHED=POLISHED, SATIN=SATIN, ENGRAVE=ENGRAVE, LACQUER=LACQUER, ACCENT=ACCENT, head=head, root=root, kit=kit, orient=orient, merge=merge)
@@ -301,17 +301,18 @@ def arc_param(length_mm, start):
 T_LUG = 0.66                                          # the bracelet starts close under the case edge: a short end link
 
 # the bracelet: tapering from the case to the clasp, thin crisp links (ames_watch_parts.bracelet)
-BR = parts.bracelet(H, loop_point, arc_param, T_LUG)
-rows, accent_stones, link_stones = BR['rows'], BR['accents'], BR['stones']['white']
-pave_carrier('Pavé · bracelet', link_stones, root)
+BR = parts.bracelet(H, loop_point, arc_param, T_LUG, pave_carrier=lambda name, recs, parent, colour: pave_carrier(name, recs, parent))
+rows, accent_stones, link_stones = BR['rows'], BR['accents'], [None] * BR['stones']['white']
 
 # solid end links: the case flows straight into the bracelet (no open lugs), paved on top
 def row_frame(tm):
     c, tan, nrm = loop_point(tm, BR['link_half_height'])
     return Matrix(((1, tan.x, nrm.x, c.x), (0, tan.y, nrm.y, c.y), (0, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
 end_stones = parts.end_links(H, lambda x: math.sqrt(max(0.0, 20.6 ** 2 - x * x)), [(row_frame(rows[0]), -1), (row_frame(rows[-1]), 1)], (6.9 - 0.45) / 2,
-                           width=20.1 * BR['width_at'](rows[0]), link_half_height=BR['link_half_height'])
-pave_carrier('Pavé · end links', end_stones, head)
+                           width=20.1 * BR['width_at'](rows[0]), link_half_height=BR['link_half_height'],
+                           carry=[(BR['links'][0], BR['frames'][0]), (BR['links'][-2], BR['frames'][-1])])
+for _k, (_link, _recs) in enumerate(end_stones): pave_carrier(f'Pavé · end link {_k + 1}', _recs, _link)
+end_stones = [r for _, recs in end_stones for r in recs]
 
 # the case back's engraving and grip notches
 parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  WATER RESISTANT 5 ATM  ·  ', 'HOUSEofAMES', 'W1  ·  THE CLASSIC PAVÉ',

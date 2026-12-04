@@ -12,19 +12,25 @@ from mathutils import Matrix, Vector
 TAU = math.tau
 
 
-def end_links(h, wall_y, rows_frames, half_pitch, width=20.1, z_lo=0.6, z_hi=7.0, link_half_height=1.65):
+def end_links(h, wall_y, rows_frames, half_pitch, width=20.1, z_lo=0.6, z_hi=7.0, link_half_height=1.65, carry=None):
     """One solid end link at 12 and one at 6: the hull of a rounded section inside the case wall and the near face of
     the first / last bracelet row, as wide as the bracelet. Its top carries three rows of pavé where it shows outside
     the case. Returns the pavé records (glTF, in the head's frame).
 
     wall_y(x): the case wall's y at x (positive half). rows_frames: [(M, sign)] for the 12 o'clock row (sign -1: its
-    face toward the case is local -y) and the 6 o'clock row (sign +1)."""
+    face toward the case is local -y) and the 6 o'clock row (sign +1).
+
+    carry: [(link object, its glTF frame)] per end: each end link then belongs to the bracelet link beside it (as on
+    a real watch, where the first link pivots with it), so it moves with the bracelet when it is unclasped. Returns
+    [(link, records in that link's frame)] instead of one list."""
     g2b = h['g2b']
     hw = width / 2
     yc = wall_y(hw) - 0.35                                    # the case-side section sits just inside the wall
-    bm, stones = bmesh.new(), []
-    for (M, sgn), sy in zip(rows_frames, (1, -1)):
+    bm, stones, per_end = bmesh.new(), [], []
+    for e, ((M, sgn), sy) in enumerate(zip(rows_frames, (1, -1))):
         pts = []
+        if carry: bm, stones = bmesh.new(), []
+        to_link = carry[e][1].inverted() if carry else Matrix.Identity(4)
         def rounded(cx, cz, ax, az, r, emit):
             for k in range(24):                               # a rounded rectangle, 6 points per corner
                 q = k // 6; a = (q + (k % 6) / 5) * TAU / 4
@@ -32,7 +38,7 @@ def end_links(h, wall_y, rows_frames, half_pitch, width=20.1, z_lo=0.6, z_hi=7.0
                 emit(cx + ox + r * math.cos(a), cz + oz + r * math.sin(a))
         rounded(0, (z_lo + z_hi) / 2, hw, (z_hi - z_lo) / 2, 1.2, lambda x, z: pts.append(Vector((x, sy * yc, z))))
         rounded(0, 0, hw, link_half_height, 0.6, lambda x, z: pts.append(M @ Vector((x, sgn * half_pitch, z))))
-        vs = [bm.verts.new(g2b(p)) for p in pts]
+        vs = [bm.verts.new(g2b(to_link @ p)) for p in pts]
         hull = bmesh.ops.convex_hull(bm, input=vs)
         bmesh.ops.delete(bm, geom=[g for g in hull['geom_interior'] + hull['geom_unused'] if isinstance(g, bmesh.types.BMVert)], context='VERTS')
         # pavé on the sloping top, only where it is outside the case: a full field, stone beside stone
@@ -48,7 +54,10 @@ def end_links(h, wall_y, rows_frames, half_pitch, width=20.1, z_lo=0.6, z_hi=7.0
                 if abs(p.y) < wall_y(abs(x)) - 1.6: continue          # only stones deep inside the case are left out
                 d = (b - a).normalized(); n = d.cross(Vector((1, 0, 0))).normalized()
                 if n.z + 0.3 * sy * n.y < 0: n = -n
-                stones.append(h['pave_record'](tuple(p - n * 0.15), tuple(n), 1.4))
+                stones.append(h['pave_record'](tuple(to_link @ (p - n * 0.15)), tuple((to_link.to_3x3() @ n).normalized()), 1.4))
+        if carry:
+            h['from_bm'](f'End link {e + 1}', bm, h['SATIN'], carry[e][0], smooth=False); per_end.append((carry[e][0], stones))
+    if carry: return per_end
     h['from_bm']('End links', bm, h['SATIN'], h['head'], smooth=False)
     return stones
 
@@ -111,7 +120,7 @@ def screw_back_engraving(h, ring_text, title, subtitle, ring_radius, ring_z, cen
     h['from_bm']('Case back notches', bm, h['ENGRAVE'], h['head'], smooth=False)
 
 
-def clasp_cover(h, M, width, length, thickness):
+def clasp_cover(h, M, width, length, thickness, parent=None):
     """The deployant clasp row: a brushed cover, polished push buttons each side and the house name engraved on top.
     M: the row's frame (x across the bracelet, y along it, z outward). Returns bmesh parts to merge with the links."""
     parts = [h['rounded_box']((width, length, thickness), 0.5, M)]
@@ -119,7 +128,7 @@ def clasp_cover(h, M, width, length, thickness):
     for sx in (-1, 1):
         b = h['rounded_box']((0.9, length * 0.42, thickness * 0.55), 0.3, M @ Matrix.Translation((sx * (width / 2 + 0.3), 0, 0)))
         me = __import__('bpy').data.meshes.new('b'); b.to_mesh(me); b.free(); buttons.from_mesh(me); __import__('bpy').data.meshes.remove(me)
-    h['from_bm']('Clasp push buttons', buttons, h['POLISHED'], h['root'], smooth=True)
+    h['from_bm']('Clasp push buttons', buttons, h['POLISHED'], parent or h['root'], smooth=True)
     glyphs = _glyphs(h, 'HOUSEofAMES', 1.35)
     total = sum(w for _, _, w in glyphs) + 0.1 * (len(glyphs) - 1)
     nv, nf, X = [], [], -total / 2
@@ -128,7 +137,7 @@ def clasp_cover(h, M, width, length, thickness):
         for p in verts: nv.append(h['g2b'](tuple(M @ Vector((-(X + w / 2 + p.x), -p.y, thickness / 2 + p.z)))))   # upright seen from behind, 12 up
         nf += [tuple(i + base for i in f) for f in faces]
         X += w + 0.1
-    h['add']('Clasp engraving', nv, nf, h['ENGRAVE'], h['root'], smooth=False)
+    h['add']('Clasp engraving', nv, nf, h['ENGRAVE'], parent or h['root'], smooth=False)
     return parts
 
 
@@ -144,12 +153,31 @@ def crisp_box(h, size, bevel, M, segments=3):
     return bm
 
 
-def bracelet(h, loop_point, arc_param, t_lug, pitch=6.9, taper=0.18, colour_of=None, centre='stone'):
-    """The house iced bracelet, closed round the wrist: per row a centre link (one large stone in four prongs, or pavé)
-    between two pavé side links, tapering from the case (20 mm) to the deployant clasp (about 16.4 mm), in thin links
-    (2.6 mm centre, 2.35 mm sides) with crisp domed tops and brushed undersides. colour_of(row, side) names the pavé
-    colour of a side link ('white' by default). Builds the links, prongs and accent stones; returns
-    {'rows', 'width_at', 'stones': {colour: [records]}, 'accents': [...], 'clasp_frame'}."""
+def link_node(h, name, frame_g, order, flat_x):
+    """An empty for one link of the chain, placed by a glTF frame (columns: along the chain, outward, across; origin),
+    tagged for the viewers: ames_link (its place from the clasp) and ames_flat_x (where it lies laid flat, mm)."""
+    bpy = __import__('bpy')
+    C = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))                       # glTF -> Blender basis
+    e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e); e.parent = h['root']
+    R = C @ frame_g.to_3x3() @ C.inverted()
+    e.matrix_basis = Matrix.Translation(h['g2b'](frame_g.translation)) @ R.to_4x4()
+    e['ames_link'] = order; e['ames_flat_x'] = round(flat_x, 3)
+    return e
+
+
+# a row's own frame (x across, y along, z outward, as the geometry below is written) mapped into its link's frame
+# (x along, y outward, z across): every row is built in the same local coordinates
+K = Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))
+
+
+def bracelet(h, loop_point, arc_param, t_lug, pitch=6.9, taper=0.18, colour_of=None, centre='stone', pave_carrier=None):
+    """The house iced bracelet, built link by link so it can be unclasped and laid flat: per row a centre link (one
+    large stone in four prongs, or pavé) between two pavé side links, tapering from the case (20 mm) to the deployant
+    clasp (about 16.4 mm), in thin links (2.6 mm centre, 2.35 mm sides) with crisp domed tops and one solid brushed
+    link underneath. Each row is an empty (link_node) holding its metal, prongs, stone and pavé; the watch head is the
+    middle link, the chain opens at the clasp. colour_of(row, side) names a side link's pavé colour ('white').
+    Returns {'rows', 'width_at', 'stones' (count per colour), 'accents', 'links', 'link_half_height', 'bracelet'}."""
+    bpy = __import__('bpy')
     kit, g2b, pave_record = h['kit'], h['g2b'], h['pave_record']
     HC, HS = 2.6, 2.35
     width_at = lambda t: 1 - taper * math.sin(t / 2) ** 2           # 1 at the case, 1 - taper at the clasp
@@ -159,44 +187,76 @@ def bracelet(h, loop_point, arc_param, t_lug, pitch=6.9, taper=0.18, colour_of=N
         if t_next > TAU - t_lug - 0.02: break
         rows.append((t + t_next) / 2); t = t_next
     back = min(range(len(rows)), key=lambda i: abs(rows[i] - math.pi))
-    links, prongs, accents, stones, clasp_frame = [], [], [], {}, None
-    for i, tm in enumerate(rows):
-        f = width_at(tm)
+
+    def frame(tm):
         c, tan, nrm = loop_point(tm, HC / 2)
-        M = Matrix(((1, tan.x, nrm.x, c.x), (0, tan.y, nrm.y, c.y), (0, tan.z, nrm.z, c.z), (0, 0, 0, 1)))
-        if i == back:                                               # deployant clasp: brushed cover, push buttons, engraved
-            clasp_frame = M; links.extend(clasp_cover(h, M, 20.0 * f, pitch - 0.4, HC)); continue
-        links.append(crisp_box(h, (7.0 * f, pitch - 0.22, HC), 0.42, M))
-        # underneath, the row is one solid brushed link (as on a real bracelet): the wrist sees seams only between rows
-        links.append(crisp_box(h, (20.0 * f - 0.6, pitch - 0.22, 0.9), 0.3, M @ Matrix.Translation((0, 0, -HC / 2 + 0.45))))
-        for sx in (-1, 1):
-            links.append(crisp_box(h, (6.2 * f, pitch - 0.22, HS), 0.4, M @ Matrix.Translation((sx * 6.75 * f, 0, -(HC - HS) / 2))))
-            key = colour_of(i, sx) if colour_of else 'white'
-            for cx in (-2.19, -0.73, 0.73, 2.19):
-                for cy in (-2.19, -0.73, 0.73, 2.19):
-                    p = M @ Vector((sx * 6.75 * f + cx * f, cy, HS - HC / 2 + 0.1)); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
-                    stones.setdefault(key, []).append(pave_record(tuple(p), tuple(n), 1.3 * f))
-        n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
-        if centre == 'stone':
-            s = kit.round_brilliant(f'accent {i}', 1.7, h['ACCENT']); __import__('bpy').context.scene.collection.objects.link(s)
-            h['orient'](s, tuple(M @ Vector((0, 0, HC / 2 + 0.32))), tuple(n), spin=i * 0.4)
-            s.parent = h['root']; s['ames_gemstone_id'] = 'stone-diamond'; s['ames_cut'] = 'round'; s.name = f'Accent stone {i + 1}'; accents.append(s)
-            for px in (-1, 1):
-                for py in (-1, 1):
-                    pr = kit.sphere(f'link prong {i}{px}{py}', 0.36, g2b(tuple(M @ Vector((px * 1.52, py * 1.52, HC / 2 + 0.42)))), h['POLISHED'], segments=10, rings=6)
-                    if pr.name not in __import__('bpy').context.scene.collection.objects: __import__('bpy').context.scene.collection.objects.link(pr)
-                    prongs.append(pr)
-        else:                                                       # a pavé centre link: three columns
-            key = colour_of(i, 0) if colour_of else 'white'
-            for cx in (-1.75, 0.0, 1.75):
-                for cy in (-2.25, -0.75, 0.75, 2.25):
-                    stones.setdefault(key, []).append(pave_record(tuple(M @ Vector((cx * f, cy, HC / 2 + 0.1))), tuple(n), 1.42 * f))
-    bm = bmesh.new()
-    for lb in links:
-        me = __import__('bpy').data.meshes.new('tmp'); lb.to_mesh(me); lb.free(); bm.from_mesh(me); __import__('bpy').data.meshes.remove(me)
-    h['from_bm']('Bracelet links', bm, h['SATIN'], h['root'], smooth=True)
-    if prongs: h['merge'](prongs, 'Bracelet prongs', h['root'])
-    return {'rows': rows, 'width_at': width_at, 'stones': stones, 'accents': accents, 'clasp_frame': clasp_frame, 'link_half_height': HC / 2}
+        across = tan.cross(nrm)
+        return Matrix(((tan.x, nrm.x, across.x, c.x), (tan.y, nrm.y, across.y, c.y), (tan.z, nrm.z, across.z, c.z), (0, 0, 0, 1)))
+    def arc(t0, t1):                                                  # length along the loop between two parameters
+        n = max(2, int(abs(t1 - t0) / 0.002)); acc = 0.0; p0, _, _ = loop_point(t0, HC / 2)
+        for k in range(1, n + 1):
+            p1, _, _ = loop_point(t0 + (t1 - t0) * k / n, HC / 2); acc += (p1 - p0).length; p0 = p1
+        return acc
+    # the chain from the clasp: the rows after it (the 6 o'clock side), the watch head, then the 12 o'clock side to the
+    # clasp row; laid flat each sits at its distance along the loop from the head (12 side positive)
+    sequence = list(range(back + 1, len(rows))) + ['head'] + list(range(0, back + 1))
+    order_of = {key: k for k, key in enumerate(sequence)}
+    counts, accents, links, frames = {}, [], [], []
+    for i, tm in enumerate(rows):
+        f = width_at(tm); F = frame(tm)
+        flat = arc(0, tm) if i <= back else -arc(tm, TAU)               # by chain side, not by angle: the clasp row may sit past the bottom
+        L = link_node(h, f'Bracelet link {i + 1}', F, order_of[i], flat); links.append(L); frames.append(F)
+        M = K                                                         # the row's geometry in its link's frame
+        parts = []
+        if i == back:                                                 # deployant clasp: brushed cover, push buttons, engraved
+            parts += clasp_cover(h, M, 20.0 * f, pitch - 0.4, HC, parent=L)
+        else:
+            parts.append(crisp_box(h, (7.0 * f, pitch - 0.22, HC), 0.42, M))
+            # underneath, the row is one solid brushed link (as on a real bracelet): the wrist sees seams only between rows
+            parts.append(crisp_box(h, (20.0 * f - 0.6, pitch - 0.22, 0.9), 0.3, M @ Matrix.Translation((0, 0, -HC / 2 + 0.45))))
+            row_stones = {}
+            for sx in (-1, 1):
+                parts.append(crisp_box(h, (6.2 * f, pitch - 0.22, HS), 0.4, M @ Matrix.Translation((sx * 6.75 * f, 0, -(HC - HS) / 2))))
+                key = colour_of(i, sx) if colour_of else 'white'
+                for cx in (-2.19, -0.73, 0.73, 2.19):
+                    for cy in (-2.19, -0.73, 0.73, 2.19):
+                        p = M @ Vector((sx * 6.75 * f + cx * f, cy, HS - HC / 2 + 0.1)); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+                        row_stones.setdefault(key, []).append(pave_record(tuple(p), tuple(n), 1.3 * f))
+            n = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+            if centre == 'stone':
+                s = kit.round_brilliant(f'accent {i}', 1.7, h['ACCENT']); bpy.context.scene.collection.objects.link(s)
+                h['orient'](s, tuple(M @ Vector((0, 0, HC / 2 + 0.32))), tuple(n), spin=i * 0.4)
+                s.parent = L; s['ames_gemstone_id'] = 'stone-diamond'; s['ames_cut'] = 'round'; s['ames_band_gem'] = True; s.name = f'Accent stone {i + 1}'; accents.append(s)
+                prongs = []
+                for px in (-1, 1):
+                    for py in (-1, 1):
+                        pr = kit.sphere(f'link prong {i}{px}{py}', 0.36, g2b(tuple(M @ Vector((px * 1.52, py * 1.52, HC / 2 + 0.42)))), h['POLISHED'], segments=10, rings=6)
+                        if pr.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(pr)
+                        prongs.append(pr)
+                h['merge'](prongs, f'Bracelet prongs {i + 1}', L)
+            else:                                                     # a pavé centre link: three columns
+                key = colour_of(i, 0) if colour_of else 'white'
+                for cx in (-1.75, 0.0, 1.75):
+                    for cy in (-2.25, -0.75, 0.75, 2.25):
+                        row_stones.setdefault(key, []).append(pave_record(tuple(M @ Vector((cx * f, cy, HC / 2 + 0.1))), tuple(n), 1.42 * f))
+            for key, recs in row_stones.items():
+                counts[key] = counts.get(key, 0) + len(recs)
+                pave_carrier(f'Pavé · bracelet {i + 1}' + ('' if key == 'white' else ' ' + key), recs, L, key)
+        bm = bmesh.new()
+        for lb in parts:
+            me = bpy.data.meshes.new('tmp'); lb.to_mesh(me); lb.free(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+        h['from_bm'](f'Bracelet link {i + 1} metal', bm, h['SATIN'], L, smooth=True)
+    # the watch head: the middle link, at the top of the loop under the case, the case group inside it unmoved
+    H0 = frame(0.0)
+    head_link = link_node(h, 'Watch head (strap link)', H0, order_of['head'], 0.0); links.append(head_link)
+    C = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+    hb = Matrix.Translation(g2b(H0.translation)) @ (C @ H0.to_3x3() @ C.inverted()).to_4x4()
+    h['head'].parent = head_link; h['head'].matrix_basis = hb.inverted()
+    flats = [l['ames_flat_x'] for l in links]
+    info = {'kind': 'watch', 'lay': 'hang', 'links': len(links), 'pitch': pitch, 'length_mm': round(max(flats) - min(flats) + pitch, 1),
+            'width_mm': 20, 'drop_mm': 0, 'clasp': 'deployant clasp with brushed cover', 'stones': sum(counts.values()) + len(accents), 'stone': 'Diamond'}
+    h['root']['ames_bracelet'] = info
+    return {'rows': rows, 'width_at': width_at, 'stones': counts, 'accents': accents, 'links': links, 'frames': frames, 'link_half_height': HC / 2, 'bracelet': info}
 
 
 # --- the dial: the house mark and the date ------------------------------------------------------------------------------
