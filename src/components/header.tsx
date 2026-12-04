@@ -15,6 +15,9 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const isHome = pathname === "/";
 
+  // the landing page carries its own glass navigation
+  if (isHome) return null;
+
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
   }

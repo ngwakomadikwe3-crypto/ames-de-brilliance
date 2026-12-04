@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 export default function Footer() {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  // the landing page carries its own footer
+  if (isHome) return null;
   const bg = isHome ? "#0E1013" : "#EAE8E4";
   const text = isHome ? "#6E6C69" : "#6E6C69";
   const strong = isHome ? "#A6A6AB" : "#171717";

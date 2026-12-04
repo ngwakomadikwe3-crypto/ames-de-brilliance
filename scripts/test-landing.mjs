@@ -1,0 +1,68 @@
+// The HOUSEofAMES landing page (/): every call to action opens a real door into the app, every image it shows exists,
+// the hero film and its posters are in place, the page carries its search and share metadata, and the site's own
+// header and footer stand aside for the landing's glass navigation.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+
+const landing = readFileSync('src/components/landing/Landing.tsx', 'utf8') + readFileSync('src/components/landing/LandingIslands.tsx', 'utf8');
+const page = readFileSync('src/app/page.tsx', 'utf8');
+const css = readFileSync('src/app/landing.css', 'utf8');
+const pub = p => 'public' + p;
+
+test('every link goes somewhere real', () => {
+  const hrefs = [...landing.matchAll(/^\s+(\w+): '(\/[^']*)',$/gm)].map(m => m[2]);
+  assert.ok(hrefs.length >= 10, 'the LINKS map');
+  for (const href of hrefs) {
+    const path = href.split('?')[0];
+    const route = path === '/app' ? 'src/app/app/page.tsx' : `src/app${path}/page.tsx`;
+    assert.ok(existsSync(route), `${href} has a page (${route})`);
+  }
+  for (const q of ['catalogue', 'media']) assert.ok(readFileSync('src/app/app/page.tsx', 'utf8').includes(`has("${q}")`), `/app?${q} opens its tab`);
+  const boutique = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
+  assert.ok(boutique.includes("get('category')") && boutique.includes('BOUTIQUE_CATEGORIES.some(c => c.key === asked)'), '/app?category= opens that Boutique category');
+  for (const [, key] of landing.matchAll(/category=(\w+)/g))
+    assert.ok(readFileSync('src/lib/ames-boutique-content.ts', 'utf8').includes(`key: '${key}'`), `category ${key} exists`);
+  for (const code of ['W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2']) assert.ok(landing.includes(`code: '${code}'`), code);
+  assert.ok(existsSync('src/app/designs/[code]/page.tsx'), 'each piece opens its design page');
+  assert.match(landing, /href=\{WHATSAPP\}[^>]*rel="noopener noreferrer"/);
+});
+
+test('every image and film exists', () => {
+  for (const f of ['/landing/hero-wide.webp', '/landing/hero-tall.webp', '/landing/hero-wide.mp4', '/landing/hero-tall.mp4', '/landing/og.jpg'])
+    assert.ok(existsSync(pub(f)) && statSync(pub(f)).size > 10_000, f);
+  assert.ok(statSync(pub('/landing/hero-wide.mp4')).size < 9_000_000 && statSync(pub('/landing/hero-tall.mp4')).size < 9_000_000, 'the films stay light');
+  for (const code of ['W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2']) assert.ok(existsSync(pub(`/landing/pieces/${code}.webp`)), code);
+  for (const [, id] of landing.matchAll(/\['([a-z-]+)', '[^']+'\]/g)) assert.ok(existsSync(pub(`/ames-engine/stone-${id}/web/poster.webp`)), id);
+  for (const [, src] of landing.matchAll(/'(\/ames-engine\/[^']+\.webp)'/g)) assert.ok(existsSync(pub(src)), src);
+  assert.ok(existsSync(pub('/atelier/designs/W1/W1-classic-pave-watch.glb')), 'the live piece');
+});
+
+test('the house look: white type, white bubbles with dark green, the house fonts', () => {
+  assert.match(css, /\.lp-btn \{[^}]*background: #ffffff; color: var\(--lp-green\)/s);
+  assert.match(css, /--lp-green: #0c3b2e/);
+  assert.ok(!/#(c9a|d4af|b8860b|ffd700|e6c)/i.test(css), 'no gold');
+  for (const m of css.matchAll(/(?<![-\w])color: (#[0-9a-f]{3,6}|rgba?\([^)]*\))/gi)) {
+    const c = m[1].toLowerCase();
+    assert.ok(['#ffffff', '#fff'].includes(c) || c.startsWith('rgba(255, 255, 255'), `text colour ${c} is white`);
+  }
+  assert.match(css, /font-family: var\(--font-satoshi\)/);
+  assert.ok(landing.includes('houseScript') && landing.includes('<HouseWordmark'), 'Satoshi with the script of the wordmark');
+});
+
+test('standards: landmarks, headings, motion, search and share', () => {
+  assert.ok(landing.includes('href="#main"') && landing.includes('<main id="main">'), 'skip link');
+  assert.equal((landing.match(/<h1 /g) ?? []).length, 1, 'one h1');
+  assert.ok((landing.match(/aria-labelledby=/g) ?? []).length >= 7, 'named sections');
+  for (const [, tag] of landing.matchAll(/<img ([^>]*)>/g)) assert.match(tag, /alt=/, 'every image has alt');
+  assert.ok(css.includes('prefers-reduced-motion: no-preference') && landing.includes("prefers-reduced-motion: reduce"), 'motion is optional');
+  assert.ok(landing.includes('saveData'), 'no film on data saver');
+  assert.ok(landing.includes('playsInline') && landing.includes('muted'), 'the film plays inline on phones');
+  for (const k of ['metadataBase', "canonical: '/'", 'openGraph', 'twitter', "'@type': 'JewelryStore'"]) assert.ok(page.includes(k), k);
+  assert.ok(!page.includes('redirect('), 'the root is the landing page now');
+  assert.ok(!readFileSync('src/components/landing/Landing.tsx', 'utf8').includes("'use client'"), 'the page renders on the server; only the islands hydrate');
+  assert.ok(landing.includes("preload('/landing/hero-tall.webp'"), 'the hero poster is preloaded');
+  const page_ = readFileSync('src/components/landing/Landing.tsx', 'utf8');
+  assert.equal((page_.match(/<Link /g) ?? []).length, (page_.match(/<Link prefetch=\{false\} /g) ?? []).length, 'the app is not prefetched until someone enters');
+  for (const f of ['src/components/header.tsx', 'src/components/footer.tsx']) assert.match(readFileSync(f, 'utf8'), /if \(isHome\) return null;/, f);
+});

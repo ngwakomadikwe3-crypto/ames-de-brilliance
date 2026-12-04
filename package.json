@@ -53,7 +53,8 @@
     "test:house-styles": "node --experimental-strip-types --test scripts/test-house-styles.mjs",
     "test:creation": "node --experimental-strip-types --test scripts/test-creation.mjs",
     "test:deposit": "node --experimental-strip-types --test scripts/test-deposit.mjs",
-    "test:watches": "node --test scripts/test-watches.mjs"
+    "test:watches": "node --test scripts/test-watches.mjs",
+    "test:landing": "node --test scripts/test-landing.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.3.0",

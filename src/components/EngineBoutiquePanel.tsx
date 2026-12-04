@@ -32,7 +32,7 @@ import type { CollectionEntry } from '../lib/collection-logic';
 import { showCustomerJewelry, hasUnfinishedJewelryImages, AMES_STUDIO_PIECES, studioCameraPreset } from '../lib/customer-jewelry-display';
 /** AMES pieces and converter-made jeweller listings use the studio diamond viewer. */
 const studioPiece = (piece: { assetId: string; listing?: { studio?: boolean } }) => AMES_STUDIO_PIECES.has(piece.assetId) || !!piece.listing?.studio;
-import { boutiqueCategories, boutiqueByCategory, boutiqueGroups, boutiquePrice, type BoutiqueCategory, type BoutiquePiece } from '../lib/ames-boutique-content';
+import { BOUTIQUE_CATEGORIES, boutiqueCategories, boutiqueByCategory, boutiqueGroups, boutiquePrice, type BoutiqueCategory, type BoutiquePiece } from '../lib/ames-boutique-content';
 
 // A finger on a tile (or a pointer over it) starts the piece's 3D model downloading before it is opened.
 const warmed = new Set<string>();
@@ -133,6 +133,9 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
     const catalogue = creationCatalogue(housePieces as BoutiquePiece[], CUSTOM_DESIGNS);
     const shared = readCreation(location.search, catalogue);
     let saved: Creation | null = null; try { saved = readCreation(localStorage.getItem('ames-creation') ?? '', catalogue); } catch {}
+    // a link straight to a category (/app?category=watch), as the house landing page uses
+    const asked = new URLSearchParams(location.search).get('category');
+    if (!shared && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
     const start = shared ?? saved; if (!start) return;
     queueMicrotask(() => {
       setCreationState(start);
