@@ -13,9 +13,9 @@
     "test:clone-hand": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-clone-hand.mjs",
     "test:ar-try-on": "node --experimental-strip-types --test scripts/test-ar-try-on.mjs",
     "test:jewelry-onboarding": "node --experimental-strip-types --test scripts/test-jewelry-onboarding.mjs scripts/test-jewelry-pack.mjs",
-    "predev": "node scripts/prepare-view-gestures.mjs && node scripts/prepare-fast-swap.mjs && mkdir -p public/hand-tracking && cp -R node_modules/@mediapipe/tasks-vision/wasm public/hand-tracking/ && node scripts/prepare-house-gemstones.mjs && python3 scripts/build-gallery-cuts.py && node scripts/build-necklace-cuts.mjs && node scripts/build-jewellery-samples.mjs && node scripts/build-cad-rings.mjs && python3 scripts/build-diamond-designs.py && python3 scripts/build-pearl-watch.py && node scripts/prepare-pave-colour.mjs && node scripts/prepare-band-metals.mjs && node scripts/prepare-frame-focus.mjs && node scripts/prepare-watch-date.mjs && node scripts/prepare-gem-param.mjs && node scripts/prepare-watch-leather.mjs && node scripts/prepare-amber-viewer.mjs && node --experimental-strip-types scripts/prepare-boutique.mjs",
+    "predev": "node scripts/prepare-view-gestures.mjs && node scripts/prepare-fast-swap.mjs && mkdir -p public/hand-tracking && cp -R node_modules/@mediapipe/tasks-vision/wasm public/hand-tracking/ && node scripts/prepare-house-gemstones.mjs && python3 scripts/build-gallery-cuts.py && node scripts/build-necklace-cuts.mjs && node scripts/build-jewellery-samples.mjs && node scripts/build-cad-rings.mjs && python3 scripts/build-diamond-designs.py && python3 scripts/build-pearl-watch.py && node scripts/prepare-pave-colour.mjs && node scripts/prepare-three-pmrem.mjs && node scripts/prepare-band-metals.mjs && node scripts/prepare-frame-focus.mjs && node scripts/prepare-watch-date.mjs && node scripts/prepare-gem-param.mjs && node scripts/prepare-watch-leather.mjs && node scripts/prepare-amber-viewer.mjs && node --experimental-strip-types scripts/prepare-boutique.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/prepare-view-gestures.mjs && node scripts/prepare-fast-swap.mjs && mkdir -p public/hand-tracking && curl --fail --location --silent --show-error --retry 2 --max-time 45 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' -o public/hand-tracking/hand-v1.task && curl --fail --location --silent --show-error --retry 2 --max-time 45 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' -o public/hand-tracking/face-v1.task && curl --fail --location --silent --show-error --retry 2 --max-time 60 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' -o public/hand-tracking/segment-v1.tflite && cp -R node_modules/@mediapipe/tasks-vision/wasm public/hand-tracking/ && node scripts/prepare-house-gemstones.mjs && python3 scripts/build-gallery-cuts.py && node scripts/build-necklace-cuts.mjs && node scripts/build-jewellery-samples.mjs && node scripts/build-cad-rings.mjs && python3 scripts/build-diamond-designs.py && python3 scripts/build-pearl-watch.py && node scripts/prepare-pave-colour.mjs && node scripts/prepare-band-metals.mjs && node scripts/prepare-frame-focus.mjs && node scripts/prepare-watch-date.mjs && node scripts/prepare-gem-param.mjs && node scripts/prepare-watch-leather.mjs && node scripts/prepare-amber-viewer.mjs && node --experimental-strip-types scripts/prepare-boutique.mjs",
+    "prebuild": "node scripts/prepare-view-gestures.mjs && node scripts/prepare-fast-swap.mjs && mkdir -p public/hand-tracking && curl --fail --location --silent --show-error --retry 2 --max-time 45 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' -o public/hand-tracking/hand-v1.task && curl --fail --location --silent --show-error --retry 2 --max-time 45 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' -o public/hand-tracking/face-v1.task && curl --fail --location --silent --show-error --retry 2 --max-time 60 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite' -o public/hand-tracking/segment-v1.tflite && cp -R node_modules/@mediapipe/tasks-vision/wasm public/hand-tracking/ && node scripts/prepare-house-gemstones.mjs && python3 scripts/build-gallery-cuts.py && node scripts/build-necklace-cuts.mjs && node scripts/build-jewellery-samples.mjs && node scripts/build-cad-rings.mjs && python3 scripts/build-diamond-designs.py && python3 scripts/build-pearl-watch.py && node scripts/prepare-pave-colour.mjs && node scripts/prepare-three-pmrem.mjs && node scripts/prepare-band-metals.mjs && node scripts/prepare-frame-focus.mjs && node scripts/prepare-watch-date.mjs && node scripts/prepare-gem-param.mjs && node scripts/prepare-watch-leather.mjs && node scripts/prepare-amber-viewer.mjs && node --experimental-strip-types scripts/prepare-boutique.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -70,7 +70,7 @@
     "nodemailer": "10.1.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "three": "0.183.2",
+    "three": "0.187.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
@@ -81,9 +81,13 @@
     "@types/nodemailer": "^8.0.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "three": "$three"
   }
 }
