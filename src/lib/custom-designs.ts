@@ -1,4 +1,4 @@
-// The eight default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R5 N3 E3): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'N3' | 'E3';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -44,6 +44,13 @@ export const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['92
 const STONES: DesignOption = { key: 'stones', label: 'Stones', choices: ['Moissanite', 'Natural diamond'] };
 const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] };
 const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
+/** The order templates' centre stone, shown live on the piece (the centre stone's node is named "... accent"). */
+const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choices: ['Diamond', 'Sapphire', 'Ruby', 'Emerald'] };
+const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] };
+const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald', 'Pear', 'Marquise'] };
+/** The seven order-template pieces (scripts/blender/order): built on Blender + JewelCraft to casting rules and
+ *  exported for the app by order_to_app.py. No studio renders yet: the 3D piece and its tile are the design. */
+const tmpl = (code: DesignCode, file: string) => ({ images: { front: img(code, 'front'), back: img(code, 'back') }, glb: `/atelier/designs/${code}/${code}-${file}.glb` });
 
 export const CUSTOM_DESIGNS: CustomDesign[] = [
   {
@@ -124,6 +131,48 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
       parts: { stud: 'E2_stud', detachable: 'E2_jacket' },
       studFront: img('E2', 'stud-front'), studAlt: 'The Convertible Stud earrings worn as solitaire studs — front view on emerald silk',
     },
+  },
+  {
+    code: 'R1', name: 'The Solitaire', category: 'ring', ...tmpl('R1', 'solitaire-ring'),
+    summary: 'One centre stone raised in four claws on a smooth oval gallery, over a slim comfort-fit band.',
+    alt: { front: 'The Solitaire ring — a round centre stone in four claws on a slim band', back: 'The Solitaire ring — the gallery and inner band' },
+    options: [METAL, RING_SIZE, CENTRE_CUT, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'prongs', label: 'Claws', choices: ['Four', 'Six'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'R2', name: 'The Halo', category: 'ring', ...tmpl('R2', 'halo-ring'),
+    summary: 'A centre stone framed by a ring of pavé stones, each held in its own beads, on a slim band.',
+    alt: { front: 'The Halo ring — a centre stone framed in pavé', back: 'The Halo ring — the halo gallery and inner band' },
+    options: [METAL, RING_SIZE, CENTRE_CUT, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, { key: 'shoulders', label: 'Shoulders', choices: ['Plain', 'Pavé'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'R3', name: 'The Pavé Band', category: 'ring', ...tmpl('R3', 'pave-band'),
+    summary: 'A rounded band with a line of pavé stones across the top, set in beads flush with the metal.',
+    alt: { front: 'The Pavé Band — a line of pavé stones across a rounded band', back: 'The Pavé Band — the plain inside of the band' },
+    options: [METAL, RING_SIZE, { key: 'pave', label: 'Pavé', choices: ['Across the top', 'Half way round', 'All the way round'] }, { key: 'width', label: 'Width', choices: ['2.5 mm', '3 mm', '4 mm'] }, STONES],
+  },
+  {
+    code: 'R4', name: 'The Wedding Band', category: 'ring', ...tmpl('R4', 'wedding-band'),
+    summary: 'A classic polished band with a domed outside and a comfort-fit inside.',
+    alt: { front: 'The Wedding Band — a polished domed band', back: 'The Wedding Band — the comfort-fit inside' },
+    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['3 mm', '4 mm', '5 mm', '6 mm'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A date'] }],
+  },
+  {
+    code: 'R5', name: 'The Signet', category: 'ring', ...tmpl('R5', 'signet-ring'),
+    summary: 'A solid signet with a flat oval face ready for your initials or crest, and a hollowed back for comfort.',
+    alt: { front: 'The Signet ring — a flat oval face on a tapered band', back: 'The Signet ring — the hollowed back' },
+    options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'engrave', label: 'Engraving', choices: ['Plain', 'Initials', 'Crest'] }],
+  },
+  {
+    code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),
+    summary: 'A single stone in four round claws hung from a polished bail: wear it on your own chain or ours.',
+    alt: { front: 'The Solitaire Charm — one stone in four claws under a bail', back: 'The Solitaire Charm — the gallery and bail from behind' },
+    options: [METAL, CENTRE_CUT, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'chain', label: 'Chain', choices: ['No chain', '40 cm', '45 cm', '50 cm'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'E3', name: 'The Solitaire Stud', category: 'earrings', ...tmpl('E3', 'solitaire-stud'),
+    summary: 'A pair of solitaire studs, each stone in four round claws on a solder pad, with a post and butterfly back.',
+    alt: { front: 'The Solitaire Stud — a stone in four claws', back: 'The Solitaire Stud — the pad and post' },
+    options: [METAL, { key: 'centre', label: 'Stone size', choices: ['0.25 ct each', '0.5 ct each', '0.75 ct each', '1 ct each'] }, { key: 'back', label: 'Earring back', choices: ['Push back', 'Screw back'] }, STONES, CENTRE_STONE],
   },
 ];
 

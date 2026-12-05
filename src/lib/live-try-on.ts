@@ -4,7 +4,7 @@
 import housePieces from './boutique-house-pieces.json';
 import { CUSTOM_DESIGNS } from './custom-designs';
 
-export const LIVE_TRY_ON_ENABLED = true;
+export const LIVE_TRY_ON_ENABLED = false;   // off: the owner judged it not good enough (Dec 2026)
 
 /** Pieces worn on the wrist: the live try-on handles these. */
 export const LIVE_TRY_ON_CATEGORIES = ['watch', 'bracelet'] as const;

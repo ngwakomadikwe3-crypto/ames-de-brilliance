@@ -5,7 +5,7 @@ import type { CustomDesign } from './custom-designs';
 
 const METAL: [RegExp, string][] = [[/yellow gold/i, 'gold'], [/rose gold/i, 'rose-gold'], [/white gold/i, 'white-gold'], [/platinum/i, 'palladium']];
 /** The accents as the house gemstones the studio renders (ruby: the red of the house red diamond, until a ruby joins). */
-export const ACCENT_GEM: Record<string, string> = { Sapphire: 'stone-sapphire', Ruby: 'stone-red-diamond', Emerald: 'stone-emerald' };
+export const ACCENT_GEM: Record<string, string> = { Diamond: 'stone-diamond', Sapphire: 'stone-sapphire', Ruby: 'stone-red-diamond', Emerald: 'stone-emerald' };
 
 export function designLiveUrl(design: Pick<CustomDesign, 'glb' | 'category'>, choice: Record<string, string>): string {
   if (!design.glb) return '';

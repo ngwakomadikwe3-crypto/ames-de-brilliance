@@ -1,6 +1,6 @@
 // The old try-ons (3D hand, portrait, set, saved hand, camera size guide) stay switched off by one switch
-// (src/lib/try-on.ts). The only try-on in the app is the live camera wrist try-on (src/lib/live-try-on.ts):
-// point the phone at your wrist, the watch sits on it, a strip along the bottom swaps pieces.
+// (src/lib/try-on.ts). The live camera wrist try-on (src/lib/live-try-on.ts) is built but switched off too:
+// the owner judged it not good enough (Dec 2026). Its code stays, ready to switch back on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -28,9 +28,10 @@ test('no landing page promises a try-on', () => {
     assert.ok(!/try[- ]on|try it on/i.test(read(f)), f);
 });
 
-test('live wrist try-on: on, for watches and bracelets only', () => {
+test('live wrist try-on: off, and only ever for watches and bracelets', () => {
   const lib = read('src/lib/live-try-on.ts');
-  assert.match(lib, /export const LIVE_TRY_ON_ENABLED = true;/);
+  assert.match(lib, /export const LIVE_TRY_ON_ENABLED = false;/);
+  assert.match(lib, /return LIVE_TRY_ON_ENABLED && /, 'every way in goes through the switch');
   assert.match(lib, /LIVE_TRY_ON_CATEGORIES = \['watch', 'bracelet'\] as const/);
 });
 
