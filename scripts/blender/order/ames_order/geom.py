@@ -57,6 +57,28 @@ def mesh_object(name, verts, faces, coll, smooth=True):
 
 
 # --- ring shank -----------------------------------------------------------------------------------------------------
+def fillet_polygon(pts, radius, min_turn_deg=25.0, n=4, at=None):
+    """Round every corner of a closed 2D polygon that turns by more than min_turn_deg, with a quadratic arc cut back
+    by up to `radius` along each edge: polished edges instead of knife corners, sizes otherwise unchanged."""
+    out = []
+    k = len(pts)
+    for i in range(k):
+        a, b, c = Vector(pts[i - 1]), Vector(pts[i]), Vector(pts[(i + 1) % k])
+        u, v = a - b, c - b
+        if u.length < 1e-9 or v.length < 1e-9:
+            continue
+        turn = math.degrees(math.pi - u.angle(v))
+        if (at is not None and i not in at) or (at is None and turn < min_turn_deg):
+            out.append(tuple(b)); continue
+        t = min(radius, u.length * 0.45, v.length * 0.45)
+        p0, p2 = b + u.normalized() * t, b + v.normalized() * t
+        for j in range(n + 1):
+            s_ = j / n
+            q = p0 * (1 - s_) ** 2 + b * (2 * (1 - s_) * s_) + p2 * s_ * s_
+            out.append((q.x, q.y))
+    return out
+
+
 # style: (outer edge height as a share of t, inner edge rise as a share of t, outer shape)
 PROFILES = {
     'comfort': (0.55, 0.22, 'dome'),   # domed outside, gently domed inside (slides over the knuckle)
@@ -85,7 +107,10 @@ def shank_profile(style, w, t, n=40):
         outer.append((ro, y))
         inner.append((ri, -y))
     pts = outer + inner                                           # top from +y to -y, then the inside back to +y
-    return pts
+    # polished edges, not knife corners: always the same four corners, so every section of a tapering shank has the
+    # same number of points
+    corners = {0, half, half + 1, len(pts) - 1}
+    return fillet_polygon(pts, min(0.35, 0.18 * t, 0.12 * w), at=corners)
 
 
 def shank(name, coll, inner_d, style='comfort', width=(2.2, 2.6), thickness=(1.6, 2.0), segments=288, prof_n=40):
@@ -119,8 +144,9 @@ def shank_surface(inner_d, thickness, a):
 
 
 # --- wires, rings, posts --------------------------------------------------------------------------------------------
-def sweep(name, coll, path, radius, closed=False, sides=20, caps=True):
-    """A round wire of `radius` along `path` (list of Vectors)."""
+def sweep(name, coll, path, radius, closed=False, sides=32, caps=True, radius_up=None, up=None):
+    """A wire of `radius` along `path` (list of Vectors). radius_up: a different radius toward the path's normal
+    (for a flat-oval section, e.g. a low, wide base ring); the normal starts as world +Z where it can."""
     n = len(path)
     verts, faces = [], []
     prev_n = None
@@ -130,15 +156,17 @@ def sweep(name, coll, path, radius, closed=False, sides=20, caps=True):
         else:
             t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
         if prev_n is None:
-            a = Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))
+            a = (up.normalized() if up is not None and abs(t.dot(up.normalized())) < 0.9 else
+                 (Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))))
             nrm = (a - t * a.dot(t)).normalized()
         else:
             nrm = (prev_n - t * prev_n.dot(t)).normalized()
         prev_n = nrm
         b = t.cross(nrm)
+        ru = radius if radius_up is None else radius_up
         for j in range(sides):
             u = TAU * j / sides
-            verts.append(p + (nrm * math.cos(u) + b * math.sin(u)) * radius)
+            verts.append(p + nrm * (math.cos(u) * ru) + b * (math.sin(u) * radius))
     rings = n if closed else n - 1
     for i in range(rings):
         i2 = (i + 1) % n
@@ -155,7 +183,7 @@ def sweep(name, coll, path, radius, closed=False, sides=20, caps=True):
     return mesh_object(name, verts, faces, coll)
 
 
-def circle_path(center, radius, normal=Vector((0, 0, 1)), n=96, rx=None, ry=None):
+def circle_path(center, radius, normal=Vector((0, 0, 1)), n=160, rx=None, ry=None):
     normal = normal.normalized()
     a = Vector((1, 0, 0)) if abs(normal.x) < 0.9 else Vector((0, 1, 0))
     u = (a - normal * a.dot(normal)).normalized(); v = normal.cross(u)
@@ -171,20 +199,22 @@ def cylinder(name, coll, p0, p1, d, sides=24):
     return sweep(name, coll, [p0, p1], d / 2, closed=False, sides=sides)
 
 
-def band_ring(name, coll, center, r_in, r_out, z0, z1, n=128, rx_scale=1.0):
-    """A flat frame ring (rectangular section) around +Z: halos and bezels."""
+def band_ring(name, coll, center, r_in, r_out, z0, z1, n=192, rx_scale=1.0, edge=0.22):
+    """A frame ring around +Z (halos, bezels): a rectangular section with polished, rounded edges."""
+    sec = fillet_polygon([(r_in, z0), (r_out, z0), (r_out, z1), (r_in, z1)], min(edge, (r_out - r_in) * 0.3, (z1 - z0) * 0.3), n=5)
+    m = len(sec)
     verts, faces = [], []
     for i in range(n):
         a = TAU * i / n
         c, s = math.cos(a), math.sin(a)
-        for rr, z in ((r_in, z0), (r_out, z0), (r_out, z1), (r_in, z1)):
+        for rr, z in sec:
             verts.append(center + Vector((c * rr * rx_scale, s * rr, z)))
     for i in range(n):
         i2 = (i + 1) % n
-        for j in range(4):
-            j2 = (j + 1) % 4
-            faces.append((i * 4 + j, i * 4 + j2, i2 * 4 + j2, i2 * 4 + j))
-    return mesh_object(name, verts, faces, coll, smooth=False)
+        for j in range(m):
+            j2 = (j + 1) % m
+            faces.append((i * m + j, i * m + j2, i2 * m + j2, i2 * m + j))
+    return mesh_object(name, verts, faces, coll, smooth=True)
 
 
 def frame_from(origin, z_axis, y_hint=Vector((0, 1, 0))):

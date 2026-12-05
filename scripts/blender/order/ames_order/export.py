@@ -68,7 +68,32 @@ def order_sheet(build, checks, out_dir, name):
     return '\n'.join(lines)
 
 
-def export_order(build, checks, out_dir, name, preview=True):
+def studio_script():
+    """The AMES photo studio (Cycles), next to this package or in the AMES repo."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for c in (os.path.join(here, '..', 'ames_photo_studio.py'), os.path.join(here, '..', '..', 'ames_photo_studio.py'),
+              os.path.join(here, 'ames_photo_studio.py')):
+        if os.path.exists(c):
+            return os.path.abspath(c)
+    return None
+
+
+def photo(blend, out_png, res=1000, spp=128):
+    """A studio photograph of the order (polished metal, refracting stones, studio lights) in its own Blender process."""
+    import subprocess, sys
+    script = studio_script()
+    if not script:
+        return None
+    if bpy.app.binary_path and os.path.basename(bpy.app.binary_path).lower().startswith('blender'):
+        cmd = [bpy.app.binary_path, '-b', '--factory-startup', '--python', script, '--', blend, out_png]
+    else:
+        cmd = [sys.executable, script, blend, out_png]
+    cmd += ['--mm', '--res', str(res), '--spp', str(spp)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return out_png if r.returncode == 0 and os.path.exists(out_png) else None
+
+
+def export_order(build, checks, out_dir, name, preview=True, studio=False):
     from .checks import clean_mesh, repair_mesh, stl_watertight
     os.makedirs(out_dir, exist_ok=True)
     me, _ = clean_mesh(build.metal, triangulate=True)  # evaluated metal, Boolean fragments removed, split cleanly
@@ -102,4 +127,49 @@ def export_order(build, checks, out_dir, name, preview=True):
     text = order_sheet(build, checks, out_dir, name)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, f'{name}.blend'))
     files['blend'] = os.path.join(out_dir, f'{name}.blend')
+    if studio:
+        scene = _photo_blend(build, out_dir, name)
+        shot = photo(scene, os.path.join(out_dir, f'{name}-photo.png'))
+        for tmp in (scene, os.path.join(out_dir, f'.{name}-photo.blend'), scene + '1', os.path.join(out_dir, f'.{name}-photo.blend1')):
+            if os.path.exists(tmp):
+                os.remove(tmp)                     # the studio's working files
+        if shot:
+            files['photo'] = shot
     return files, text
+
+
+def _photo_blend(build, out_dir, name):
+    """A small .blend with just the finished metal and the stones (no Boolean parts or cutters) for the studio."""
+    from .checks import clean_mesh
+    path = os.path.join(out_dir, f'.{name}-photo.blend')
+    me, _ = clean_mesh(build.metal)
+    me.materials.clear()
+    for m in build.metal.data.materials:
+        me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(f'{name} metal', me); ob.matrix_world = build.metal.matrix_world.copy()
+    ob['ames_optical_mode'] = 'conductor'
+    keep = {ob} | {g for g in build.gems if g.name in bpy.data.objects}
+    bpy.context.scene.collection.objects.link(ob)
+    data = set(keep)
+    bpy.data.libraries.write(path, data, fake_user=True)
+    bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    # libraries.write stores datablocks; build a scene file the studio can open
+    import subprocess, sys
+    return _scene_from_library(path, out_dir, name)
+
+
+def _scene_from_library(lib, out_dir, name):
+    path = os.path.join(out_dir, f'.{name}-studio.blend')
+    code = ("import bpy;bpy.ops.wm.read_homefile(use_empty=True);"
+            f"\nwith bpy.data.libraries.load({lib!r}) as (src, dst): dst.objects = src.objects"
+            "\nfor o in dst.objects: bpy.context.scene.collection.objects.link(o)"
+            "\nu=bpy.context.scene.unit_settings;u.system='METRIC';u.scale_length=0.001;u.length_unit='MILLIMETERS'"
+            f"\nbpy.ops.wm.save_as_mainfile(filepath={path!r})")
+    import subprocess, sys
+    if bpy.app.binary_path and os.path.basename(bpy.app.binary_path).lower().startswith('blender'):
+        subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python-expr', code], capture_output=True)
+    else:
+        subprocess.run([sys.executable, '-c', code], capture_output=True)
+    return path

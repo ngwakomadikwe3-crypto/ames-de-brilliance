@@ -28,11 +28,12 @@ def unregister():
         ui.unregister()
 
 
-def build_order(spec, out_dir=None, name='order', preview=True):
-    """Build, check and (if out_dir) export one order. Returns (build, checks, files, sheet text)."""
+def build_order(spec, out_dir=None, name='order', preview=True, studio=False):
+    """Build, check and (if out_dir) export one order; studio=True adds a Cycles studio photo. Returns
+    (build, checks, files, sheet text)."""
     b = pieces.build(spec)
     res = checks.run(b)
     files, text = ({}, '')
     if out_dir:
-        files, text = export.export_order(b, res, out_dir, name, preview=preview)
+        files, text = export.export_order(b, res, out_dir, name, preview=preview, studio=studio)
     return b, res, files, text

@@ -49,6 +49,7 @@ class AMES_Order(PropertyGroup):
     bail_inner: FloatProperty(name='Bail opening', default=3.0, min=1.5, max=8.0, unit='LENGTH')
     out_dir: StringProperty(name='Export folder', subtype='DIR_PATH', default='//orders/')
     order_name: StringProperty(name='Order', default='order-001')
+    studio: BoolProperty(name='Studio photo', default=False, description='Also render a studio photograph (Cycles, takes a few minutes)')
     result: StringProperty(default='')
 
     def spec(self):
@@ -97,7 +98,7 @@ class AMES_OT_export(Operator):
             bpy.ops.ames_order.build()
         b, res = _last['build'], checks.run(_last['build'])
         out = bpy.path.abspath(o.out_dir)
-        files, text = export.export_order(b, res, out, o.order_name)
+        files, text = export.export_order(b, res, out, o.order_name, studio=o.studio)
         self.report({'INFO'}, f'Exported {len(files)} files to {out}')
         return {'FINISHED'}
 
@@ -147,6 +148,7 @@ class AMES_PT_order(Panel):
                 box.label(text=w[:90], icon='INFO')
         L.separator()
         L.prop(o, 'order_name'); L.prop(o, 'out_dir')
+        L.prop(o, 'studio')
         L.operator('ames_order.export', icon='EXPORT')
 
 

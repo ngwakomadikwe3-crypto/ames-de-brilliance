@@ -27,12 +27,27 @@ This is the setting JewelCraft expects: in a metre-scale scene its prongs come o
    - `order-preview.glb`: the metal with stones, for showing the client or the app;
    - `order.txt` and `order.json`: the order sheet (size, inner diameter, weight in your metal and every other,
      resin weight, carats, check results, sprue hint, the rules used);
-   - `order.blend`: the editable build.
+   - `order.blend`: the editable build;
+   - `order-photo.png` (with `--photo`, or **Studio photo** ticked): a studio photograph on a transparent
+     background, made with the AMES photo studio (Cycles, the same light tent as the app).
+
+### The finish
+
+Every template is built for a finished look, not a clay model:
+
+- **Metal:** polished yellow, white or rose gold, platinum or silver, picked by the order's metal. Shanks have
+  softly rounded edges (no knife edges to file off after casting); bands have a comfort-fit, rounded section.
+- **Stones:** refracting diamond (or the coloured stone named in the order) with real dispersion.
+- **Heads:** prongs rise from a smooth oval base ring that sits on the shank, so there is no sliver to clean up.
+- **Studs:** the head sits on a solder pad; the post (`order-post-solder.stl`) is soldered to the pad.
+- **Pendants:** the bail is joined to the base ring by a short 0.8 mm link at the point with the most room
+  between prongs, so it never touches a stone.
 
 ## 3. Making orders from a terminal (batch)
 
 ```
 blender -b --python order_build.py -- specs/solitaire.json out/ client-0412
+blender -b --python order_build.py -- specs/solitaire.json out/ client-0412 --photo   # plus a studio photograph
 blender -b --python order_batch.py -- specs/solitaire.json out/ --sizes H,J,L,N,P,R,T,V
 blender -b --python order_batch.py -- specs/halo.json out/ --orders orders-example.csv
 ```
@@ -179,5 +194,6 @@ caster will actually receive.
 - `order_build.py`, `order_batch.py`: command line
 - `specs/*.json`: one example per template; `orders-example.csv`: batch input
 - `test_order.py`: builds every example and fails unless all are ready for the caster
+- `ames_photo_studio.py` and `jewellery-tent-v2.hdr` (in the download, next to this folder): the studio photograph
 
 JewelCraft © Mikhail Rachinskiy, GPL-3.0: https://github.com/mrachinskiy/jewelcraft

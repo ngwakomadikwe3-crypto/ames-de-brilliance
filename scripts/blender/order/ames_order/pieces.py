@@ -77,7 +77,7 @@ class Build:
         return ob
 
     def head(self, center, axis=Vector((0, 0, 1)), base_depth=None, stone=None, prongs=None, rails=True, land=False,
-             length_dir=Vector((0, 1, 0))):
+             length_dir=Vector((0, 1, 0)), base='ring'):
         """Centre stone in claw prongs with a two-rail gallery. center: the girdle centre; axis: table direction;
         base_depth: how far below the girdle the prongs reach. land=True (rings): the prongs stop in the lower rail and
         legs curve in to land on the shank inside its width, as a cathedral basket, instead of hanging past its edges."""
@@ -91,9 +91,11 @@ class Build:
         n = int(pr.get('count', 4))
         wire = max(self.rules.min_wall, 0.85)
         rail_z = [-(pav * 0.35), -(pav * 0.82)]               # below the girdle (local)
-        depth = base_depth if base_depth is not None else pav + 1.2
         if land:
-            depth = -rail_z[1]                                 # prongs end at the base ring's centre, buried in it
+            base = 'shank'
+        # every head now ends its prongs inside the base ring (no cut-off prong ends anywhere): rings carry basket legs
+        # down to the shank, studs carry them to a solder pad, pendants stop at the ring
+        depth = -rail_z[1]                                     # prongs end at the base ring's centre, buried in it
         tip = pr.get('tip', 'claw')
         rounded = st.get('cut', 'ROUND') in ('ROUND', 'OVAL')
         pos = (45.0 if n == 4 else 30.0) if rounded else None          # fancy cuts: JewelCraft's corner placement
@@ -116,8 +118,9 @@ class Build:
             rx, ry = rx * k, ry * k
         # the two rails never graze: at least 0.35 mm clear between them, the upper one at least 0.35 mm under the girdle;
         # on shallow stones where that does not fit there is one rail (the base)
-        w_base = d + 0.5 if land else wire
-        gap = w_base / 2 + wire / 2 + 0.35
+        # the base ring: wide enough to bury each prong end (0.25 mm all round) but low and flat-oval, not a fat tube
+        base_rv = max(wire / 2, 0.45 * d + 0.12)
+        gap = base_rv + wire / 2 + 0.35
         top_limit = -(wire / 2 + 0.35)
         if rail_z[1] + gap <= top_limit:
             rail_z[0] = min(max(rail_z[0], rail_z[1] + gap), top_limit)
@@ -129,16 +132,27 @@ class Build:
             for k, z in rail_list:
                 # on rings the lower rail is the head's base ring: thicker than the prongs, so the prong ends and the
                 # basket legs both start inside it (no exposed prong end, no lip beside the leg)
-                base = land and k == 1
-                w = d + 0.5 if base else wire                  # base ring: 0.25 mm of metal all round each prong end
-                inset = 0.0                                    # on the prong line, so prong ends and leg starts are buried: their
-                if elliptic:                                   # surfaces cross cleanly instead of grazing each other
-                    path = [m @ q for q in geom.circle_path(Vector((0, 0, z)), rx, Vector((0, 0, 1)), rx=rx - inset, ry=ry - inset)]
+                is_base = k == 1
+                w = d + 0.5 if is_base else wire              # base ring: 0.25 mm of metal all round each prong end
+                if elliptic:                                   # on the prong line, so prong ends and leg starts are buried
+                    path = [m @ q for q in geom.circle_path(Vector((0, 0, z)), rx, Vector((0, 0, 1)), rx=rx, ry=ry)]
                 else:                                          # corner prongs: the rail runs through them
                     path = [m @ q for q in rounded_loop(centres, z, w / 2 + 0.4)]
-                geom.sweep(f'Gallery rail {k + 1}', self.c_parts, path, w / 2, closed=True)
+                geom.sweep(f'Gallery rail {k + 1}', self.c_parts, path, w / 2, closed=True,
+                           radius_up=base_rv if is_base else None, up=axis)
                 self.rail_paths.append((k, w, path))
-        if land:
+        if base == 'pad':
+            # a stud's basket: legs from the base ring down and in to a solder pad under the culet (the post is soldered
+            # to the pad, not cast)
+            pad_t, pad_r = 1.0, 1.0
+            zp = -(pav + 0.45 + pad_t / 2)
+            self.pad_bottom = m @ Vector((0, 0, zp - pad_t / 2))
+            geom.cylinder('Solder pad', self.c_parts, m @ Vector((0, 0, zp + pad_t / 2)), m @ Vector((0, 0, zp - pad_t / 2)), pad_r * 2)
+            for k, (px, py) in enumerate(centres):
+                top = m @ Vector((px, py, rail_z[1]))
+                bottom = m @ Vector((px * 0.22, py * 0.22, zp))
+                geom.sweep(f'Basket leg {k + 1}', self.c_parts, [top.lerp(bottom, i / 6) for i in range(7)], d / 2 * 0.94)
+        if base == 'shank':
             r_top = geom.shank_surface(self.inner_d, self.shank_t, 0.0)
             half_w = self.shank_w[1] / 2
             sink = 0.5 * self.shank_t[1]
@@ -150,7 +164,7 @@ class Build:
                 ly = math.copysign(min(abs(tw.y), max(0.0, half_w - d / 2 - 0.15)), tw.y)
                 bottom = Vector((tw.x, ly, r_top - sink))
                 path = [top.lerp(bottom, i / 6) for i in range(7)]
-                geom.sweep(f'Basket leg {k + 1}', self.c_parts, path, d / 2 * 0.94, sides=20)   # never coaxial with the prong
+                geom.sweep(f'Basket leg {k + 1}', self.c_parts, path, d / 2 * 0.94)   # never coaxial with the prong
         # the gallery is open underneath, so no light hole: JewelCraft's default hole runs 2x the stone depth below the
         # girdle and would slice the shank or the halo frame
         if rounded:
@@ -261,6 +275,7 @@ class Build:
         base.hide_render = True
         self.metal = metal
         metal['ames_order'] = repr(self.spec)
+        dress(self)
         return metal
 
 
@@ -343,6 +358,30 @@ def snap_prongs_to_outline(prong_objs, gem_matrix, a, b, d, overlap=0.3):
 
 
 def rounded_loop(points, z, r_min, n=10):
+    """Rounded loop whose corner arcs still pass through the given points (the prong centres): each corner is pushed
+    out by exactly what the rounding pulls in, so a prong standing on a corner stays buried in the rail."""
+    P = [Vector((x, y, 0)) for x, y in points]
+    k = len(P)
+    if k < 3:
+        return _rounded_loop(points, z, r_min, n)
+    moved = []
+    for i in range(k):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % k]
+        u, v = (a - b), (c - b)
+        if u.length < 1e-6 or v.length < 1e-6:
+            moved.append(b); continue
+        la, lc = u.length, v.length
+        u.normalize(); v.normalize()
+        ang = math.acos(max(-1.0, min(1.0, u.dot(v))))
+        t = min(r_min / max(math.tan(ang / 2), 1e-3), 0.45 * la, 0.45 * lc)
+        inward = (u + v)
+        if inward.length < 1e-6:
+            moved.append(b); continue
+        moved.append(b - inward.normalized() * (0.5 * t * math.cos(ang / 2)))   # the arc's midpoint lands on b
+    return _rounded_loop([(q.x, q.y) for q in moved], z, r_min, n)
+
+
+def _rounded_loop(points, z, r_min, n=10):
     """A closed loop round the prong centres with every corner rounded to at least r_min (so a thick wire swept along
     it can never fold into itself at a sharp pear or heart tip). Corners are cut tangentially and joined with a
     quadratic arc; straight runs stay straight."""
@@ -415,6 +454,67 @@ def split_islands(ob):
     return out
 
 
+# ---- materials: real metal and stones for previews, the app and the studio photo -------------------------------
+METAL_LOOK = {          # linear base colour, roughness (hand polish, not chrome)
+    'yellow': ((1.0, 0.77, 0.34), 0.10), 'rose': ((0.97, 0.64, 0.53), 0.10),
+    'white': ((0.86, 0.86, 0.84), 0.09), 'silver': ((0.97, 0.96, 0.94), 0.11), 'platinum': ((0.82, 0.81, 0.79), 0.10),
+}
+STONE_LOOK = {          # JewelCraft stone -> (studio gem id, IOR, linear colour)
+    'DIAMOND': ('diamond', 2.417, (1, 1, 1)), 'SAPPHIRE': ('stone-sapphire', 1.762, (0.07, 0.16, 0.72)),
+    'RUBY': ('stone-ruby', 1.762, (0.74, 0.0, 0.03)), 'EMERALD': ('stone-emerald', 1.577, (0.04, 0.45, 0.13)),
+    'TANZANITE': ('stone-tanzanite', 1.69, (0.23, 0.15, 0.71)), 'MORGANITE': ('stone-morganite', 1.585, (0.94, 0.62, 0.62)),
+    'AQUAMARINE': ('stone-aquamarine', 1.577, (0.42, 0.72, 0.84)), 'AMETHYST': ('stone-amethyst', 1.544, (0.45, 0.17, 0.62)),
+    'CITRINE': ('stone-citrine', 1.544, (0.96, 0.62, 0.12)), 'GARNET': ('stone-garnet', 1.79, (0.45, 0.02, 0.04)),
+    'PERIDOT': ('stone-peridot', 1.67, (0.27, 0.66, 0.01)), 'SPINEL': ('stone-spinel', 1.718, (0.29, 0.1, 0.49)),
+    'TOPAZ': ('stone-topaz', 1.62, (0.2, 0.61, 1.0)), 'TOURMALINE': ('stone-tourmaline', 1.624, (0.02, 0.22, 0.05)),
+    'CUBIC_ZIRCONIA': ('diamond', 2.15, (1, 1, 1)), 'ZIRCON': ('stone-zircon', 1.93, (0.88, 0.42, 0.11)),
+}
+
+
+def metal_material(metal):
+    key = ('yellow' if 'Yellow' in metal else 'rose' if 'Rose' in metal else 'silver' if 'Silver' in metal
+           else 'platinum' if ('Platinum' in metal or 'Palladium' in metal) else 'white')
+    name = metal if key != 'white' else f'{metal} (white metal)'
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get('Principled BSDF')
+    col, rough = METAL_LOOK[key]
+    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Metallic'].default_value = 1.0
+    b.inputs['Roughness'].default_value = rough
+    m.diffuse_color = (*col, 1); m.metallic = 1.0; m.roughness = rough
+    return m
+
+
+def stone_material(stone):
+    gid, ior, col = STONE_LOOK.get(stone, STONE_LOOK['DIAMOND'])
+    name = 'Diamond' if gid == 'diamond' else f'Gem {stone.title()}'
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = 0.0
+    b.inputs['IOR'].default_value = ior
+    b.inputs['Transmission Weight'].default_value = 1.0
+    m.diffuse_color = (*col, 0.55)
+    return m, gid
+
+
+def dress(build):
+    """Real materials on the piece: polished metal in the alloy's colour, stones as clear refracting gems (coloured
+    stones carry their colour inside). The glTF preview, the app and the studio photo all read these."""
+    if build.metal is not None:
+        build.metal.data.materials.clear(); build.metal.data.materials.append(metal_material(build.spec['metal']))
+        build.metal['ames_optical_mode'] = 'conductor'
+    for g in build.gems:
+        if g.name not in bpy.data.objects:
+            continue
+        m, gid = stone_material(g['gem']['stone'])
+        g.data = g.data.copy() if g.data.users > 1 else g.data
+        g.data.materials.clear(); g.data.materials.append(m)
+        g['ames_optical_mode'] = 'closed-dielectric-visual'
+        if gid != 'diamond':
+            g['ames_gemstone_id'] = gid
+
+
 # ---- the templates -------------------------------------------------------------------------------------------------
 def head_height(b, r_top, st, pav):
     """Girdle height for a raised head: the culet clears the shank by 0.3 mm and the base ring (lower rail) clears it
@@ -473,10 +573,13 @@ def pave_band(b: Build):
     sp = b.spec['pave']; melee = float(sp.get('melee', 1.3))
     domed = b.spec['shank'].get('style', 'comfort') in ('d', 'knife', 'comfort')
     # a domed top falls away at the edges, so seats near the edge need more width than on a flat top
-    w_need = melee + 2 * (b.rules.metal_between_seats + (0.3 if domed else 0.0))
+    # (+0.2: the polished, rounded edges take a little metal from beside the seats)
+    w_need = melee + 2 * (b.rules.metal_between_seats + 0.2 + (0.3 if domed else 0.0))
     sh = b.spec['shank']
     w = [max(x, w_need) for x in sh['width']]
     t = [max(x, b.rules.shank_min_thickness, melee * 0.43 + 0.9) for x in sh['thickness']]
+    if float(sp.get('arc_deg', 120)) >= 359:          # eternity: stones all round, so the full thickness all round
+        t = [max(t)] * 2
     b.shank(width=w, thickness=t)
     b.pave_on_shank(melee, float(sp.get('arc_deg', 120)))
     return b.combine()
@@ -577,22 +680,24 @@ def pendant(b: Build):
     crown, pav = jc.gem_z(probe); dims = jc.gem_dims(probe); bpy.data.objects.remove(probe)
     # the stone faces the wearer's front (-Y); a closed bail above the top
     axis = Vector((0, -1, 0))
-    g, d = b.head(Vector((0, 0, 0)), axis=axis, base_depth=pav + 0.9, length_dir=Vector((0, 0, 1)))   # length hangs vertical
+    g, d = b.head(Vector((0, 0, 0)), axis=axis, length_dir=Vector((0, 0, 1)), base='ring')   # length hangs vertical
     wire = max(float(pd.get('wire', 1.1)), b.rules.min_wall + 0.2)
     inner = float(pd.get('bail_inner', 3.0))
     top = dims.y / 2 + d * 0.2 + wire * 0.5
     # the bail link rises from the highest point of the rail nearest the front (on a heart that is not on the centre
     # line: its top dips between the lobes), buried in the rail tube and in the loop tube
-    k, w, path = min(b.rail_paths, key=lambda r: r[0])
+    k, w, path = max(b.rail_paths, key=lambda r: r[0])   # the base ring: the deepest, sturdiest rail
     zmax = max(q.z for q in path)
     ax = b.head_axis
     def clearance(q):                                # distance from the prongs, measured across the head's axis
         return min(((q - p) - ax * (q - p).dot(ax)).length for p in b.prong_world) if b.prong_world else 9.0
     top_pt = max((q for q in path if q.z >= zmax - 0.8), key=clearance)   # high on the rail, clear of the prongs
     loop_r = inner / 2 + wire / 2
-    c = Vector((top_pt.x, top_pt.y, top_pt.z + 0.6 + loop_r))
+    c = Vector((top_pt.x, top_pt.y, top_pt.z + (d + 0.5) / 2 + 0.6 + loop_r))   # loop clear of the base ring by 0.6 mm
     geom.ring_wire('Bail', b.c_parts, c, loop_r, wire, normal=Vector((1, 0, 0)))
-    geom.cylinder('Bail link', b.c_parts, top_pt, Vector((top_pt.x, top_pt.y, top_pt.z + 0.6)), wire)   # fatter than the rail: crosses it cleanly
+    # 0.8 mm: clearly thinner than the base ring's depth, so its end is buried in the ring and it leaves at a clean angle
+    link_d = max(b.rules.min_wall, 0.8)
+    geom.cylinder('Bail link', b.c_parts, top_pt, Vector((top_pt.x, top_pt.y, top_pt.z + 0.6 + (d + 0.5) / 2)), link_d)
     b.sprue_at = Vector((0, pav + 0.9, 0))
     b.notes.append(f'bail opening {inner} mm: passes chains up to about {inner - 0.6:.1f} mm')
     return b.combine()
@@ -603,13 +708,13 @@ def stud(b: Build):
     st = b.spec['stone']
     probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 5.0)), st.get('width'))
     crown, pav = jc.gem_z(probe); bpy.data.objects.remove(probe)
-    g, d = b.head(Vector((0, 0, 0)), base_depth=pav + 0.9)
-    # the post: cast with the setting is weak; casters and setters solder a hard wire post. Built here as a separate
-    # part (exported alone), with the butterfly notch.
+    g, d = b.head(Vector((0, 0, 0)), base='pad')
+    # the post: cast with the setting it is weak; it is a hard wire soldered to the pad. Built as a separate part
+    # (exported alone).
     post = bpy.data.collections.get('Post') or geom.collection('Post', b.root)
-    pz = -(pav + 0.9)
+    pz = b.pad_bottom.z
     geom.cylinder('Post (solder, do not cast)', post, Vector((0, 0, pz + 0.3)), Vector((0, 0, pz - float(sd['post_len']))), float(sd['post_d']))
-    b.notes.append('post exported separately: solder a 0.8 mm hard wire post (stronger than cast)')
+    b.notes.append('post exported separately: solder a 0.8 mm hard wire post to the pad (stronger than cast)')
     b.sprue_at = Vector((0, 0, pz))
     return b.combine()
 
