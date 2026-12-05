@@ -1,0 +1,3 @@
+{"piece": "signet", "size": "T", "metal": "Silver Sterling",
+ "signet": {"face": "oval", "length": 14.0, "width": 12.0, "height": 2.4, "hollow": true, "engrave": "NM"},
+ "shank": {"style": "d", "width": [3.0, 8.0], "thickness": [1.8, 2.6]}}

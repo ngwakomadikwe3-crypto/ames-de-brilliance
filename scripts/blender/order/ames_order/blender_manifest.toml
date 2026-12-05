@@ -1,0 +1,11 @@
+schema_version = "1.0.0"
+id = "ames_order"
+version = "1.0.0"
+name = "AMES Order Templates"
+tagline = "Custom-by-order rings, pendants and studs on JewelCraft, checked for casting"
+maintainer = "House of AMES"
+type = "add-on"
+tags = ["Modeling", "Mesh"]
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later"]
+permissions = { files = "Export STL, GLB and order sheets for the caster" }

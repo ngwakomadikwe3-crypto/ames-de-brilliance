@@ -1,0 +1,629 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Order templates. A piece is rebuilt from its order spec (a dict / JSON), never edited by hand: change the size,
+stone, prongs or metal in the spec and build again. Stones, prongs and seats come from JewelCraft; shanks, galleries,
+halos, bails and signet faces are swept from absolute-mm profiles, so nothing stretches between sizes.
+
+Metal parts are unioned and the seats cut with live Boolean modifiers (Manifold solver, Exact on older Blender) on one "Metal" object, so the
+.blend stays editable; checks and exports read the evaluated result."""
+
+import math
+
+import bpy
+from mathutils import Matrix, Vector
+
+from . import geom, jc
+from .rules import Rules, uk_to_inner_diameter
+
+# Blender 4.5+ has the Manifold solver: watertight output from watertight inputs, and much faster than Exact.
+SOLVER = 'MANIFOLD' if 'MANIFOLD' in {i.identifier for i in bpy.types.BooleanModifier.bl_rna.properties['solver'].enum_items} else 'EXACT'
+
+DEFAULTS = {
+    'piece': 'solitaire',
+    'size': 'N',
+    'metal': 'Yellow Gold 18K',
+    'stone': {'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 6.5},
+    'prongs': {'count': 4, 'tip': 'claw'},
+    'shank': {'style': 'comfort', 'width': [2.0, 2.4], 'thickness': [1.5, 1.8]},
+    'halo': {'melee': 1.3},
+    'pave': {'melee': 1.3, 'arc_deg': 120},
+    'signet': {'face': 'oval', 'length': 14.0, 'width': 12.0, 'height': 2.4, 'hollow': True, 'engrave': ''},
+    'pendant': {'bail_inner': 3.0, 'wire': 1.1},
+    'stud': {'post_d': 0.8, 'post_len': 10.0},
+}
+
+
+def merged(spec):
+    out = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULTS.items()}
+    for k, v in (spec or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k].update(v)
+        else:
+            out[k] = v
+    return out
+
+
+class Build:
+    def __init__(self, spec):
+        self.spec = merged(spec)
+        self.rules = Rules(self.spec['metal'])
+        self.notes = []
+        root = geom.collection('AMES Order', clear=True)
+        self.c_parts = geom.collection('Metal parts', root)
+        self.c_cut = geom.collection('Seat cutters', root)
+        self.c_gems = geom.collection('Gems', root)
+        self.c_out = geom.collection('Piece', root)
+        self.root = root
+        self.gems = []
+        self.metal = None
+        self.inner_d = None
+        self.sprue_at = None
+        self.soft_zones = []        # (test(point) -> bool, label): thin spots here are by design, reported as notes
+
+    # ---- shared parts ------------------------------------------------------------------------------------------
+    def shank(self, width=None, thickness=None):
+        sp = self.spec['shank']
+        self.inner_d = uk_to_inner_diameter(self.spec['size'])
+        w = list(width or sp['width']); t = list(thickness or sp['thickness'])
+        r = self.rules
+        if min(t) < r.shank_min_thickness:
+            self.notes.append(f'shank thickness raised to {r.shank_min_thickness} mm (caster minimum)')
+            t = [max(x, r.shank_min_thickness) for x in t]
+        if min(w) < r.shank_min_width:
+            self.notes.append(f'shank width raised to {r.shank_min_width} mm (caster minimum)')
+            w = [max(x, r.shank_min_width) for x in w]
+        self.shank_w, self.shank_t = w, t
+        ob = geom.shank('Shank', self.c_parts, self.inner_d, sp.get('style', 'comfort'), tuple(w), tuple(t))
+        self.sprue_at = Vector((0, 0, -self.inner_d / 2 - t[0]))   # 6 o'clock, outside
+        return ob
+
+    def head(self, center, axis=Vector((0, 0, 1)), base_depth=None, stone=None, prongs=None, rails=True, land=False,
+             length_dir=Vector((0, 1, 0))):
+        """Centre stone in claw prongs with a two-rail gallery. center: the girdle centre; axis: table direction;
+        base_depth: how far below the girdle the prongs reach. land=True (rings): the prongs stop in the lower rail and
+        legs curve in to land on the shank inside its width, as a cathedral basket, instead of hanging past its edges."""
+        st = stone or self.spec['stone']; pr = prongs or self.spec['prongs']
+        m = geom.frame_from(center, axis, length_dir)   # a fancy cut's length runs along length_dir (rings: the finger)
+        g = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'),
+                   matrix=m, collection=self.c_gems, name='Centre stone')
+        self.gems.append(g)
+        crown, pav = jc.gem_z(g)
+        dims = jc.gem_dims(g)
+        n = int(pr.get('count', 4))
+        wire = max(self.rules.min_wall, 0.85)
+        rail_z = [-(pav * 0.35), -(pav * 0.82)]               # below the girdle (local)
+        depth = base_depth if base_depth is not None else pav + 1.2
+        if land:
+            depth = -rail_z[1]                                 # prongs end at the base ring's centre, buried in it
+        tip = pr.get('tip', 'claw')
+        rounded = st.get('cut', 'ROUND') in ('ROUND', 'OVAL')
+        pos = (45.0 if n == 4 else 30.0) if rounded else None          # fancy cuts: JewelCraft's corner placement
+        layout_own = st.get('cut', 'ROUND') in ('ROUND', 'OVAL', 'PRINCESS', 'CUSHION', 'ASSCHER', 'RADIANT', 'SQUARE', 'OCTAGON', 'MARQUISE')
+        if not layout_own:
+            self.notes.append(f"{st.get('cut', '').title()}: prong layout from JewelCraft's preset for the shape (the order's count applies to round, oval, marquise and square-ish cuts)")
+        new, props = jc.prongs(g, self.rules, number=n if layout_own else None, z2=depth, position_deg=pos, intersection=30.0 if rounded else None,
+                               bump_scale=0.5 if tip == 'claw' else 0.85, taper=0.15 if tip == 'claw' else 0.0,
+                               collection=self.c_parts)
+        d = props['diameter']
+        self.prong_d = d
+        if rounded:                                       # put every prong on the stone's real outline
+            snap_prongs_to_outline(new, m, dims.x / 2, dims.y / 2, d)
+        centres = prong_centres(new, m)
+        rx = dims.x / 2 + d * 0.2
+        ry = dims.y / 2 + d * 0.2
+        elliptic = st.get('cut', 'ROUND') in ('ROUND', 'OVAL') or len(centres) < 3
+        if elliptic and centres:                           # fit the rail ellipse through the prongs JewelCraft placed
+            k = sum(math.sqrt((x / rx) ** 2 + (y / ry) ** 2) for x, y in centres) / len(centres)
+            rx, ry = rx * k, ry * k
+        # the two rails never graze: at least 0.35 mm clear between them, the upper one at least 0.35 mm under the girdle;
+        # on shallow stones where that does not fit there is one rail (the base)
+        w_base = d + 0.5 if land else wire
+        gap = w_base / 2 + wire / 2 + 0.35
+        top_limit = -(wire / 2 + 0.35)
+        if rail_z[1] + gap <= top_limit:
+            rail_z[0] = min(max(rail_z[0], rail_z[1] + gap), top_limit)
+            rail_list = [(0, rail_z[0]), (1, rail_z[1])]
+        else:
+            rail_list = [(1, rail_z[1])]
+        self.rail_paths = []
+        if rails:
+            for k, z in rail_list:
+                # on rings the lower rail is the head's base ring: thicker than the prongs, so the prong ends and the
+                # basket legs both start inside it (no exposed prong end, no lip beside the leg)
+                base = land and k == 1
+                w = d + 0.5 if base else wire                  # base ring: 0.25 mm of metal all round each prong end
+                inset = 0.0                                    # on the prong line, so prong ends and leg starts are buried: their
+                if elliptic:                                   # surfaces cross cleanly instead of grazing each other
+                    path = [m @ q for q in geom.circle_path(Vector((0, 0, z)), rx, Vector((0, 0, 1)), rx=rx - inset, ry=ry - inset)]
+                else:                                          # corner prongs: the rail runs through them
+                    path = [m @ q for q in rounded_loop(centres, z, w / 2 + 0.4)]
+                geom.sweep(f'Gallery rail {k + 1}', self.c_parts, path, w / 2, closed=True)
+                self.rail_paths.append((k, w, path))
+        if land:
+            r_top = geom.shank_surface(self.inner_d, self.shank_t, 0.0)
+            half_w = self.shank_w[1] / 2
+            sink = 0.5 * self.shank_t[1]
+            for k, (px, py) in enumerate(centres):
+                # straight from inside the base ring at the prong down and in to the shank: no bend, so the leg can
+                # never fold into itself; it lands inside the shank's width
+                top = m @ Vector((px, py, rail_z[1]))
+                tw = m @ Vector((px * 0.45, py * 0.45, 0))
+                ly = math.copysign(min(abs(tw.y), max(0.0, half_w - d / 2 - 0.15)), tw.y)
+                bottom = Vector((tw.x, ly, r_top - sink))
+                path = [top.lerp(bottom, i / 6) for i in range(7)]
+                geom.sweep(f'Basket leg {k + 1}', self.c_parts, path, d / 2 * 0.94, sides=20)   # never coaxial with the prong
+        # the gallery is open underneath, so no light hole: JewelCraft's default hole runs 2x the stone depth below the
+        # girdle and would slice the shank or the halo frame
+        if rounded:
+            jc.cutters([g], self.rules, hole=False, collection=self.c_cut)
+            # the seat notch leaves sharp lips on each prong at the girdle (the setter recuts the seat): thin samples
+            # there are reported as notes; anything else on the head stays strict
+            inv = m.inverted(); a_, b_ = dims.x / 2, dims.y / 2
+            def at_notch(p, inv=inv, a_=a_, b_=b_, d=d, crown=crown):
+                q = inv @ p
+                if not (-0.6 <= q.z <= crown + 0.6):
+                    return False
+                th = math.atan2(q.y, q.x)
+                edge = a_ * b_ / math.sqrt((b_ * math.cos(th)) ** 2 + (a_ * math.sin(th)) ** 2)
+                return edge - 0.3 <= math.hypot(q.x, q.y) <= edge + d + 0.1
+            self.soft_zones.append((at_notch, 'the lips of the prong seat notches (the setter recuts the seats)'))
+        else:
+            # square-ish cuts: JewelCraft places the claws just outside the corners (negative intersection) so the stone
+            # drops in; a CAD notch there would meet the claw almost tangentially and leave paper-thin walls. The claws
+            # stay whole and the setter burrs the seats at the bench, as is usual for fancy shapes.
+            self.notes.append(f"{st.get('cut', '').title()} claws left whole: the setter cuts the seats at the bench")
+        self.base_z = (m @ Vector((0, 0, rail_z[1]))).z
+        self.claw_reach = max(math.hypot(x, y) for x, y in centres) + d / 2 if centres else max(rx, ry) + d / 2
+        self.prong_world = [m @ Vector((x, y, 0)) for x, y in centres]
+        self.head_axis = axis.normalized()
+        return g, d
+
+    def melee_ring(self, center, radius, melee, axis=Vector((0, 0, 1)), z=0.0, name='Halo'):
+        """Melee round brilliants evenly round a circle with the caster's girdle-to-girdle spacing, set in shared
+        beads with JewelCraft seats."""
+        n = max(6, int(math.floor(math.tau * radius / (melee + self.rules.gem_spacing))))
+        gems = []
+        m = geom.frame_from(center, axis)
+        for i in range(n):
+            a = math.tau * i / n
+            p = m @ Vector((radius * math.cos(a), radius * math.sin(a), z))
+            g = jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, axis), collection=self.c_gems, name=f'{name} stone {i + 1}')
+            gems.append(g)
+        self.gems += gems
+        jc.beads(gems, self.rules, collection=self.c_parts)
+        jc.cutters(gems, self.rules, hole=True, collection=self.c_cut)
+        return gems
+
+    def pave_on_shank(self, melee, arc_deg):
+        """One row of melee along the top of the shank, centred on 12 o'clock (arc_deg = 360 for an eternity)."""
+        r = self.rules
+        need_w = melee + 2 * r.metal_between_seats
+        if min(self.shank_w) < need_w:
+            self.notes.append(f'shank width must be at least {need_w:.2f} mm for {melee} mm pavé')
+        R_out = lambda a: geom.shank_surface(self.inner_d, self.shank_t, a)
+        crown = melee * 0.17
+        R_gem = lambda a: R_out(a) - crown - 0.05          # the girdles' circle at angle a (thinner toward 6 o'clock)
+        pitch = melee + r.gem_spacing + 0.02
+        half = math.radians(min(arc_deg, 359.0)) / 2
+        if arc_deg >= 359:                                  # eternity: even spacing at the thinnest radius
+            k = int(math.tau * R_gem(math.pi) // pitch); step = math.tau / k; angles = [i * step for i in range(k)]
+        else:                                               # walk out from 12 o'clock, each step at the local radius
+            right = [0.0]
+            while True:
+                a = right[-1] + pitch / R_gem(right[-1])
+                if a > half:
+                    break
+                right.append(a)
+            angles = [-x for x in reversed(right[1:])] + right
+        gems = []
+        for i, a in enumerate(angles):
+            d = Vector((math.sin(a), 0, math.cos(a)))
+            p = d * (R_out(a) - crown - 0.05)                  # table just proud of the metal
+            gems.append(jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, d), collection=self.c_gems, name=f'Pavé stone {i + 1}'))
+        self.gems += gems
+        jc.beads(gems, self.rules, collection=self.c_parts)
+        # light holes right through to the inside of the ring: a hole that stops short leaves a thin skin over the finger
+        jc.cutters(gems, self.rules, hole=True, collection=self.c_cut, hole_depth=max(self.shank_t) + 3.0)
+        return gems
+
+    # ---- the metal: union the parts, cut the seats (live modifiers) -------------------------------------------
+    def combine(self):
+        import bmesh
+        for o in [o for o in self.c_parts.all_objects if o.type == 'MESH']:
+            # JewelCraft's prong caps can carry near-duplicate pole points (0.0001 mm apart): weld them in each part
+            # before the Booleans, or they surface as an open edge in the STL where a prong end is exposed
+            bm = bmesh.new(); bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.to_mesh(o.data); bm.free()
+            split_islands(o)                      # JewelCraft prongs/beads are overlapping shells (body + tip)
+        parts = [o for o in self.c_parts.all_objects if o.type == 'MESH']
+        if not parts:
+            raise RuntimeError('No metal parts were built.')
+        base = parts[0]
+        me = base.data.copy()
+        metal = bpy.data.objects.new('Metal', me)
+        metal.matrix_world = base.matrix_world.copy()
+        self.c_out.objects.link(metal)
+        others = geom.collection('Metal parts (union)', self.root)
+        for o in parts[1:]:
+            others.objects.link(o)
+        for o in parts[1:]:                       # one live Boolean per part: each union sees the result so far
+            u = metal.modifiers.new(f'Union {o.name}', 'BOOLEAN')
+            u.operation = 'UNION'; u.operand_type = 'OBJECT'; u.object = o; u.solver = SOLVER
+        cutters = [o for o in self.c_cut.all_objects if o.type == 'MESH']
+        for o in cutters:
+            d = metal.modifiers.new(f'Cut {o.name}', 'BOOLEAN')
+            d.operation = 'DIFFERENCE'; d.operand_type = 'OBJECT'; d.object = o; d.solver = SOLVER
+        for c in (self.c_parts, self.c_cut, others):
+            c.hide_render = True
+            for o in c.all_objects:
+                o.hide_set(True) if o.name in bpy.context.view_layer.objects else None
+        base.hide_render = True
+        self.metal = metal
+        metal['ames_order'] = repr(self.spec)
+        return metal
+
+
+def prong_centres(prong_objs, gem_matrix):
+    """Where JewelCraft actually put each prong, as (x, y) in the stone's frame (local mm). Round/oval stones get prongs
+    on an ellipse; princess, cushion and other square-ish cuts get them at the corners, so rails and legs must follow
+    these points rather than assume a shape."""
+    import bmesh
+    bpy.context.view_layer.update()                     # JewelCraft just made them: refresh their world matrices
+    inv = gem_matrix.inverted()
+    pts = []
+    for o in prong_objs:
+        if o.type != 'MESH':
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+        seen = set()
+        for v in bm.verts:
+            if v.index in seen:
+                continue
+            st, g = [v], []
+            seen.add(v.index)
+            while st:
+                x = st.pop(); g.append(inv @ (o.matrix_world @ x.co))
+                for e in x.link_edges:
+                    y = e.other_vert(x)
+                    if y.index not in seen:
+                        seen.add(y.index); st.append(y)
+            c = sum(g, Vector()) / len(g)
+            pts.append((c.x, c.y))
+        bm.free()
+    merged = []                                         # a prong body and its tip are two shells on one axis
+    for x, y in pts:
+        for m in merged:
+            if (m[0] - x) ** 2 + (m[1] - y) ** 2 < 0.25:
+                break
+        else:
+            merged.append((x, y))
+    merged.sort(key=lambda q: math.atan2(q[1], q[0]))
+    return merged
+
+
+def snap_prongs_to_outline(prong_objs, gem_matrix, a, b, d, overlap=0.3):
+    """Slide each JewelCraft prong (body + tip shells) along its own radius so it overlaps the stone's elliptical
+    girdle by `overlap` of its diameter. JewelCraft spaces prongs on a circle, which works for four prongs but leaves
+    the side prongs of a six-prong oval standing off the stone."""
+    import bmesh
+    bpy.context.view_layer.update()
+    for o in prong_objs:
+        if o.type != 'MESH':
+            continue
+        mw, mw_inv = o.matrix_world.copy(), o.matrix_world.inverted()
+        to_s, from_s = gem_matrix.inverted() @ mw, mw_inv @ gem_matrix
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+        seen = set(); groups = []
+        for v in bm.verts:
+            if v.index in seen:
+                continue
+            st, g = [v], []
+            seen.add(v.index)
+            while st:
+                x = st.pop(); g.append(x)
+                for e in x.link_edges:
+                    y = e.other_vert(x)
+                    if y.index not in seen:
+                        seen.add(y.index); st.append(y)
+            groups.append(g)
+        cents = [sum(((to_s @ v.co) for v in g), Vector()) / len(g) for g in groups]
+        for g, c in zip(groups, cents):
+            th = math.atan2(c.y, c.x)
+            r_edge = a * b / math.sqrt((b * math.cos(th)) ** 2 + (a * math.sin(th)) ** 2)
+            r_new = r_edge + d * (0.5 - overlap)
+            r_old = math.hypot(c.x, c.y)
+            if r_old < 1e-6:
+                continue
+            delta = Vector((math.cos(th) * (r_new - r_old), math.sin(th) * (r_new - r_old), 0))
+            for v in g:
+                v.co = from_s @ ((to_s @ v.co) + delta)
+        bm.to_mesh(o.data); bm.free()
+        o.data.update()
+
+
+def rounded_loop(points, z, r_min, n=10):
+    """A closed loop round the prong centres with every corner rounded to at least r_min (so a thick wire swept along
+    it can never fold into itself at a sharp pear or heart tip). Corners are cut tangentially and joined with a
+    quadratic arc; straight runs stay straight."""
+    P = [Vector((x, y, 0)) for x, y in points]
+    k = len(P)
+    out = []
+    for i in range(k):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % k]
+        u, v = (a - b), (c - b)
+        la, lc = u.length, v.length
+        if la < 1e-6 or lc < 1e-6:
+            continue
+        u.normalize(); v.normalize()
+        ang = math.acos(max(-1.0, min(1.0, u.dot(v))))            # interior angle at the prong
+        t = min(r_min / max(math.tan(ang / 2), 1e-3), 0.45 * la, 0.45 * lc)
+        p0, p2 = b + u * t, b + v * t
+        for j in range(n + 1):
+            s_ = j / n
+            q = p0 * (1 - s_) ** 2 + b * (2 * (1 - s_) * s_) + p2 * s_ * s_
+            out.append(Vector((q.x, q.y, z)))
+    return out
+
+
+def loop_through(points, z, n=24):
+    """A smooth closed loop (Catmull-Rom) through the prong centres at height z (stone frame)."""
+    P = [Vector((x, y, z)) for x, y in points]
+    k = len(P); out = []
+    for i in range(k):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[(i + 1) % k], P[(i + 2) % k]
+        for j in range(n):
+            t = j / n; t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    return out
+
+
+def split_islands(ob):
+    """Split a mesh object into one object per loose part (same transform), so each overlapping shell gets its own
+    Boolean union. Returns the objects (the original keeps the first island)."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
+    seen, groups = set(), []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        st, g = [v], []
+        seen.add(v.index)
+        while st:
+            x = st.pop(); g.append(x.index)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y.index not in seen:
+                    seen.add(y.index); st.append(y)
+        groups.append(set(g))
+    if len(groups) < 2:
+        bm.free(); return [ob]
+    out = []
+    for k, g in enumerate(groups):
+        b2 = bm.copy(); b2.verts.ensure_lookup_table()
+        bmesh.ops.delete(b2, geom=[v for v in b2.verts if v.index not in g], context='VERTS')
+        if k == 0:
+            b2.to_mesh(ob.data); out.append(ob)
+        else:
+            me = bpy.data.meshes.new(f'{ob.name}.{k}'); b2.to_mesh(me)
+            o2 = bpy.data.objects.new(f'{ob.name}.{k}', me); o2.matrix_world = ob.matrix_world.copy()
+            for c in ob.users_collection:
+                c.objects.link(o2)
+            out.append(o2)
+        b2.free()
+    bm.free()
+    return out
+
+
+# ---- the templates -------------------------------------------------------------------------------------------------
+def head_height(b, r_top, st, pav):
+    """Girdle height for a raised head: the culet clears the shank by 0.3 mm and the base ring (lower rail) clears it
+    by 0.5 mm, whichever is higher, so nothing in the head grazes the shank at small sizes."""
+    d = b.rules.prong_diameter(float(st.get('size', 6.5)) if not st.get('width') else min(float(st['size']), float(st['width'])))
+    return r_top + max(0.3 + pav, 0.5 + (d + 0.5) / 2 + 0.82 * pav)
+
+
+def solitaire(b: Build):
+    sh = b.shank()
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    st = b.spec['stone']                           # measure the stone first (girdle -> culet) for the head height
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'))
+    crown, pav = jc.gem_z(probe); bpy.data.objects.remove(probe)
+    girdle_z = r_top + 0.3 + pav                    # high set: the culet clears the shank by 0.3 mm
+    sink = 0.6 * b.shank_t[1]                       # prongs reach 60 % into the shank
+    b.head(Vector((0, 0, girdle_z)), land=True)
+    return b.combine()
+
+
+def halo(b: Build):
+    sh = b.shank()
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    st = b.spec['stone']; melee = float(b.spec['halo'].get('melee', 1.3))
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'))
+    crown, pav = jc.gem_z(probe); dims = jc.gem_dims(probe); bpy.data.objects.remove(probe)
+    girdle_z = head_height(b, r_top, st, pav)
+    g, d = b.head(Vector((0, 0, girdle_z)), land=True)
+    # halo just outside the claws (measured: a princess's corner claws reach further than its width), its girdles
+    # 0.3 mm below the centre girdle
+    R = max(max(dims.x, dims.y) / 2 + d * 0.8, b.claw_reach) + 0.35 + melee / 2   # 0.35: claw tips bulge past the prong
+    hz = girdle_z - 0.3
+    gems = b.melee_ring(Vector((0, 0, hz)), R, melee)
+    mpav = melee * 0.43
+    frame_w = melee + 2 * b.rules.metal_between_seats
+    z0 = hz - mpav - 0.35; z1 = hz - melee * 0.05
+    geom.band_ring('Halo frame', b.c_parts, Vector((0, 0, 0)), R - frame_w / 2, R + frame_w / 2, z0, z1)
+    # two vertical posts carry the halo down into the shank at 3 and 9 o'clock (the plane the shank runs in). The
+    # melee light holes leave only ~0.6 mm of frame between them, so the posts join the frame's outer wall (overlapping
+    # it by 0.3 mm), clear of every hole, and end just under the frame top.
+    post = max(b.rules.min_wall * 1.5, 1.2)
+    step = 360.0 / len(gems)
+    for a in (0, 180):
+        aa = math.radians(round(a / step) * step + step / 2)
+        rp = R + frame_w / 2 + post / 2 - 0.3
+        x, y = rp * math.cos(aa), rp * math.sin(aa)
+        ang = math.asin(max(-0.99, min(0.99, x / geom.shank_surface(b.inner_d, b.shank_t, 0.0))))
+        surf = geom.shank_surface(b.inner_d, b.shank_t, ang) * math.cos(ang)
+        geom.cylinder(f'Halo post {a}', b.c_parts, Vector((x, y, z1 - 0.15)), Vector((x, y, surf - 0.5 * b.shank_t[1])), post)
+    if b.spec.get('pave_shoulders'):
+        b.pave_on_shank(float(b.spec['pave'].get('melee', 1.3)), float(b.spec['pave'].get('arc_deg', 120)))
+    return b.combine()
+
+
+def pave_band(b: Build):
+    sp = b.spec['pave']; melee = float(sp.get('melee', 1.3))
+    domed = b.spec['shank'].get('style', 'comfort') in ('d', 'knife', 'comfort')
+    # a domed top falls away at the edges, so seats near the edge need more width than on a flat top
+    w_need = melee + 2 * (b.rules.metal_between_seats + (0.3 if domed else 0.0))
+    sh = b.spec['shank']
+    w = [max(x, w_need) for x in sh['width']]
+    t = [max(x, b.rules.shank_min_thickness, melee * 0.43 + 0.9) for x in sh['thickness']]
+    b.shank(width=w, thickness=t)
+    b.pave_on_shank(melee, float(sp.get('arc_deg', 120)))
+    return b.combine()
+
+
+def band(b: Build):
+    b.shank()
+    return b.combine()
+
+
+def signet(b: Build):
+    sg = b.spec['signet']
+    L, W, H = float(sg['length']), float(sg['width']), float(sg['height'])
+    sh = b.spec['shank']
+    # with a hollow back the shoulders meet the face outside the hollow (no slivers where the shank edge would
+    # otherwise skim the pocket); solid faces keep a slimmer shoulder
+    top_w = (L - 2 * (b.rules.signet_min_wall + 0.15) + 1.0) if sg.get('hollow', True) else max(W * 0.75, 6.0)
+    b.shank(width=[max(sh['width'][0], 2.8), top_w], thickness=[max(sh['thickness'][0], 1.8), 2.6])
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    top = r_top + H
+    # the face: an oval / round / cushion plate (x across the hand, y along the finger), flat top for engraving
+    n = 128; verts = []; faces = []
+    shape = sg.get('face', 'oval')
+    def outline(a, inset=0.0):
+        c, s = math.cos(a), math.sin(a)
+        if shape == 'cushion':
+            e = 0.5
+            x = (W / 2 - inset) * math.copysign(abs(c) ** e, c); y = (L / 2 - inset) * math.copysign(abs(s) ** e, s)
+        else:
+            rx = (W if shape == 'oval' else L) / 2 - inset
+            x, y = rx * c, (L / 2 - inset) * s
+        return x, y
+    z_bottom = b.inner_d / 2 + 0.4                      # the plate reaches down into the shank
+    for i in range(n):
+        x, y = outline(math.tau * i / n)
+        verts += [(x, y, z_bottom), (x, y, top - 0.35)]
+    for i in range(n):
+        x, y = outline(math.tau * i / n, 0.35)
+        verts.append((x, y, top))                        # softened top edge
+    verts += [(0, 0, z_bottom), (0, 0, top)]
+    cb, ct = len(verts) - 2, len(verts) - 1
+    for i in range(n):
+        i2 = (i + 1) % n
+        faces.append((2 * i, 2 * i2, 2 * i2 + 1, 2 * i + 1))
+        faces.append((2 * i + 1, 2 * i2 + 1, 2 * n + i2, 2 * n + i))
+        faces.append((2 * i2, 2 * i, cb))
+        faces.append((2 * n + i, 2 * n + i2, ct))
+    face = geom.mesh_object('Signet face', verts, faces, b.c_parts, smooth=False)   # length along the finger (y)
+    r_in = b.inner_d / 2
+    reach = max(L, W) / 2 + 0.5
+    pocket_bottom = r_in - (r_in - math.sqrt(max(r_in * r_in - reach * reach, 0.0))) - 0.6   # below the curved inside
+    if sg.get('hollow', True):
+        # hollow the back from the finger side, leaving the caster's signet wall all round and under the face
+        wall = b.rules.signet_min_wall + 0.15         # margin over the minimum for polishing loss
+        pv, pf = [], []
+        for i in range(n):
+            x, y = outline(math.tau * i / n, wall)
+            pv += [(x, y, pocket_bottom), (x, y, top - wall - b.rules.engrave_depth)]
+        pv += [(0, 0, pocket_bottom), (0, 0, top - wall - b.rules.engrave_depth)]
+        c0, c1 = len(pv) - 2, len(pv) - 1
+        for i in range(n):
+            i2 = (i + 1) % n
+            pf += [(2 * i, 2 * i + 1, 2 * i2 + 1, 2 * i2), (2 * i, 2 * i2, c0), (2 * i2 + 1, 2 * i + 1, c1)]
+        geom.mesh_object('Signet hollow', pv, pf, b.c_cut, smooth=False)   # open back under the face, as signets are
+        b.notes.append(f'back hollowed with a {wall} mm wall (lighter, casts cleaner)')
+    text = (sg.get('engrave') or '').strip()
+    if text:
+        cu = bpy.data.curves.new('Engraving', 'FONT'); cu.body = text; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        cu.size = min(L, W) * 0.55; cu.extrude = b.rules.engrave_depth
+        tob = bpy.data.objects.new('Engraving', cu); b.c_cut.objects.link(tob)
+        tob.location = (0, 0, top)
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(tob.evaluated_get(dg))
+        bpy.data.objects.remove(tob)
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)           # font outlines come in with split seams
+        bmesh.ops.holes_fill(bm, edges=bm.edges, sides=0)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        closed = all(e.is_manifold for e in bm.edges)
+        bm.to_mesh(me); bm.free()
+        if closed:
+            eng = bpy.data.objects.new('Engraving cutter', me); b.c_cut.objects.link(eng); eng.location = (0, 0, top)
+            depth = b.rules.engrave_depth
+            b.soft_zones.append((lambda p, top=top, depth=depth, rr=max(L, W) / 2: p.z > top - depth - 0.05 and p.x * p.x + p.y * p.y < rr * rr,
+                                 'sharp corners of the engraved letters (not structural)'))
+            b.notes.append(f'engraved "{text}" {b.rules.engrave_depth} mm deep: check line widths >= {b.rules.engrave_line_min} mm')
+        else:
+            bpy.data.meshes.remove(me)
+            b.notes.append(f'"{text}" left off the model (this font does not make a closed solid): hand or laser engrave after casting')
+    return b.combine()
+
+
+def pendant(b: Build):
+    pd = b.spec['pendant']
+    st = b.spec['stone']
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'))
+    crown, pav = jc.gem_z(probe); dims = jc.gem_dims(probe); bpy.data.objects.remove(probe)
+    # the stone faces the wearer's front (-Y); a closed bail above the top
+    axis = Vector((0, -1, 0))
+    g, d = b.head(Vector((0, 0, 0)), axis=axis, base_depth=pav + 0.9, length_dir=Vector((0, 0, 1)))   # length hangs vertical
+    wire = max(float(pd.get('wire', 1.1)), b.rules.min_wall + 0.2)
+    inner = float(pd.get('bail_inner', 3.0))
+    top = dims.y / 2 + d * 0.2 + wire * 0.5
+    # the bail link rises from the highest point of the rail nearest the front (on a heart that is not on the centre
+    # line: its top dips between the lobes), buried in the rail tube and in the loop tube
+    k, w, path = min(b.rail_paths, key=lambda r: r[0])
+    zmax = max(q.z for q in path)
+    ax = b.head_axis
+    def clearance(q):                                # distance from the prongs, measured across the head's axis
+        return min(((q - p) - ax * (q - p).dot(ax)).length for p in b.prong_world) if b.prong_world else 9.0
+    top_pt = max((q for q in path if q.z >= zmax - 0.8), key=clearance)   # high on the rail, clear of the prongs
+    loop_r = inner / 2 + wire / 2
+    c = Vector((top_pt.x, top_pt.y, top_pt.z + 0.6 + loop_r))
+    geom.ring_wire('Bail', b.c_parts, c, loop_r, wire, normal=Vector((1, 0, 0)))
+    geom.cylinder('Bail link', b.c_parts, top_pt, Vector((top_pt.x, top_pt.y, top_pt.z + 0.6)), wire)   # fatter than the rail: crosses it cleanly
+    b.sprue_at = Vector((0, pav + 0.9, 0))
+    b.notes.append(f'bail opening {inner} mm: passes chains up to about {inner - 0.6:.1f} mm')
+    return b.combine()
+
+
+def stud(b: Build):
+    sd = b.spec['stud']
+    st = b.spec['stone']
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 5.0)), st.get('width'))
+    crown, pav = jc.gem_z(probe); bpy.data.objects.remove(probe)
+    g, d = b.head(Vector((0, 0, 0)), base_depth=pav + 0.9)
+    # the post: cast with the setting is weak; casters and setters solder a hard wire post. Built here as a separate
+    # part (exported alone), with the butterfly notch.
+    post = bpy.data.collections.get('Post') or geom.collection('Post', b.root)
+    pz = -(pav + 0.9)
+    geom.cylinder('Post (solder, do not cast)', post, Vector((0, 0, pz + 0.3)), Vector((0, 0, pz - float(sd['post_len']))), float(sd['post_d']))
+    b.notes.append('post exported separately: solder a 0.8 mm hard wire post (stronger than cast)')
+    b.sprue_at = Vector((0, 0, pz))
+    return b.combine()
+
+
+TEMPLATES = {'solitaire': solitaire, 'halo': halo, 'pave_band': pave_band, 'band': band, 'signet': signet,
+             'pendant': pendant, 'stud': stud}
+
+
+def build(spec):
+    geom.setup_scene_mm()
+    jc.ensure()
+    b = Build(spec)
+    kind = b.spec['piece']
+    if kind not in TEMPLATES:
+        raise ValueError(f'Unknown piece {kind!r}: choose from {", ".join(TEMPLATES)}')
+    TEMPLATES[kind](b)
+    return b

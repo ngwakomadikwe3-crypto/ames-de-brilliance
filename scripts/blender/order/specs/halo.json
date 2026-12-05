@@ -1,0 +1,4 @@
+{"piece": "halo", "size": "L", "metal": "White Gold 18K Pd",
+ "stone": {"cut": "ROUND", "stone": "DIAMOND", "size": 5.2},
+ "prongs": {"count": 4, "tip": "claw"}, "halo": {"melee": 1.2},
+ "shank": {"style": "comfort", "width": [2.0, 2.4], "thickness": [1.5, 1.8]}}

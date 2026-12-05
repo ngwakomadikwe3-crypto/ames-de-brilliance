@@ -57,7 +57,8 @@
     "test:landing": "node --test scripts/test-landing.mjs",
     "test:studio-finish": "node --test scripts/test-studio-finish.mjs",
     "test:try-on-off": "node --test scripts/test-try-on-off.mjs",
-    "test:jewellery-finish": "node --test scripts/test-jewellery-finish.mjs"
+    "test:jewellery-finish": "node --test scripts/test-jewellery-finish.mjs",
+    "test:order-templates": "python3 scripts/blender/order/test_order.py"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.3.0",

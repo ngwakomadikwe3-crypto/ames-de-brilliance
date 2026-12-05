@@ -1,0 +1,4 @@
+{"piece": "solitaire", "size": "N", "metal": "Yellow Gold 18K",
+ "stone": {"cut": "ROUND", "stone": "DIAMOND", "size": 6.5},
+ "prongs": {"count": 4, "tip": "claw"},
+ "shank": {"style": "comfort", "width": [2.0, 2.4], "thickness": [1.5, 1.8]}}
