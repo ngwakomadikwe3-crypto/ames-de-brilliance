@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width':450,'height':700}, device_scale_factor=2)
         await pg.route('**/*fontshare*/**', lambda r: r.abort()); await pg.route('**googleapis**', lambda r: r.abort())
-        await pg.goto(f'http://localhost:3100/dev/finish-lab?h=450px&preset={preset}&src={glb}', wait_until='domcontentloaded', timeout=240000)
+        await pg.goto(f'http://localhost:3100/dev/finish-lab?h=450px&glow=0&preset={preset}&src={glb}', wait_until='domcontentloaded', timeout=240000)
         await pg.add_style_tag(content='nextjs-portal,[data-viewer-more],[data-viewer-menu]{display:none!important} html,body,.ames-app-shell,[data-finish-lab],.ames-object-display{background:#000!important;background-image:none!important} .ames-object-display::before,.ames-object-display::after,.ames-app-shell::before,.ames-app-shell::after{content:none!important;display:none!important}')
         await pg.wait_for_selector('[data-viewer-state="ready"]', timeout=240000); await pg.wait_for_timeout(9000)
         await pg.evaluate("()=>{const c=document.querySelector('[data-finish-lab] canvas');let n=c;while(n&&n!==document.body){for(const s of [...(n.parentElement?.children||[])])if(s!==n&&!s.contains(c)&&s.tagName!=='SCRIPT'&&s.tagName!=='STYLE')s.style.setProperty('opacity','0','important');n=n.parentElement}}"); await pg.wait_for_timeout(1500)

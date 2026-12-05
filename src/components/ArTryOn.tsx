@@ -29,15 +29,26 @@ import { classifyPose } from '../lib/gesture-controller';
 import { SENSITIVITY } from '../lib/view-gesture';
 import type { HandFit } from '../lib/fitting-hand';
 
-type Props = { model: string; category: string; fit?: HandFit | null; onUnavailable?: () => void };
+type Props = {
+  model: string; category: string; fit?: HandFit | null; onUnavailable?: () => void;
+  /** 'environment': the back camera pointed at the wrist (phones); 'user': the selfie camera, mirrored. */
+  facing?: 'user' | 'environment';
+  /** bare: the camera fills its box and the host draws the controls (the full-screen live try-on). */
+  bare?: boolean;
+  /** the host's photo button calls this */
+  photoRef?: { current: (() => Promise<Blob | null>) | null };
+  onTip?: (tip: string) => void;
+  onStatus?: (status: string) => void;
+};
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
 
 // --- materials -----------------------------------------------------------------------------------------------------
 const depthOnly = () => { const m = new MeshBasicMaterial(); m.colorWrite = false; return m; };
 
-const videoMaterial = (map: Texture) => new ShaderMaterial({
-  uniforms: { map: { value: map }, zoom: { value: 1 } },
-  vertexShader: 'varying vec2 vUv; uniform float zoom; void main(){ vUv=vec2(1.0-uv.x,uv.y); gl_Position=vec4(position.xy*2.0*zoom,0.0,1.0); }',
+const videoMaterial = (map: Texture, mirror: boolean) => new ShaderMaterial({
+  uniforms: { map: { value: map }, zoom: { value: 1 }, mirror: { value: mirror ? 1 : 0 }, cover: { value: [1, 1] } },
+  // cover: scale so the camera picture fills the box without stretching (the bare, full-screen view)
+  vertexShader: 'varying vec2 vUv; uniform float zoom; uniform float mirror; uniform vec2 cover; void main(){ vec2 c=(uv-0.5)/cover+0.5; vUv=vec2(mirror>0.5?1.0-c.x:c.x,c.y); gl_Position=vec4(position.xy*2.0*zoom,0.0,1.0); }',
   fragmentShader: 'varying vec2 vUv; uniform sampler2D map;\nvec3 lin(vec3 c){ return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(0.04045, c)); }\nvoid main(){ gl_FragColor=vec4(lin(texture2D(map,vUv).rgb),1.0); }',
   depthTest: false, depthWrite: false, toneMapped: false,
 });
@@ -51,7 +62,8 @@ const contactShadow = () => new ShaderMaterial({
 });
 
 // --- component -----------------------------------------------------------------------------------------------------
-export default function ArTryOn({ model, category, fit, onUnavailable }: Props) {
+export default function ArTryOn({ model, category, fit, onUnavailable, facing = 'user', bare = false, photoRef, onTip, onStatus }: Props) {
+  const mirror = facing === 'user';
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState('Starting the camera…');
   const [aspect, setAspect] = useState(3 / 4);
@@ -61,6 +73,12 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
   const snap = useRef<() => Promise<Blob | null>>(async () => null);
   const fingerRef = useRef(finger), failed = useRef(onUnavailable);
   useEffect(() => { fingerRef.current = finger; failed.current = onUnavailable; }, [finger, onUnavailable]);
+  // the piece is swapped in place (the camera and hand tracking keep running)
+  const loadRef = useRef<((url: string) => void) | null>(null), modelRef = useRef(model);
+  useEffect(() => { modelRef.current = model; loadRef.current?.(model); }, [model]);
+  useEffect(() => { onTip?.(tip); }, [tip, onTip]);
+  useEffect(() => { onStatus?.(status); }, [status, onStatus]);
+  useEffect(() => { if (photoRef) photoRef.current = () => snap.current(); return () => { if (photoRef) photoRef.current = null; }; }, [photoRef]);
   const wrist = category === 'watch' || category === 'bracelet';
 
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
@@ -84,7 +102,7 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
     const camera = new PerspectiveCamera(50, 3 / 4, 0.01, 10);
     const texture = new VideoTexture(video);   // raw camera values; the backdrop shader decodes them to linear
     disposables.push(texture);
-    const backdrop = new Mesh(new PlaneGeometry(1, 1), videoMaterial(texture));
+    const backdrop = new Mesh(new PlaneGeometry(1, 1), videoMaterial(texture, mirror));
     backdrop.frustumCulled = false; backdrop.renderOrder = -10; scene.add(backdrop);
     disposables.push(backdrop.geometry, backdrop.material as Material);
 
@@ -100,7 +118,7 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       lastRoom = now;
       const sc = sampleCanvas.getContext('2d', { willReadFrequently: true }), rc = roomCanvas.getContext('2d', { willReadFrequently: true });
       if (!sc || !rc) return;
-      sc.save(); sc.scale(-1, 1); sc.drawImage(video, -sampleCanvas.width, 0, sampleCanvas.width, sampleCanvas.height); sc.restore();
+      sc.save(); if (mirror) { sc.scale(-1, 1); sc.drawImage(video, -sampleCanvas.width, 0, sampleCanvas.width, sampleCanvas.height); } else sc.drawImage(video, 0, 0, sampleCanvas.width, sampleCanvas.height); sc.restore();
       const pixels = sc.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
       const light = estimateRoomLight(pixels, sampleCanvas.width, sampleCanvas.height);
       luminance = light.luminance;
@@ -111,7 +129,7 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       key.intensity = 1.2 + 2.4 * Math.sqrt(luminance);
       fill.color.copy(key.color);
       // The room as the jewellery sees it, in HDR: the camera picture all round, its highlights restored.
-      drawRoom(rc, video, roomCanvas.width, roomCanvas.height, true);
+      drawRoom(rc, video, roomCanvas.width, roomCanvas.height, mirror);
       scene.environment = environment.update(rc.getImageData(0, 0, roomCanvas.width, roomCanvas.height).data);
       shadowMaterials.forEach(m => (m.uniforms.strength.value = 0.18 + 0.22 * Math.min(1, luminance * 3)));
     }
@@ -132,10 +150,18 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
 
     let loop: LoopFit | null = null, gems: RealGems | undefined, stones: Awaited<ReturnType<typeof stoneLight>> | undefined;
     void stoneLight(renderer).then(light => { if (stopped) light.dispose(); else stones = light; }).catch(() => {});
-    let piece: Object3D | null = null;
+    let piece: Object3D | null = null, loadId = 0;
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(model, gltf => {
-      if (stopped) return;
+    const unload = () => {
+      if (!piece) return;
+      holder.remove(piece);
+      piece.traverse(o => { const m = o as Mesh; if (m.isMesh) { (m.geometry as BufferGeometry)?.dispose(); [m.material].flat().forEach(x => (x as Material)?.dispose()); } });
+      piece = null; loop = null; gems?.dispose(); gems = undefined;
+    };
+    const load = (url: string) => loader.load(url, gltf => {
+      if (stopped || url !== modelRef.current) return;   // a newer pick won
+      unload();
+      const id = ++loadId; void id;
       piece = gltf.scene;
       dress(piece);
       piece.updateMatrixWorld(true);
@@ -150,6 +176,9 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       holder.add(piece);
       piece.traverse(o => { if ((o as Mesh).isMesh) { o.renderOrder = 1; o.frustumCulled = false; } });
     }, undefined, () => { if (!stopped) setStatus('This piece could not be loaded for try-on.'); });
+    loadRef.current = load;
+    load(modelRef.current);
+
 
     // --- pose filtering ---------------------------------------------------------------------------------------------
     const imageFilter = new OneEuro(1.1, 18), worldFilter = new OneEuro(1.1, 4), poseFilter = new OneEuro(1.4, 2.5);
@@ -226,10 +255,12 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       if (state === 'tracking' && image && world) {
         const img = imageFilter.filter(image.flatMap(p => [p.x, p.y, p.z]), now), wld = worldFilter.filter(world.flatMap(p => [p.x, p.y, p.z]), now);
         const unpack = (a: number[]) => Array.from({ length: 21 }, (_, i) => ({ x: a[3 * i], y: a[3 * i + 1], z: a[3 * i + 2] }));
-        const lifted = liftHand(unpack(img), unpack(wld), cam);
+        const lifted = liftHand(unpack(img), unpack(wld), cam, mirror);
         if (lifted) {
-          // MediaPipe labels assume a mirrored input; on the raw frame "Left" is the customer's right hand.
-          pose(lifted.points, label?.categoryName === 'Left' ? 1 : -1, now);
+          // MediaPipe labels assume a mirrored input; on the raw frame "Left" is the customer's right hand. Not
+          // mirroring (the back camera) flips the hand's geometry, so the prior flips with it.
+          const prior = label?.categoryName === 'Left' ? 1 : -1;
+          pose(lifted.points, mirror ? prior : -prior, now);
           const palm = length(sub(lifted.points[5], lifted.points[17]));
           const hand = lifted.points.map(p => ({ x: p[0], y: p[1], z: p[2] }));
           const z = pinch.step(classifyPose(hand, pinch.zoom > 1) === 'pinch', length(sub(lifted.points[4], lifted.points[8])) / palm, now);
@@ -263,11 +294,21 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       }
     }
 
+    let baseFov = 50;
     function resize() {
       const r = box!.getBoundingClientRect();
       if (!r.width || !r.height) return;
       renderer.setSize(r.width, r.height, false);
-      camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+      camera.aspect = r.width / r.height;
+      // bare (full screen): the camera picture covers the box, cropped evenly about its centre; the 3D camera sees
+      // exactly the cropped picture, so the piece stays on the wrist at any screen shape
+      if (bare && video.videoWidth) {
+        const va = video.videoWidth / video.videoHeight, ba = r.width / r.height;
+        const cover = (backdrop.material as ShaderMaterial).uniforms.cover;
+        if (ba < va) { cover.value = [va / ba, 1]; camera.fov = baseFov; }
+        else { cover.value = [1, ba / va]; camera.fov = 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * va / ba) * 180 / Math.PI; }
+      }
+      camera.updateProjectionMatrix();
     }
     const observer = new ResizeObserver(resize); observer.observe(box);
 
@@ -283,7 +324,8 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       if (!video.videoWidth) return null;
       // the camera's full resolution, supersampled (reality.ts)
       const w = video.videoWidth, h = video.videoHeight;
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      camera.aspect = w / h; camera.fov = baseFov; (backdrop.material as ShaderMaterial).uniforms.cover.value = [1, 1];   // the whole frame
+      camera.updateProjectionMatrix();
       const blob = await supersampledPhoto(renderer, camera, w, h, target => reality.render(scene, camera, [backdrop], [shadow], target), 8);
       resize();
       return blob;
@@ -291,12 +333,12 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
 
     async function start() {
       const assets = trackingAssets(); void assets.catch(() => {});
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
       if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
       video.srcObject = stream; await video.play();
       setAspect(video.videoWidth / video.videoHeight || 3 / 4);
       const cam = cameraFor(video.videoWidth, video.videoHeight);
-      camera.fov = 2 * Math.atan(cam.height / 2 / cam.focal) * 180 / Math.PI; camera.updateProjectionMatrix();
+      baseFov = camera.fov = 2 * Math.atan(cam.height / 2 / cam.focal) * 180 / Math.PI; camera.updateProjectionMatrix();
       resize(); schedule();
       setStatus('Loading hand tracking…');
       const { HandLandmarker, files, bytes } = await assets;
@@ -316,17 +358,20 @@ export default function ArTryOn({ model, category, fit, onUnavailable }: Props) 
       const v = video as HTMLVideoElement & { cancelVideoFrameCallback?: (h: number) => void };
       if (frameHandle) v.cancelVideoFrameCallback?.(frameHandle);
       stream?.getTracks().forEach(t => t.stop()); video.srcObject = null;
-      tracker?.close(); gems?.dispose(); stones?.dispose();
-      piece?.traverse(o => { const m = o as Mesh; if (m.isMesh) { (m.geometry as BufferGeometry)?.dispose(); [m.material].flat().forEach(x => (x as Material)?.dispose()); } });
+      tracker?.close(); stones?.dispose(); unload(); loadRef.current = null;
       disposables.forEach(d => d.dispose());
     };
-  }, [model, category, wrist, fit]);
+  }, [category, wrist, fit, facing, mirror, bare]);
 
   async function takePhoto() {
     const blob = await snap.current();
     if (!blob) { setTip('Wait for the camera, then take the photo.'); return; }
     setPhoto(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
   }
+
+  if (bare) return <div ref={host} className="absolute inset-0 overflow-hidden bg-black" data-ar-hand data-facing={facing}>
+    <canvas ref={canvasRef} className="block h-full w-full" aria-label="Live try-on: your wrist with the selected piece" />
+  </div>;
 
   return <div className="flex h-full flex-col" data-ar-hand>
     <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden" style={{ containerType: 'size', minHeight: 'clamp(260px,46svh,620px)' }}>

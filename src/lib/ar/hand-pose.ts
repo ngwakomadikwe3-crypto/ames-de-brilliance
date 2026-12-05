@@ -24,12 +24,13 @@ export const cameraFor = (width: number, height: number): Camera => ({ width, he
  * image: normalised 0..1 landmarks of the raw frame; world: MediaPipe world landmarks in metres (hand-centred).
  * A weak-perspective fit of the world shape to the image points gives the scale, hence the depth of the hand.
  */
-export function liftHand(image: Landmark[], world: Landmark[], cam: Camera): { points: V3[]; depth: number; pixelsPerMetre: number } | null {
+export function liftHand(image: Landmark[], world: Landmark[], cam: Camera, mirror = true): { points: V3[]; depth: number; pixelsPerMetre: number } | null {
   if (image.length !== 21 || world.length !== 21) return null;
   const cx = cam.width / 2, cy = cam.height / 2;
-  const u = image.map(p => (1 - p.x) * cam.width - cx);              // mirrored, from the centre, px
+  // mirror: a selfie view (front camera). The back camera is shown as it is, so its points are not mirrored.
+  const u = image.map(p => (mirror ? 1 - p.x : p.x) * cam.width - cx);   // from the centre, px
   const v = image.map(p => -(p.y * cam.height - cy));                // y up
-  const W: V3[] = world.map(p => [-p.x, -p.y, -p.z]);                // mirrored, y up, z toward the camera
+  const W: V3[] = world.map(p => [mirror ? -p.x : p.x, -p.y, -p.z]);  // y up, z toward the camera
   let um = 0, vm = 0; const Wm: V3 = [0, 0, 0];
   for (let i = 0; i < 21; i++) { um += u[i] / 21; vm += v[i] / 21; Wm[0] += W[i][0] / 21; Wm[1] += W[i][1] / 21; Wm[2] += W[i][2] / 21; }
   let num = 0, den = 0;

@@ -1,5 +1,6 @@
 'use client';
 import { TRY_ON_ENABLED } from '@/lib/try-on';
+import { liveTryOnFor } from '@/lib/live-try-on';
 // "Try on": rings, bracelets and watches on the customer's own 3D hand, earrings and necklaces on the 3D portrait
 // twin (PortraitTryOn). The hand try-on: the piece on the customer's own 3D hand (scanned from a photo, or a standard hand until then), moved by
 // their real hand through the camera. It opens as a full-screen stage; the live camera overlay (AR) is the
@@ -11,6 +12,7 @@ const CloneTryOn = dynamic(() => import('./CloneTryOn'), { ssr: false });
 const ArTryOn = dynamic(() => import('./ArTryOn'), { ssr: false });
 const PortraitTryOn = dynamic(() => import('./PortraitTryOn'), { ssr: false });
 const ArFaceTryOn = dynamic(() => import('./ArFaceTryOn'), { ssr: false });
+const LiveTryOn = dynamic(() => import('./LiveTryOn'), { ssr: false });
 const HAND = ['ring', 'bracelet', 'watch'], PORTRAIT = ['earrings', 'earring', 'necklace', 'pendant'];
 class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }; static getDerivedStateFromError() { return { failed: true }; }
@@ -30,6 +32,12 @@ export default function FittingHand({ category, model, title, children, detachab
     return () => { document.body.style.overflow = prev; removeEventListener('keydown', key); };
   }, [on]);
   const portrait = PORTRAIT.includes(category);
+  // Watches and bracelets: the live camera try-on (LiveTryOn), on whatever the old try-on switch says
+  if (liveTryOnFor(category) && model) return <div className="relative h-full w-full" data-try-on-host data-live-try-on-host>
+    {children}
+    <button type="button" onClick={() => setOn(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={{ background: '#ffffff', color: '#0c3b2e' }} data-live-try-on-button>Try on</button>
+    {on && <LiveTryOn category={category} model={model} onClose={() => setOn(false)} />}
+  </div>;
   if (!TRY_ON_ENABLED || !(HAND.includes(category) || portrait) || !model) return <>{children}</>;
   const close = () => { setOn(false); setAr(false); };
   const bubble = { background: '#ffffff', color: '#0c3b2e' };
