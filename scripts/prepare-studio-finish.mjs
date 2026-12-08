@@ -43,7 +43,7 @@ const b = edit('jewelry/PhysicalStudioModel.tsx', [
 
 const c = edit('renderer/PhysicalStudioScene.tsx', [
   ["import { StudioBloom } from './StudioBloom'", "import { usePhysicalStudio } from './usePhysicalStudio'", "import { usePhysicalStudio } from './usePhysicalStudio'\nimport { StudioBloom } from './StudioBloom'"],
-  ['{!phone && <StudioBloom/>}',
+  ['<StudioBloom/>}',   // also matches the ?glow=0 form prepare-glow-param leaves after it
     '    {/* Render each frame directly. Temporal accumulation and star overlays are disabled while moving jewellery. */}',
     '    {/* Desktops and tablets: the studio pass (glow, stone stars, the averaged still at rest). Phones render directly. */}\n    {!phone && <StudioBloom/>}'],
 ]);
