@@ -245,6 +245,9 @@ body:has(.ames-landing) > main { min-height: 0; }
 .lp-footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
 .lp-footer-grid > div { display: grid; gap: 8px; }
 .lp-footer-links { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }
+.lp-language label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.lp-language option { color: #ffffff; background: #0c3b2e; }
+.lp-language select { min-height: 36px; border-radius: 999px; padding: 0 12px; background: rgba(var(--lp-tint), .08); color: inherit; border: 1px solid var(--lp-line); }
 .lp-footer-links a, .lp-footer a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--lp-tint), .4); min-height: 44px; display: inline-flex; align-items: center; }
 .lp-copy { margin-top: 18px; font-size: 13px; }
 

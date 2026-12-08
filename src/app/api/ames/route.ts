@@ -2,6 +2,8 @@ import { checkChatOrigin, requireVisitor, ownedChat, readChatJson, consumeQuota,
 import { getDb, DB_ID, nowISO, doc } from '@/lib/appwrite';
 import { ID } from 'node-appwrite';
 import { customerAnswer } from '@/lib/same-answer';
+import { houseVoice } from '@/lib/house-language';
+import { isLanguage } from '@/lib/languages';
 import { NextRequest, NextResponse } from 'next/server';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -33,6 +35,7 @@ export async function POST(req: NextRequest) {
     requireVisitor(req);
     const body = await readChatJson(req);
     const { query, chatId, assetId } = body;
+    const lang = isLanguage(body.lang) ? body.lang : 'en';
     if (typeof chatId !== 'string') throw new ChatError(400, 'Select a private conversation');
     const { chat, owner } = await ownedChat(req, chatId);
     await consumeQuota(`same:${owner}`, 20);
@@ -87,7 +90,9 @@ export async function POST(req: NextRequest) {
     }
     const finalSelection = requestedSelection ?? (remoteSelection ? { assetId: selectedAssetId! } : null);
     const viewerAction = actionFromSameResponse(query, data.viewer_action ?? data.outputs?.viewer_action, supported);
-    const answer = customerAnswer(data.answer) || 'Please rephrase your question, or contact the AMES desk.';
+    // SAME's draft, edited into the house voice and the visitor's language (the draft itself if the editor is unavailable)
+    const draft = customerAnswer(data.answer);
+    const answer = draft ? await houseVoice(draft, lang) : 'Please rephrase your question, or contact the AMES desk.';
     const now = nowISO();
     const message = await getDb().createDocument({
       databaseId: DB_ID, collectionId: 'chat_messages', documentId: ID.unique(), permissions: [],

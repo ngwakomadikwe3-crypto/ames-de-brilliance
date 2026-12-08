@@ -123,6 +123,8 @@ async function amesRoute({ remote = {}, editContract } = {}) {
     '@/lib/chat-viewer-actions': actions,
     '@/lib/chat-asset-selection': await import('../src/lib/chat-asset-selection.ts'),
     '@/lib/same-answer': await import('../src/lib/same-answer.ts'),
+    '@/lib/house-language': { houseVoice: async answer => answer },   // the house-voice edit is tested in test-house-language
+    '@/lib/languages': await import('../src/lib/languages.ts'),
     '@/lib/chat-security': { checkChatOrigin() {}, requireVisitor() { return 'test-owner'; }, readChatJson: req => req.json(), ownedChat: async () => ({ owner: 'test-owner', chat: { provider_id: '' } }), consumeQuota: async () => {}, privateHeaders: {}, chatFailure: error => { throw error; }, ChatError: class extends Error {} },
     '@/lib/appwrite': { DB_ID: 'test', nowISO: () => new Date().toISOString(), doc: value => value, getDb: () => ({ createDocument: async ({ data }) => data, updateDocument: async () => ({}) }) },
     'node-appwrite': { ID: { unique: () => 'test-message' } },

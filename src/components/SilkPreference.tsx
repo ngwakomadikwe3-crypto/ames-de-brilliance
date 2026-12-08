@@ -16,8 +16,15 @@ export function chooseBackground(value:Background){
   fallback=value;try{localStorage.setItem(key,value)}catch{}
   window.dispatchEvent(new Event(key));
 }
+/** The colour the browser paints around the page (Safari's top bar, the overscroll area): the chosen silk's own tone. */
+export const SILK_CHROME:Record<Background,string>={Emerald:'#061d19',Burgundy:'#30131d',Sapphire:'#0a2547',White:'#faf9f7',Dark:'#212225'};
 export function SilkRoot(){
   const value=useSilk();
-  useEffect(()=>{document.documentElement.dataset.silk=value.toLowerCase()},[value]);
+  useEffect(()=>{
+    document.documentElement.dataset.silk=value.toLowerCase();
+    let meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}
+    meta.content=SILK_CHROME[value];
+  },[value]);
   return null;
 }

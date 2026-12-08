@@ -4,6 +4,7 @@ import HouseWordmark, { houseScript } from '../HouseWordmark';
 import { BackgroundChooser, HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
 import { LANDING_BACKGROUNDS } from '@/lib/landing-backgrounds';
 import { inWords, landingFacts } from '@/lib/landing-facts';
+import { LanguageSetting } from '../AtelierLanguage';
 
 const WHATSAPP = 'https://wa.me/26772839152';
 
@@ -82,7 +83,7 @@ export default function Landing() {
         <div className="lp-hero-scrim" aria-hidden="true" />
         <div className="lp-hero-copy">
           <p className="lp-eyebrow lp-rise" style={{ '--d': '80ms' } as React.CSSProperties}>Gaborone · Botswana · Made to order</p>
-          <h1 id="lp-hero-title" className="lp-hero-title">
+          <h1 id="lp-hero-title" className="lp-hero-title" data-translate-block>
             <span className="lp-rise" style={{ '--d': '180ms' } as React.CSSProperties}>Fine jewellery,</span>{' '}
             <span className="lp-rise" style={{ '--d': '320ms' } as React.CSSProperties}>made {of}.</span>
           </h1>
@@ -222,7 +223,7 @@ export default function Landing() {
 
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-wrap lp-center" data-reveal>
-          <h2 id="lp-final-title" className="lp-final-title">Your piece is <span className={houseScript + ' lp-script'}>waiting</span>.</h2>
+          <h2 id="lp-final-title" className="lp-final-title" data-translate-block>Your piece is <span className={houseScript + ' lp-script'}>waiting</span>.</h2>
           <p className="lp-body lp-narrow">Open the House on your phone or computer. Ask SAME, our concierge, anything along the way.</p>
           <div className="lp-cta-row lp-cta-center">
             <Bubble href={LINKS.app} data-cta="final">Enter the House <Arrow /></Bubble>
@@ -243,6 +244,7 @@ export default function Landing() {
           <Link prefetch={false} href="/terms">Terms of Use</Link>
           <Link prefetch={false} href="/privacy">Privacy</Link>
           <Link prefetch={false} href="/compliance">Compliance</Link>
+          <span className="lp-language" data-landing-language><LanguageSetting menu /></span>
         </nav>
       </div>
       <p className="lp-wrap lp-copy">© 2026 HOUSEofAMES</p>

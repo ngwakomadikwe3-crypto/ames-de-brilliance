@@ -1,6 +1,6 @@
 "use client";
 
-import { LanguageSetting } from '@/components/AtelierLanguage';
+import { LanguageSetting, readLanguage } from '@/components/AtelierLanguage';
 import {backgrounds,chooseBackground,useSilk,type Background} from '@/components/SilkPreference';
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { subscribeCustomerPreferences, readCustomerDisplayName, hapticTap } from '../../lib/customer-preferences';
@@ -411,7 +411,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       stored = true; setInput(''); setMessages(previous => [...previous, userMsg]);
       const response = await fetch('/api/ames', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, chatId, assetId: requestedAssetId }),
+        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'SAME is temporarily unavailable');
@@ -463,7 +463,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
                         <svg viewBox="0 0 24 24" fill="none" style={{ width: 12, height: 12 }}><path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" fill="none" /></svg>
                       </div>
                     )}
-                    <div data-chat-message={m.role} className="max-w-[85%]" style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.45, fontWeight: 400, ...(m.role === 'user' ? { background: 'rgba(236,246,242,0.92)', color: '#08231e', borderRadius: '18px 18px 4px 18px' } : { background: 'rgba(4,31,27,0.58)', border: '1px solid rgba(235,247,243,0.14)', color: '#ffffff', borderRadius: '18px 18px 18px 4px' }) }}>
+                    <div data-chat-message={m.role} data-no-translate className="max-w-[85%]" style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.45, fontWeight: 400, ...(m.role === 'user' ? { background: 'rgba(236,246,242,0.92)', color: '#08231e', borderRadius: '18px 18px 4px 18px' } : { background: 'rgba(4,31,27,0.58)', border: '1px solid rgba(235,247,243,0.14)', color: '#ffffff', borderRadius: '18px 18px 18px 4px' }) }}>
                       {m.role === 'assistant' ? customerAnswer(m.text) : m.text}
                     </div>
                   </div>
