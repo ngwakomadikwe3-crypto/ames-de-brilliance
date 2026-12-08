@@ -5,7 +5,7 @@ import { readStone3d } from '@/lib/stone-3d';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 /** Published polished Catalogue Room stones for the customer Gemstones tab, with the dealer's photo and the approved 3D.
-    Rough parcels never leave the trade desk: they are not listed to customers (see /trade). */
+    Rough parcels never leave the trade desk: they are not listed to customers. */
 export async function GET() {
   try {
     const items = await Promise.all((await publicStoneCatalogue()).filter(item => item.form !== 'rough').map(async item => {

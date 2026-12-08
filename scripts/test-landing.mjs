@@ -12,7 +12,7 @@ const pub = p => 'public' + p;
 
 test('every link goes somewhere real', () => {
   const hrefs = [...landing.matchAll(/^\s+(\w+): '(\/[^']*)',$/gm)].map(m => m[2]);
-  assert.ok(hrefs.length >= 10, 'the LINKS map');
+  assert.ok(hrefs.length >= 9, 'the LINKS map');   // nine since the trade link went (Dec 2026)
   for (const href of hrefs) {
     const path = href.split('?')[0];
     const route = path === '/app' ? 'src/app/app/page.tsx' : `src/app${path}/page.tsx`;

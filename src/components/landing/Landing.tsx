@@ -18,7 +18,6 @@ export const LINKS = {
   earrings: '/app?category=earrings',
   necklaces: '/app?category=necklace',
   bracelets: '/app?category=bracelet',
-  trade: '/trade',
 } as const;
 
 const PIECES = [
@@ -220,14 +219,6 @@ export default function Landing() {
         </ul>
       </section>
 
-      <section className="lp-trade lp-wrap" aria-labelledby="lp-trade-title" data-reveal>
-        <div>
-          <p className="lp-eyebrow">AMES DE BRILLIANTE</p>
-          <h2 id="lp-trade-title" className="lp-h3">Trading rough and polished stones?</h2>
-          <p className="lp-body">Professional enquiries go to our trade desk, discreetly.</p>
-        </div>
-        <Bubble href={LINKS.trade} glass data-cta="trade">Trade enquiries <Arrow /></Bubble>
-      </section>
 
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-wrap lp-center" data-reveal>
@@ -245,17 +236,16 @@ export default function Landing() {
       <div className="lp-wrap lp-footer-grid">
         <div>
           <HouseWordmark size={13} tone="light" />
-          <p>AMES DE BRILLIANTE (Pty) Ltd · Gaborone, Botswana</p>
+          <p>Gaborone, Botswana</p>
           <p><a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp +267 72 839 152</a></p>
         </div>
         <nav aria-label="Legal" className="lp-footer-links">
           <Link prefetch={false} href="/terms">Terms of Use</Link>
           <Link prefetch={false} href="/privacy">Privacy</Link>
           <Link prefetch={false} href="/compliance">Compliance</Link>
-          <Link prefetch={false} href={LINKS.trade}>Trade Enquiries</Link>
         </nav>
       </div>
-      <p className="lp-wrap lp-copy">© 2026 AMES DE BRILLIANTE (Pty) Ltd</p>
+      <p className="lp-wrap lp-copy">© 2026 HOUSEofAMES</p>
     </footer>
   </div>;
 }

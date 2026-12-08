@@ -58,7 +58,8 @@
     "test:studio-finish": "node --test scripts/test-studio-finish.mjs",
     "test:try-on-off": "node --test scripts/test-try-on-off.mjs",
     "test:jewellery-finish": "node --test scripts/test-jewellery-finish.mjs",
-    "test:order-templates": "python3 scripts/blender/order/test_order.py"
+    "test:order-templates": "python3 scripts/blender/order/test_order.py",
+    "test:no-trade-brand": "node --test scripts/test-no-trade-brand.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.3.0",

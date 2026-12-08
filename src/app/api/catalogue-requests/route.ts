@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
     const detail = await reviewDetail(input.stoneId);
     if (!detail.published || !detail.draft) throw new ChatError(404, 'This stone is no longer in the catalogue.');
     const r = detail.draft.review;
-    // Rough parcels are not sold to customers: they are a stone trade matter (/trade).
-    if (r.form === 'rough') throw new ChatError(400, 'Rough stones are handled by AMES DE BRILLIANTE through Trade Enquiries.');
+    // Rough parcels are not sold to customers through the app.
+    if (r.form === 'rough') throw new ChatError(400, 'Rough stones are not sold through the app.');
     const record = await createStoneRequest(user, { stoneId: input.stoneId, ref: detail.stone.ref, title: r.title, carats: r.carats }, input);
     await sendStoneRequestNotice(detail.stone.ref, r.title, user.name, user.email).catch(() => false);
     return NextResponse.json(stoneRequestView(record), { status: 201, headers: privateHeaders });

@@ -26,7 +26,6 @@ export default function Home() {
     '@context': 'https://schema.org',
     '@type': 'JewelryStore',
     name: 'HOUSEofAMES',
-    legalName: 'AMES DE BRILLIANTE (Pty) Ltd',
     url: 'https://houseofames.com',
     image: 'https://houseofames.com/landing/og.jpg',
     description,

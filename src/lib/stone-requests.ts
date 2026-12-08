@@ -8,8 +8,8 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { depositOn } from './deposit';
 import { z } from 'zod';
 import { activityId, readActivity, writeActivity, listActivity, type Activity } from './account-activity-store';
-/** Which desk a request belongs to: a HOUSEofAMES jewelry enquiry (Boutique quotes, catalogue stones) or an
-    AMES DE BRILLIANTE stone trade enquiry (/trade). Older records without a type are jewelry enquiries. */
+/** Which desk a request belongs to: a HOUSEofAMES jewelry enquiry (Boutique quotes, catalogue stones) or
+    a stone trade enquiry (from the old trade page, now removed; kept so earlier ones still show). Older records without a type are jewelry enquiries. */
 export type EnquiryType = 'jewelry' | 'trade';
 export const enquiryLabel = (type?: EnquiryType) => type === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
 export type StoneRequestData = { enquiryType?: EnquiryType; company?: string; interest?: string; configuration?:string; makerId?:string; makerName?:string; makerCost?:{amount:number;currency:string;reference:string}; version: number; stoneId: string; ref: string; title: string; carats: number; buyerName: string; buyerEmail: string; phone: string; message: string; note: string; setting?:string; metal?:string;

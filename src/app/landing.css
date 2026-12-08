@@ -234,11 +234,6 @@ body:has(.ames-landing) > main { min-height: 0; }
   .lp-cat span { left: 8px; right: 8px; bottom: 8px; padding: 8px 12px; font-size: 14px; }
 }
 
-/* trade */
-.lp-trade { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: clamp(28px, 4vw, 44px); border-radius: 32px; border: 1px solid var(--lp-line);
-  background: linear-gradient(120deg, rgba(var(--lp-tint), .07), rgba(var(--lp-tint), .015)); }
-.lp-trade > div { display: grid; gap: 10px; }
-
 /* final */
 .lp-final { padding-block: clamp(110px, 15vw, 190px); position: relative; overflow: hidden; }
 .lp-final::before { content: ''; position: absolute; inset: 10% 10% 0; background: radial-gradient(ellipse at 50% 60%, rgba(var(--lp-glow), .28), transparent 65%); pointer-events: none; }

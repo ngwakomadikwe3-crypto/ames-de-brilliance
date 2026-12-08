@@ -98,16 +98,6 @@ export async function sendStoneRequestNotice(ref: string, title: string, buyer: 
   } catch (err: any) { console.error('[email] Stone request notice failed:', err.message); return false; }
 }
 
-/** A professional buyer's stone trade enquiry from /trade (stored on the Purchase desk before this is sent). */
-export async function sendTradeEnquiryNotice(ref: string, interest: string, buyer: string, company: string, email: string, message: string): Promise<boolean> {
-  const mail = transport(); if (!mail) return false;
-  try {
-    await mail.sendMail({ from: `"AMES DE BRILLIANTE" <${NOTIFY_FROM}>`, to: NOTIFY_TO, replyTo: email, subject: `[AMES DE BRILLIANTE] Stone trade enquiry ${ref} · ${interest}`,
-      text: `Stone trade enquiry ${ref}\n\nName: ${buyer}\nCompany: ${company}\nEmail: ${email}\nInterest: ${interest}\n\n${message}\n\nReview on the Purchase desk: https://houseofames.com/dashboard/purchases` });
-    return true;
-  } catch (err: any) { console.error('[email] Trade enquiry notice failed:', err.message); return false; }
-}
-
 /** Tell the Owner a converted piece is waiting for approval (posted by staff or a jeweller). */
 export async function sendApprovalRequest(listingId: string, name: string, category: string): Promise<boolean> {
   const mail = transport(); if (!mail) return false;

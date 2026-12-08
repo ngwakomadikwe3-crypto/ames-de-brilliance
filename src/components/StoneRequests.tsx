@@ -13,8 +13,9 @@ const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().sli
 const KIND = (r: Request) => r.enquiryType === 'trade' ? 'Stone trade enquiry' : 'Jewelry enquiry';
 type Filter = 'all' | 'jewelry' | 'trade';
 
-/** Purchase desk: HOUSEofAMES jewelry enquiries (Boutique quotes, catalogue stones) and AMES DE BRILLIANTE stone trade
-    enquiries (/trade), each labelled. Price, KYC and payment are agreed with the buyer directly. */
+/** Purchase desk: HOUSEofAMES jewelry enquiries (Boutique quotes, catalogue stones), each labelled. The old stone
+    trade page is gone; trade enquiries received before then still show here, with their own filter, so none is lost.
+    Price, KYC and payment are agreed with the buyer directly. */
 export default function StoneRequests() {
   const [makers,setMakers]=useState<{id:string;name:string}[]>([]);
   const [filter,setFilter]=useState<Filter>('all');
@@ -44,15 +45,15 @@ export default function StoneRequests() {
   }
   return <section className="mb-10 space-y-3" data-stone-requests>
     <h2 className="text-lg">Requests and enquiries</h2>
-    <p className="text-xs text-white">Jewelry enquiries (Boutique quotes and catalogue stones) and stone trade enquiries from the Trade Enquiries page. Agree the price, complete KYC and arrange payment with the buyer directly, then record the outcome here.</p>
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Show" data-enquiry-filter>{([['all','All'],['jewelry','Jewelry enquiries'],['trade','Stone trade enquiries']] as const).map(([k,l])=>
-      <button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)} className="ames-pill rounded-full border border-white/25 px-3 py-1.5 text-xs">{l} · {rows.filter(r=>k==='all'||(k==='trade')===(r.enquiryType==='trade')).length}</button>)}</div>
+    <p className="text-xs text-white">Jewelry enquiries (Boutique quotes and catalogue stones). Agree the price, complete KYC and arrange payment with the buyer directly, then record the outcome here.</p>
+    {rows.some(r=>r.enquiryType==='trade') && <div className="flex flex-wrap gap-2" role="group" aria-label="Show" data-enquiry-filter>{([['all','All'],['jewelry','Jewelry enquiries'],['trade','Stone trade enquiries']] as const).map(([k,l])=>
+      <button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)} className="ames-pill rounded-full border border-white/25 px-3 py-1.5 text-xs">{l} · {rows.filter(r=>k==='all'||(k==='trade')===(r.enquiryType==='trade')).length}</button>)}</div>}
     {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
     {loading ? <p role="status" className="text-sm">Loading requests…</p> : !rows.length ? <p className="text-sm text-white">No requests yet.</p> :
       <ul className="space-y-3">{rows.filter(r=>filter==='all'||(filter==='trade')===(r.enquiryType==='trade')).map(r => <li key={r.id} className="space-y-2 rounded-2xl border border-white/15 p-4 text-sm" data-enquiry-kind={r.enquiryType==='trade'?'trade':'jewelry'}>
         <p className="text-[11px] uppercase tracking-[0.12em] text-white/80" data-enquiry-label>{KIND(r)}</p>
         <div className="flex flex-wrap justify-between gap-2"><span><span className="font-mono">{r.ref}</span> · {r.title}{r.carats>0?' · '+r.carats+' ct':''}</span><span className="text-xs text-white">{LABEL[r.status]}{journey(r) ? ' · ' + journey(r) : ''} · {r.createdAt.slice(0, 10)}</span></div>
-        <p>{r.buyerName} · <a className="underline" href={`mailto:${r.buyerEmail}?subject=${encodeURIComponent(r.enquiryType==='trade'?`Your AMES DE BRILLIANTE trade enquiry ${r.ref}`:`Your request for ${r.ref}`)}`}>{r.buyerEmail}</a>{r.phone ? <> · <a className="underline" href={`https://wa.me/${r.phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">{r.phone}</a></> : null}</p>
+        <p>{r.buyerName} · <a className="underline" href={`mailto:${r.buyerEmail}?subject=${encodeURIComponent(r.enquiryType==='trade'?`Your trade enquiry ${r.ref}`:`Your request for ${r.ref}`)}`}>{r.buyerEmail}</a>{r.phone ? <> · <a className="underline" href={`https://wa.me/${r.phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer">{r.phone}</a></> : null}</p>
         {r.enquiryType==='trade' && <p data-trade-details>Company: {r.company} · Interest: {r.interest}</p>}
         {r.configuration && <p className="text-white" data-configuration>Configuration: {r.configuration}</p>}
         {r.message && <p className="whitespace-pre-line text-white">“{r.message}”</p>}

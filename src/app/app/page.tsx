@@ -182,8 +182,7 @@ export default function AppPage() {
             {/* About the house, and the discreet way through to the stone-trade company */}
             <details className="ames-about px-5 pb-3 pt-3" style={{ borderTop: '1px solid rgba(238,247,244,0.12)' }} data-app-about>
               <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] tracking-[0.08em] text-white/70">About<span aria-hidden className="ames-about-chev">▾</span></summary>
-              <p className="mt-2 text-[12px] leading-5 text-white">HOUSEofAMES helps clients explore gemstones, turn jewellery in live 3D and enquire about custom pieces. AMES DE BRILLIANTE handles professional stone-trade enquiries in Botswana.</p>
-              <a href="/trade" className="mt-2 inline-block text-[12px] text-white/80 underline underline-offset-2" data-trade-link>Trade Enquiries</a>
+              <p className="mt-2 text-[12px] leading-5 text-white">HOUSEofAMES helps clients explore gemstones, turn jewellery in live 3D and enquire about custom pieces.</p>
             </details>
           </div>
         </div>
