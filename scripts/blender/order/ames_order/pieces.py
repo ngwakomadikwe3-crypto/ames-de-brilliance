@@ -613,9 +613,11 @@ def signet(b: Build):
             x, y = rx * c, (L / 2 - inset) * s
         return x, y
     z_bottom = b.inner_d / 2 + 0.4                      # the plate reaches down into the shank
+    flare = float(sg.get('flare', 0.0))                 # sides that widen toward the shank, blending into the shoulders
     for i in range(n):
         x, y = outline(math.tau * i / n)
-        verts += [(x, y, z_bottom), (x, y, top - 0.35)]
+        xb, yb = outline(math.tau * i / n, -flare)
+        verts += [(xb, yb, z_bottom), (x, y, top - 0.35)]
     for i in range(n):
         x, y = outline(math.tau * i / n, 0.35)
         verts.append((x, y, top))                        # softened top edge
@@ -645,7 +647,10 @@ def signet(b: Build):
             pf += [(2 * i, 2 * i + 1, 2 * i2 + 1, 2 * i2), (2 * i, 2 * i2, c0), (2 * i2 + 1, 2 * i + 1, c1)]
         geom.mesh_object('Signet hollow', pv, pf, b.c_cut, smooth=False)   # open back under the face, as signets are
         b.notes.append(f'back hollowed with a {wall} mm wall (lighter, casts cleaner)')
-    text = (sg.get('engrave') or '').strip()
+    stones = sg.get('stones') or {}
+    if stones:
+        signet_stones(b, stones, outline, top, L, W, shape)
+    text = '' if stones else (sg.get('engrave') or '').strip()   # a stone-set face is not engraved
     if text:
         cu = bpy.data.curves.new('Engraving', 'FONT'); cu.body = text; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         cu.size = min(L, W) * 0.55; cu.extrude = b.rules.engrave_depth
@@ -671,6 +676,55 @@ def signet(b: Build):
             bpy.data.meshes.remove(me)
             b.notes.append(f'"{text}" left off the model (this font does not make a closed solid): hand or laser engrave after casting')
     return b.combine()
+
+
+def signet_stones(b: Build, stones, outline, top, L, W, shape):
+    """A diamond signet: a flush-set centre stone (table level with the face, a gypsy setting) and, if asked, a pavé
+    border of melee following the face's outline in shared beads."""
+    r = b.rules
+    border = float(stones.get('border') or 0)
+    if border:
+        inset = 0.35 + border / 2 + r.metal_between_seats      # the soft top edge, then metal outside the seats
+        pts = [outline(math.tau * i / 720, inset) for i in range(720)]
+        seg = [math.dist(pts[i], pts[(i + 1) % 720]) for i in range(720)]
+        perim = sum(seg); k = max(8, int(perim // (border + r.gem_spacing + 0.02)))
+        need = border + r.gem_spacing + 0.05
+        def place(k):                                   # k points evenly along the outline's length
+            step = perim / k; out = []; acc = 0.0; nxt = 0.0; i = 0
+            while len(out) < k and i < 720 * 2:
+                if acc >= nxt:
+                    out.append(pts[i % 720]); nxt += step
+                acc += seg[i % 720]; i += 1
+            return out
+        spots = []
+        for q in place(k):                              # tight corners (a cushion face): drop only the stone that crowds
+            if not spots or math.dist(q, spots[-1]) >= need:
+                spots.append(q)
+        while len(spots) > 8 and math.dist(spots[0], spots[-1]) < need:
+            spots.pop()
+        crown = border * 0.17; gems = []
+        for x, y in spots:
+            gems.append(jc.gem('ROUND', 'DIAMOND', border, matrix=geom.frame_from(Vector((x, y, top - crown - 0.05)), Vector((0, 0, 1))),
+                               collection=b.c_gems, name=f'Border stone {len(gems) + 1}'))
+        b.gems += gems
+        jc.beads(gems, r, collection=b.c_parts)
+        jc.cutters(gems, r, hole=True, collection=b.c_cut)
+        b.notes.append(f'pavé border: {len(gems)} x {border} mm melee in shared beads')
+        room = min(L, W) / 2 - inset - border / 2 - r.gem_spacing - 0.6
+    else:
+        room = min(L, W) / 2 - 1.2
+    centre = min(float(stones.get('centre') or 0), 2 * room)
+    if centre >= 1.0:
+        g = jc.gem(stones.get('cut', 'ROUND'), 'DIAMOND', centre, matrix=geom.frame_from(Vector((0, 0, top + 0.02)), Vector((0, 0, 1))),   # girdle at the face: no cast lip
+                   collection=b.c_gems, name='Centre stone')
+        b.gems.append(g)
+        jc.cutters([g], r, hole=True, collection=b.c_cut, hole_depth=top)
+        halo = float(stones.get('halo') or 0)
+        if halo:                                         # a ring of melee close round the centre stone, in shared beads
+            radius = centre / 2 + r.gem_spacing + 0.25 + halo / 2
+            ring = b.melee_ring(Vector((0, 0, top - halo * 0.17 - 0.05)), radius, halo, name='Halo')
+            b.notes.append(f'halo of {len(ring)} x {halo} mm melee round the centre stone')
+        b.notes.append(f'centre {centre} mm diamond seated with its girdle at the face; the setter burnishes the edge over it')
 
 
 def pendant(b: Build):

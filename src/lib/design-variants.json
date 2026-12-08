@@ -1,0 +1,68 @@
+{
+ "R5": {
+  "keys": [
+   "face"
+  ],
+  "files": {
+   "Oval": "/atelier/designs/R5/R5-signet-ring.glb",
+   "Round": "/atelier/designs/R5/R5-signet-ring-round.glb",
+   "Cushion": "/atelier/designs/R5/R5-signet-ring-cushion.glb"
+  }
+ },
+ "R1": {
+  "keys": [
+   "cut",
+   "prongs"
+  ],
+  "files": {
+   "Round|Four": "/atelier/designs/R1/R1-solitaire-ring.glb",
+   "Round|Six": "/atelier/designs/R1/R1-solitaire-ring-round-six.glb",
+   "Oval|Four": "/atelier/designs/R1/R1-solitaire-ring-oval-four.glb",
+   "Oval|Six": "/atelier/designs/R1/R1-solitaire-ring-oval-six.glb",
+   "Cushion|Four": "/atelier/designs/R1/R1-solitaire-ring-cushion-four.glb",
+   "Princess|Four": "/atelier/designs/R1/R1-solitaire-ring-princess-four.glb",
+   "Emerald|Four": "/atelier/designs/R1/R1-solitaire-ring-emerald-four.glb",
+   "Cushion|Six": "/atelier/designs/R1/R1-solitaire-ring-cushion-four.glb",
+   "Princess|Six": "/atelier/designs/R1/R1-solitaire-ring-princess-four.glb",
+   "Emerald|Six": "/atelier/designs/R1/R1-solitaire-ring-emerald-four.glb"
+  }
+ },
+ "R2": {
+  "keys": [
+   "cut"
+  ],
+  "files": {
+   "Round": "/atelier/designs/R2/R2-halo-ring.glb",
+   "Cushion": "/atelier/designs/R2/R2-halo-ring-cushion.glb",
+   "Princess": "/atelier/designs/R2/R2-halo-ring-princess.glb"
+  }
+ },
+ "R3": {
+  "keys": [
+   "pave",
+   "width"
+  ],
+  "files": {
+   "Across the top|2.5 mm": "/atelier/designs/R3/R3-pave-band-acrossthetop-25mm.glb",
+   "Across the top|3 mm": "/atelier/designs/R3/R3-pave-band.glb",
+   "Across the top|4 mm": "/atelier/designs/R3/R3-pave-band-acrossthetop-4mm.glb",
+   "Half way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-25mm.glb",
+   "Half way round|3 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-3mm.glb",
+   "Half way round|4 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-4mm.glb",
+   "All the way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-25mm.glb",
+   "All the way round|3 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-3mm.glb",
+   "All the way round|4 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-4mm.glb"
+  }
+ },
+ "R4": {
+  "keys": [
+   "width"
+  ],
+  "files": {
+   "3 mm": "/atelier/designs/R4/R4-wedding-band-3mm.glb",
+   "4 mm": "/atelier/designs/R4/R4-wedding-band.glb",
+   "5 mm": "/atelier/designs/R4/R4-wedding-band-5mm.glb",
+   "6 mm": "/atelier/designs/R4/R4-wedding-band-6mm.glb"
+  }
+ }
+}

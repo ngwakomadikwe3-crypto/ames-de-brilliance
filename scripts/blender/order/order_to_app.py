@@ -1,44 +1,81 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The order templates as made-to-order designs in the app: builds each example spec in white gold with a diamond
-centre (the app recolours both live: ?metal= and ?gem=&gems=accent) and exports the app's GLB contract: the metal
-and stones under a root 'AMES piece (authored in mm)' scaled 1/1000, stones tagged closed-dielectric with a gemstone
-id, the centre stone's node named '... accent' so the Make it yours stone choice reaches it.
+"""The order templates as made-to-order designs in the app.
 
-  python3 scripts/blender/order/order_to_app.py <out_dir>        (bpy module)
-Writes <out_dir>/<CODE>/<CODE>-<slug>.glb for R1-R5, N3 and E3.
+Each design is built in white gold with diamonds (the app recolours both live: ?metal= and ?gem=&gems=accent) and
+exported to the app's GLB contract: metal and stones under a root 'AMES piece (authored in mm)' scaled 1/1000, stones
+tagged closed-dielectric with a gemstone id, the centre stone's node named '... accent' so the stone choice reaches it.
+
+The choices that change the piece's shape (cut, claws, pavé coverage, width, face) are built as variants, one GLB each,
+listed in src/lib/design-variants.json; the app swaps the model as the client chooses. Every variant passes the same
+casting checks as an order; one that fails is left out and the app keeps the default model for that choice.
+
+  python3 scripts/blender/order/order_to_app.py <repo_root> [CODE ...]      (bpy module)
 """
-import json, math, os, sys
+import copy, itertools, json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import ames_order  # noqa: E402
 
-DESIGNS = {   # code: (spec, file slug, design name)
-    'R1': ('solitaire', 'solitaire-ring', 'The Solitaire'),
-    'R2': ('halo', 'halo-ring', 'The Halo'),
-    'R3': ('pave_band', 'pave-band', 'The Pavé Band'),
-    'R4': ('band', 'wedding-band', 'The Wedding Band'),
-    'R5': ('signet', 'signet-ring', 'The Signet'),
-    'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm'),
-    'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud'),
+CUTS = {'Round': 'ROUND', 'Oval': 'OVAL', 'Cushion': 'CUSHION', 'Princess': 'PRINCESS', 'Emerald': 'EMERALD', 'Pear': 'PEAR', 'Marquise': 'MARQUISE'}
+CUT_SIZE = {'ROUND': 6.5, 'OVAL': 8.0, 'CUSHION': 6.0, 'PRINCESS': 5.5, 'EMERALD': 7.0, 'PEAR': 8.0, 'MARQUISE': 10.0}   # ~1 ct each
+
+def set_cut(spec, cut, scale=1.0):
+    spec['stone']['cut'] = CUTS[cut]; spec['stone']['size'] = round(CUT_SIZE[CUTS[cut]] * scale, 2)
+
+# code: (spec, slug, title, default choice, {option key: {choice: spec edit}})
+DESIGNS = {
+    'R1': ('solitaire', 'solitaire-ring', 'The Solitaire', {'cut': 'Round', 'prongs': 'Four'}, {
+        # pear and marquise heads (and six claws on square cuts) come out of JewelCraft's presets with crowded claws
+        'cut': {c: (lambda s, c=c: set_cut(s, c)) for c in ('Round', 'Oval', 'Cushion', 'Princess', 'Emerald')},
+        'prongs': {'Four': lambda s: s['prongs'].update(count=4), 'Six': lambda s: s['prongs'].update(count=6 if s['stone']['cut'] in ('ROUND', 'OVAL') else 4)},
+    }),
+    'R2': ('halo', 'halo-ring', 'The Halo', {'cut': 'Round'}, {
+        # the halo is a circle of melee: it frames round, cushion and princess centres; long cuts need a shaped halo
+        'cut': {c: (lambda s, c=c: set_cut(s, c, 0.8)) for c in ('Round', 'Cushion', 'Princess')},
+    }),
+    'R3': ('pave_band', 'pave-band', 'The Pavé Band', {'pave': 'Across the top', 'width': '3 mm'}, {
+        'pave': {'Across the top': lambda s: s['pave'].update(arc_deg=120), 'Half way round': lambda s: s['pave'].update(arc_deg=180),
+                 'All the way round': lambda s: s['pave'].update(arc_deg=360)},
+        'width': {w: (lambda s, v=float(w.split()[0]): s['shank'].update(width=[v, v])) for w in ('2.5 mm', '3 mm', '4 mm')},
+    }),
+    'R4': ('band', 'wedding-band', 'The Wedding Band', {'width': '4 mm'}, {
+        'width': {w: (lambda s, v=float(w.split()[0]): s['shank'].update(width=[v, v])) for w in ('3 mm', '4 mm', '5 mm', '6 mm')},
+    }),
+    'R5': ('signet', 'signet-ring', 'The Signet', {'face': 'Oval'}, {
+        'face': {'Oval': lambda s: s['signet'].update(face='oval', length=14.0, width=12.0),
+                 'Round': lambda s: s['signet'].update(face='round', length=12.5, width=12.5),
+                 'Cushion': lambda s: s['signet'].update(face='cushion', length=12.5, width=12.5)},
+    }),
+    'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm', {}, {}),
+    'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud', {}, {}),
 }
-out_root = sys.argv[-1]
-for code, (spec_name, slug, title) in DESIGNS.items():
-    bpy.ops.wm.read_homefile(use_empty=True)
+
+def app_spec(code, spec_name):
     spec = json.load(open(os.path.join(HERE, 'specs', spec_name + '.json')))
     spec['metal'] = 'White Gold 18K Pd'
     if 'stone' in spec:
         spec['stone']['stone'] = 'DIAMOND'
-    for k in ('engrave', 'engraving'):          # the sample initials: customers choose their own
-        spec.pop(k, None)
-        if isinstance(spec.get('signet'), dict): spec['signet'].pop(k, None)
+    if code == 'R3':
+        spec['pave']['melee'] = 1.3
+        spec['shank'].update(thickness=[1.85, 2.0])
+    if code == 'R5':                        # the diamond signet: a centre stone in a halo of melee, set in a solid face
+        spec['signet'].update(stones={'centre': 6.0, 'halo': 1.4}, hollow=False, flare=1.0, height=2.2)
+        spec['signet'].pop('engrave', None)
+        spec['shank'].update(width=[3.0, 7.0], thickness=[1.8, 2.4])
+    return spec
+
+def export(code, title, spec, path):
+    bpy.ops.wm.read_homefile(use_empty=True)
     b, res, _, _ = ames_order.build_order(spec)
     if not res['pass']:
-        raise SystemExit(f'{code}: {res["errors"]}')
+        return None, res['errors']
     # bake the metal's Boolean stack into one mesh first: its operands are separate objects, and scaling the piece
     # to metres afterwards would pull them out of place
     dg = bpy.context.evaluated_depsgraph_get()
     baked = bpy.data.meshes.new_from_object(b.metal.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     b.metal.modifiers.clear(); b.metal.data = baked
+    # polished metal reads smooth: soft normals across curved surfaces, crisp edges where the design has them
+    baked.shade_smooth(); baked.set_sharp_from_angle(angle=math.radians(38))
     root = bpy.data.objects.new('AMES piece (authored in mm)', None)
     bpy.context.scene.collection.objects.link(root)
     keep = [b.metal] + [g for g in b.gems if g.name in bpy.data.objects]
@@ -50,18 +87,54 @@ for code, (spec_name, slug, title) in DESIGNS.items():
         g['ames_gemstone_id'] = g.get('ames_gemstone_id', 'stone-diamond')
         if g.name.startswith('Centre stone'):
             g.name = 'Centre stone accent'
-    root['ames_design'] = {'code': code, 'name': title, 'template': spec_name, 'size': spec.get('size', ''),
-                           'weight_g': res['weight_chosen_g'], 'stones': res['stones']}
-    if code == 'E3':                            # the stud is built table-up: stand it upright, table to the viewer (-Y)
-        import math
+    root['ames_design'] = {'code': code, 'name': title, 'weight_g': res['weight_chosen_g'], 'stones': res['stones']}
+    if code == 'E3':                        # the stud is built table-up: stand it upright, table to the viewer (-Y)
         root.rotation_euler = (math.pi / 2, 0, 0)
     root.scale = (.001, .001, .001)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
     for o in [root] + keep:
         o.select_set(True)
-    d = os.path.join(out_root, code); os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, f'{code}-{slug}.glb')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_extras=True, export_apply=True, export_yup=True,
-                              use_selection=True)
-    print('wrote', code, path, os.path.getsize(path), 'bytes', res['stones'], 'stones', flush=True)
+                              use_selection=True, export_normals=True)
+    return res, None
+
+repo = sys.argv[1] if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else os.path.abspath(os.path.join(HERE, '../../..'))
+only = [a for a in sys.argv[2:] if a in DESIGNS]
+manifest_path = os.path.join(repo, 'src/lib/design-variants.json')
+manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
+for code, (spec_name, slug, title, default, axes) in DESIGNS.items():
+    if only and code not in only:
+        continue
+    base = f'/atelier/designs/{code}/{code}-{slug}.glb'
+    keys = list(axes)
+    entry = {'keys': keys, 'files': {}}
+    combos = list(itertools.product(*[list(axes[k]) for k in keys])) if keys else [()]
+    for combo in combos:
+        spec = app_spec(code, spec_name)
+        for k, c in zip(keys, combo):
+            axes[k][c](spec)
+        is_default = all(default.get(k) == c for k, c in zip(keys, combo))
+        url = base if is_default else f'/atelier/designs/{code}/{code}-{slug}-' + '-'.join(c.lower().replace(' ', '').replace('é', 'e').replace('.', '') for c in combo) + '.glb'
+        tries = [None] if code != 'R3' else [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]]   # pavé: nearby thicknesses
+        for t in tries:
+            attempt = copy.deepcopy(spec)
+            if t:
+                attempt['shank']['thickness'] = t
+            try:
+                res, err = export(code, title, attempt, os.path.join(repo, 'public' + url))
+            except Exception as e:                      # JewelCraft can fail on an exact geometry: try the next
+                res, err = None, [str(e).splitlines()[-1][:120]]
+            if not err:
+                break
+        label = '|'.join(combo) or 'default'
+        if err:
+            print('skip', code, label, err, flush=True); continue
+        if keys:
+            entry['files'][label] = url
+        print('wrote', code, label, url, res['stones'], 'stones', round(res['weight_chosen_g'], 2), 'g', flush=True)
+    if keys:
+        manifest[code] = entry
+json.dump(manifest, open(manifest_path, 'w'), indent=1, ensure_ascii=False)
+print('manifest', manifest_path, flush=True)
