@@ -24,27 +24,33 @@ def set_cut(spec, cut, scale=1.0):
 
 # code: (spec, slug, title, default choice, {option key: {choice: spec edit}})
 DESIGNS = {
-    'R1': ('solitaire', 'solitaire-ring', 'The Solitaire', {'cut': 'Round', 'prongs': 'Four'}, {
+    'R1': ('solitaire', 'solitaire-ring', 'The Solitaire', {'cut': 'Round', 'prongs': 'Four', 'count': 'One stone'}, {
         # pear and marquise heads (and six claws on square cuts) come out of JewelCraft's presets with crowded claws
         'cut': {c: (lambda s, c=c: set_cut(s, c)) for c in ('Round', 'Oval', 'Cushion', 'Princess', 'Emerald')},
         'prongs': {'Four': lambda s: s['prongs'].update(count=4), 'Six': lambda s: s['prongs'].update(count=6 if s['stone']['cut'] in ('ROUND', 'OVAL') else 4)},
+        'count': {'One stone': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 140}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
-    'R2': ('halo', 'halo-ring', 'The Halo', {'cut': 'Round'}, {
+    'R2': ('halo', 'halo-ring', 'The Halo', {'cut': 'Round', 'count': 'Halo only'}, {
         # the halo is a circle of melee: it frames round, cushion and princess centres; long cuts need a shaped halo
         'cut': {c: (lambda s, c=c: set_cut(s, c, 0.8)) for c in ('Round', 'Cushion', 'Princess')},
+        'count': {'Halo only': lambda s: None, 'Halo and pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 160}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
-    'R3': ('pave_band', 'pave-band', 'The Pavé Band', {'pave': 'Across the top', 'width': '3 mm'}, {
-        'pave': {'Across the top': lambda s: s['pave'].update(arc_deg=120), 'Half way round': lambda s: s['pave'].update(arc_deg=180),
-                 'All the way round': lambda s: s['pave'].update(arc_deg=360)},
+    'R3': ('pave_band', 'pave-band', 'The Pavé Band', {'pave': '15, across the top', 'width': '3 mm'}, {
+        # the number of stones: 1.3 mm melee across 120 degrees, 180 degrees, or all round (an eternity)
+        'pave': {'15, across the top': lambda s: s['pave'].update(arc_deg=120), '23, half way round': lambda s: s['pave'].update(arc_deg=180),
+                 '43, all the way round': lambda s: s['pave'].update(arc_deg=360)},
         'width': {w: (lambda s, v=float(w.split()[0]): s['shank'].update(width=[v, v])) for w in ('2.5 mm', '3 mm', '4 mm')},
     }),
-    'R4': ('band', 'wedding-band', 'The Wedding Band', {'width': '4 mm'}, {
+    'R4': ('band', 'wedding-band', 'The Wedding Band', {'width': '4 mm', 'count': 'None'}, {
         'width': {w: (lambda s, v=float(w.split()[0]): s['shank'].update(width=[v, v])) for w in ('3 mm', '4 mm', '5 mm', '6 mm')},
+        'count': {'None': lambda s: None, 'Five': lambda s: s.update(row={'melee': 1.5, 'arc_deg': 40}),
+                  'Nine': lambda s: s.update(row={'melee': 1.5, 'arc_deg': 78})},
     }),
-    'R5': ('signet', 'signet-ring', 'The Signet', {'face': 'Oval'}, {
+    'R5': ('signet', 'signet-ring', 'The Signet', {'face': 'Oval', 'count': 'Centre and halo'}, {
         'face': {'Oval': lambda s: s['signet'].update(face='oval', length=14.0, width=12.0),
                  'Round': lambda s: s['signet'].update(face='round', length=12.5, width=12.5),
                  'Cushion': lambda s: s['signet'].update(face='cushion', length=12.5, width=12.5)},
+        'count': {'Centre and halo': lambda s: None, 'Centre stone only': lambda s: s['signet']['stones'].update(halo=0)},
     }),
     'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm', {}, {}),
     'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud', {}, {}),
@@ -116,8 +122,9 @@ for code, (spec_name, slug, title, default, axes) in DESIGNS.items():
         for k, c in zip(keys, combo):
             axes[k][c](spec)
         is_default = all(default.get(k) == c for k, c in zip(keys, combo))
-        url = base if is_default else f'/atelier/designs/{code}/{code}-{slug}-' + '-'.join(c.lower().replace(' ', '').replace('é', 'e').replace('.', '') for c in combo) + '.glb'
-        tries = [None] if code != 'R3' else [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]]   # pavé: nearby thicknesses
+        url = base if is_default else f'/atelier/designs/{code}/{code}-{slug}-' + '-'.join(c.lower().replace(' ', '').replace('é', 'e').replace('.', '').replace(',', '-') for c in combo) + '.glb'
+        paved = code == 'R3' or spec.get('pave_shoulders') or (code == 'R4' and spec.get('row'))
+        tries = [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]] if paved else [None]   # pavé: nearby thicknesses
         for t in tries:
             attempt = copy.deepcopy(spec)
             if t:

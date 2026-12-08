@@ -15,7 +15,7 @@ export function designModel(design: Pick<CustomDesign, 'glb' | 'code'>, choice: 
 
 const METAL: [RegExp, string][] = [[/yellow gold/i, 'gold'], [/rose gold/i, 'rose-gold'], [/white gold/i, 'white-gold'], [/platinum/i, 'palladium']];
 /** The accents as the house gemstones the studio renders (ruby: the red of the house red diamond, until a ruby joins). */
-export const ACCENT_GEM: Record<string, string> = { Diamond: 'stone-diamond', Sapphire: 'stone-sapphire', Ruby: 'stone-red-diamond', Emerald: 'stone-emerald' };
+export const ACCENT_GEM: Record<string, string> = { Diamond: 'stone-diamond', Sapphire: 'stone-sapphire', Ruby: 'stone-ruby', Emerald: 'stone-emerald' };
 
 export function designLiveUrl(design: Pick<CustomDesign, 'glb' | 'category' | 'code'>, choice: Record<string, string>): string {
   const glb = designModel(design, choice);
@@ -25,6 +25,9 @@ export function designLiveUrl(design: Pick<CustomDesign, 'glb' | 'category' | 'c
   if (metal) q.set('metal', metal);
   const gem = ACCENT_GEM[choice.accent ?? ''];
   if (gem) { q.set('gem', gem); q.set('gems', 'accent'); }
+  // the side stones (halo, pavé, shoulders, the band's row): their own colour; diamond is how they are built
+  const side = choice.side && choice.side !== 'Diamond' ? ACCENT_GEM[choice.side] : undefined;
+  if (side) q.set('side', side);
   if (design.category === 'watch' && /leather/i.test(choice.strap ?? '')) q.set('leather', 'cognac');
   const s = q.toString();
   return s ? `${glb}${glb.includes('?') ? '&' : '?'}${s}` : glb;

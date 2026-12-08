@@ -29,19 +29,46 @@ test('every ring choice that changes the shape has its own model, on disk', () =
   }
 });
 
+const stonesIn = f => {
+  const glb = readFileSync('public' + f); const n = glb.readUInt32LE(12);
+  const json = JSON.parse(glb.subarray(20, 20 + n).toString());
+  return { json, count: json.nodes.filter(x => x.extras?.ames_gemstone_id === 'stone-diamond').length };
+};
+
+test('the number of stones the client picks is the number on the piece', () => {
+  const want = { R1: { 'One stone': c => c === 1, 'With pavé shoulders': c => c >= 9 },
+                 R2: { 'Halo only': c => c >= 18, 'Halo and pavé shoulders': c => c >= 26 },
+                 R4: { None: c => c === 0, Five: c => c === 5, Nine: c => c === 9 },
+                 R5: { 'Centre and halo': c => c >= 12, 'Centre stone only': c => c === 1 } };
+  for (const [code, rules] of Object.entries(want)) {
+    const at = variants[code].keys.indexOf('count');
+    for (const [label, file] of Object.entries(variants[code].files)) {
+      const n = stonesIn(file).count;
+      assert.ok(rules[label.split('|')[at]](n), `${code} ${label}: ${n} stones`);
+    }
+  }
+  for (const [label, file] of Object.entries(variants.R3.files)) assert.equal(stonesIn(file).count, Number(label.split(',')[0]), label);
+});
+
 test('the signet is a diamond signet, on every face', () => {
   for (const f of Object.values(variants.R5.files)) {
-    const glb = readFileSync('public' + f); const n = glb.readUInt32LE(12);
-    const json = JSON.parse(glb.subarray(20, 20 + n).toString());
-    const stones = json.nodes.filter(x => x.extras?.ames_gemstone_id === 'stone-diamond');
-    assert.ok(stones.length >= 12, `${f}: ${stones.length} stones`);
+    const { json, count } = stonesIn(f);
+    assert.ok(count >= 1, `${f}: ${count} stones`);
     assert.ok(json.nodes.some(x => x.name === 'Centre stone accent'), `${f}: the centre stone takes the stone choice`);
   }
   assert.match(designs, /code: 'R5'[\s\S]*?CENTRE_STONE\]/, 'the signet offers the centre stone colour');
 });
 
-test('the app picks the variant, then adds the live metal and stone', () => {
+test('the app picks the variant, then adds the live metal, centre stone and side stone colours', () => {
   const live = read('src/lib/design-live.ts');
+  assert.match(live, /if \(side\) q\.set\('side', side\);/);
+  // the stone codes must be ones the engine knows (an unknown code silently shows as diamond)
+  const engine = read('node_modules/ames-engine/src/engine/materials/PhysicalStudioGem.ts');
+  for (const id of live.match(/ACCENT_GEM[^;]*/)[0].match(/stone-[a-z-]+/g)) assert.ok(engine.includes(`'${id}'`), id);
+  assert.match(read('scripts/prepare-gem-side.mjs'), /!\/accent\/i\.test\(o\.name\)\)o\.userData\.ames_gemstone_id=amesGemSide/);
+  assert.match(read('package.json'), /prepare-gem-accent\.mjs && node scripts\/prepare-gem-side\.mjs/);
+  for (const code of ['R1', 'R2', 'R5']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /METAL, RING_SIZE[\s\S]*CENTRE_STONE, SIDE_STONES\]/, code);
+  for (const code of ['R3', 'R4']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /STONE_COLOUR/, code);
   assert.match(live, /export function designModel\(/);
   assert.match(live, /const glb = designModel\(design, choice\);/);
 });

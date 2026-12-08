@@ -207,8 +207,9 @@ class Build:
         jc.cutters(gems, self.rules, hole=True, collection=self.c_cut)
         return gems
 
-    def pave_on_shank(self, melee, arc_deg):
-        """One row of melee along the top of the shank, centred on 12 o'clock (arc_deg = 360 for an eternity)."""
+    def pave_on_shank(self, melee, arc_deg, clear=0.0):
+        """One row of melee along the top of the shank, centred on 12 o'clock (arc_deg = 360 for an eternity).
+        clear (mm): leave the top free for that half-width each side, for a head (pavé shoulders)."""
         r = self.rules
         need_w = melee + 2 * r.metal_between_seats
         if min(self.shank_w) < need_w:
@@ -228,6 +229,9 @@ class Build:
                     break
                 right.append(a)
             angles = [-x for x in reversed(right[1:])] + right
+            if clear:                                       # shoulders: start beside the head, keep the spacing
+                a0 = math.asin(min(0.95, (clear + melee / 2) / R_gem(0.0)))
+                angles = [a for a in angles if abs(a) >= a0 - 1e-9]
         gems = []
         for i, a in enumerate(angles):
             d = Vector((math.sin(a), 0, math.cos(a)))
@@ -532,6 +536,9 @@ def solitaire(b: Build):
     girdle_z = r_top + 0.3 + pav                    # high set: the culet clears the shank by 0.3 mm
     sink = 0.6 * b.shank_t[1]                       # prongs reach 60 % into the shank
     b.head(Vector((0, 0, girdle_z)), land=True)
+    if b.spec.get('pave_shoulders'):               # pavé shoulders, starting just clear of the claws
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 140)), clear=b.claw_reach + 0.5)
     return b.combine()
 
 
@@ -564,8 +571,9 @@ def halo(b: Build):
         ang = math.asin(max(-0.99, min(0.99, x / geom.shank_surface(b.inner_d, b.shank_t, 0.0))))
         surf = geom.shank_surface(b.inner_d, b.shank_t, ang) * math.cos(ang)
         geom.cylinder(f'Halo post {a}', b.c_parts, Vector((x, y, z1 - 0.15)), Vector((x, y, surf - 0.5 * b.shank_t[1])), post)
-    if b.spec.get('pave_shoulders'):
-        b.pave_on_shank(float(b.spec['pave'].get('melee', 1.3)), float(b.spec['pave'].get('arc_deg', 120)))
+    if b.spec.get('pave_shoulders'):               # pavé shoulders, starting just clear of the halo and its posts
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 150)), clear=R + frame_w / 2 + post + 0.4)
     return b.combine()
 
 
@@ -587,6 +595,9 @@ def pave_band(b: Build):
 
 def band(b: Build):
     b.shank()
+    if b.spec.get('row'):                          # a row of diamonds across the top ('pave' has defaults for every piece)
+        pv = b.spec['row']
+        b.pave_on_shank(float(pv.get('melee', 1.5)), float(pv.get('arc_deg', 40)))
     return b.combine()
 
 

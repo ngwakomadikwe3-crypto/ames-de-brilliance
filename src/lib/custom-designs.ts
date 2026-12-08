@@ -46,6 +46,9 @@ const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not 
 const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
 /** The order templates' centre stone, shown live on the piece (the centre stone's node is named "... accent"). */
 const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choices: ['Diamond', 'Sapphire', 'Ruby', 'Emerald'] };
+/** The colour of the stones around the centre (halo, pavé, shoulders, a band's row), shown live on the piece. */
+const SIDE_STONES: DesignOption = { key: 'side', label: 'Side stone colour', choices: ['Diamond', 'Sapphire', 'Ruby', 'Emerald'] };
+const STONE_COLOUR: DesignOption = { ...SIDE_STONES, label: 'Stone colour' };
 const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] };
 const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald', 'Pear', 'Marquise'] };
 /** The seven order-template pieces (scripts/blender/order): built on Blender + JewelCraft to casting rules and
@@ -136,31 +139,31 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     code: 'R1', name: 'The Solitaire', category: 'ring', ...tmpl('R1', 'solitaire-ring'),
     summary: 'One centre stone raised in four claws on a smooth oval gallery, over a slim comfort-fit band.',
     alt: { front: 'The Solitaire ring — a round centre stone in four claws on a slim band', back: 'The Solitaire ring — the gallery and inner band' },
-    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'prongs', label: 'Claws', choices: ['Four', 'Six'] }, STONES, CENTRE_STONE],
+    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'prongs', label: 'Claws', choices: ['Four', 'Six'] }, { key: 'count', label: 'Number of stones', choices: ['One stone', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
     code: 'R2', name: 'The Halo', category: 'ring', ...tmpl('R2', 'halo-ring'),
     summary: 'A centre stone framed by a ring of pavé stones, each held in its own beads, on a slim band.',
     alt: { front: 'The Halo ring — a centre stone framed in pavé', back: 'The Halo ring — the halo gallery and inner band' },
-    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Cushion', 'Princess'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, STONES, CENTRE_STONE],
+    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Cushion', 'Princess'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, { key: 'count', label: 'Number of stones', choices: ['Halo only', 'Halo and pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
     code: 'R3', name: 'The Pavé Band', category: 'ring', ...tmpl('R3', 'pave-band'),
     summary: 'A rounded band with a line of pavé stones across the top, set in beads flush with the metal.',
     alt: { front: 'The Pavé Band — a line of pavé stones across a rounded band', back: 'The Pavé Band — the plain inside of the band' },
-    options: [METAL, RING_SIZE, { key: 'pave', label: 'Pavé', choices: ['Across the top', 'Half way round', 'All the way round'] }, { key: 'width', label: 'Width', choices: ['3 mm', '2.5 mm', '4 mm'] }, STONES],
+    options: [METAL, RING_SIZE, { key: 'pave', label: 'Number of stones', choices: ['15, across the top', '23, half way round', '43, all the way round'] }, { key: 'width', label: 'Width', choices: ['3 mm', '2.5 mm', '4 mm'] }, STONES, STONE_COLOUR],
   },
   {
     code: 'R4', name: 'The Wedding Band', category: 'ring', ...tmpl('R4', 'wedding-band'),
-    summary: 'A classic polished band with a domed outside and a comfort-fit inside.',
+    summary: 'A classic polished band with a domed outside and a comfort-fit inside, plain or with a row of diamonds.',
     alt: { front: 'The Wedding Band — a polished domed band', back: 'The Wedding Band — the comfort-fit inside' },
-    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A date'] }],
+    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'count', label: 'Diamonds', choices: ['None', 'Five', 'Nine'] }, STONE_COLOUR, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A date'] }],
   },
   {
     code: 'R5', name: 'The Signet', category: 'ring', ...tmpl('R5', 'signet-ring'),
     summary: 'A diamond signet: a centre stone ringed by a halo of pavé, set into a polished face that flares into tapered shoulders.',
     alt: { front: 'The Signet ring — a centre diamond in a pavé halo on a polished oval face', back: 'The Signet ring — the shoulders and band' },
-    options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A crest'] }, STONES, CENTRE_STONE],
+    options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'count', label: 'Number of stones', choices: ['Centre and halo', 'Centre stone only'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A crest'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
     code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),

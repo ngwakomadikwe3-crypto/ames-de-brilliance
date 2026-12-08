@@ -1,40 +1,59 @@
 {
  "R5": {
   "keys": [
-   "face"
+   "face",
+   "count"
   ],
   "files": {
-   "Oval": "/atelier/designs/R5/R5-signet-ring.glb",
-   "Round": "/atelier/designs/R5/R5-signet-ring-round.glb",
-   "Cushion": "/atelier/designs/R5/R5-signet-ring-cushion.glb"
+   "Oval|Centre and halo": "/atelier/designs/R5/R5-signet-ring.glb",
+   "Oval|Centre stone only": "/atelier/designs/R5/R5-signet-ring-oval-centrestoneonly.glb",
+   "Round|Centre and halo": "/atelier/designs/R5/R5-signet-ring-round-centreandhalo.glb",
+   "Round|Centre stone only": "/atelier/designs/R5/R5-signet-ring-round-centrestoneonly.glb",
+   "Cushion|Centre and halo": "/atelier/designs/R5/R5-signet-ring-cushion-centreandhalo.glb",
+   "Cushion|Centre stone only": "/atelier/designs/R5/R5-signet-ring-cushion-centrestoneonly.glb"
   }
  },
  "R1": {
   "keys": [
    "cut",
-   "prongs"
+   "prongs",
+   "count"
   ],
   "files": {
-   "Round|Four": "/atelier/designs/R1/R1-solitaire-ring.glb",
-   "Round|Six": "/atelier/designs/R1/R1-solitaire-ring-round-six.glb",
-   "Oval|Four": "/atelier/designs/R1/R1-solitaire-ring-oval-four.glb",
-   "Oval|Six": "/atelier/designs/R1/R1-solitaire-ring-oval-six.glb",
-   "Cushion|Four": "/atelier/designs/R1/R1-solitaire-ring-cushion-four.glb",
-   "Princess|Four": "/atelier/designs/R1/R1-solitaire-ring-princess-four.glb",
-   "Emerald|Four": "/atelier/designs/R1/R1-solitaire-ring-emerald-four.glb",
-   "Cushion|Six": "/atelier/designs/R1/R1-solitaire-ring-cushion-four.glb",
-   "Princess|Six": "/atelier/designs/R1/R1-solitaire-ring-princess-four.glb",
-   "Emerald|Six": "/atelier/designs/R1/R1-solitaire-ring-emerald-four.glb"
+   "Round|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring.glb",
+   "Round|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-four-withpaveshoulders.glb",
+   "Round|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-round-six-onestone.glb",
+   "Round|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-six-withpaveshoulders.glb",
+   "Oval|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-oval-four-onestone.glb",
+   "Oval|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-four-withpaveshoulders.glb",
+   "Oval|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-oval-six-onestone.glb",
+   "Oval|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-six-withpaveshoulders.glb",
+   "Cushion|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-cushion-four-onestone.glb",
+   "Cushion|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-four-withpaveshoulders.glb",
+   "Cushion|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-cushion-six-onestone.glb",
+   "Cushion|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-six-withpaveshoulders.glb",
+   "Princess|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-princess-four-onestone.glb",
+   "Princess|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-four-withpaveshoulders.glb",
+   "Princess|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-princess-six-onestone.glb",
+   "Princess|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-six-withpaveshoulders.glb",
+   "Emerald|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-emerald-four-onestone.glb",
+   "Emerald|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-four-withpaveshoulders.glb",
+   "Emerald|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-emerald-six-onestone.glb",
+   "Emerald|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-six-withpaveshoulders.glb"
   }
  },
  "R2": {
   "keys": [
-   "cut"
+   "cut",
+   "count"
   ],
   "files": {
-   "Round": "/atelier/designs/R2/R2-halo-ring.glb",
-   "Cushion": "/atelier/designs/R2/R2-halo-ring-cushion.glb",
-   "Princess": "/atelier/designs/R2/R2-halo-ring-princess.glb"
+   "Round|Halo only": "/atelier/designs/R2/R2-halo-ring.glb",
+   "Round|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-round-haloandpaveshoulders.glb",
+   "Cushion|Halo only": "/atelier/designs/R2/R2-halo-ring-cushion-haloonly.glb",
+   "Cushion|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-cushion-haloandpaveshoulders.glb",
+   "Princess|Halo only": "/atelier/designs/R2/R2-halo-ring-princess-haloonly.glb",
+   "Princess|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-princess-haloandpaveshoulders.glb"
   }
  },
  "R3": {
@@ -43,26 +62,35 @@
    "width"
   ],
   "files": {
-   "Across the top|2.5 mm": "/atelier/designs/R3/R3-pave-band-acrossthetop-25mm.glb",
-   "Across the top|3 mm": "/atelier/designs/R3/R3-pave-band.glb",
-   "Across the top|4 mm": "/atelier/designs/R3/R3-pave-band-acrossthetop-4mm.glb",
-   "Half way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-25mm.glb",
-   "Half way round|3 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-3mm.glb",
-   "Half way round|4 mm": "/atelier/designs/R3/R3-pave-band-halfwayround-4mm.glb",
-   "All the way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-25mm.glb",
-   "All the way round|3 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-3mm.glb",
-   "All the way round|4 mm": "/atelier/designs/R3/R3-pave-band-allthewayround-4mm.glb"
+   "15, across the top|2.5 mm": "/atelier/designs/R3/R3-pave-band-15-acrossthetop-25mm.glb",
+   "15, across the top|3 mm": "/atelier/designs/R3/R3-pave-band.glb",
+   "15, across the top|4 mm": "/atelier/designs/R3/R3-pave-band-15-acrossthetop-4mm.glb",
+   "23, half way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-23-halfwayround-25mm.glb",
+   "23, half way round|3 mm": "/atelier/designs/R3/R3-pave-band-23-halfwayround-3mm.glb",
+   "23, half way round|4 mm": "/atelier/designs/R3/R3-pave-band-23-halfwayround-4mm.glb",
+   "43, all the way round|2.5 mm": "/atelier/designs/R3/R3-pave-band-43-allthewayround-25mm.glb",
+   "43, all the way round|3 mm": "/atelier/designs/R3/R3-pave-band-43-allthewayround-3mm.glb",
+   "43, all the way round|4 mm": "/atelier/designs/R3/R3-pave-band-43-allthewayround-4mm.glb"
   }
  },
  "R4": {
   "keys": [
-   "width"
+   "width",
+   "count"
   ],
   "files": {
-   "3 mm": "/atelier/designs/R4/R4-wedding-band-3mm.glb",
-   "4 mm": "/atelier/designs/R4/R4-wedding-band.glb",
-   "5 mm": "/atelier/designs/R4/R4-wedding-band-5mm.glb",
-   "6 mm": "/atelier/designs/R4/R4-wedding-band-6mm.glb"
+   "3 mm|None": "/atelier/designs/R4/R4-wedding-band-3mm-none.glb",
+   "3 mm|Five": "/atelier/designs/R4/R4-wedding-band-3mm-five.glb",
+   "3 mm|Nine": "/atelier/designs/R4/R4-wedding-band-3mm-nine.glb",
+   "4 mm|None": "/atelier/designs/R4/R4-wedding-band.glb",
+   "4 mm|Five": "/atelier/designs/R4/R4-wedding-band-4mm-five.glb",
+   "4 mm|Nine": "/atelier/designs/R4/R4-wedding-band-4mm-nine.glb",
+   "5 mm|None": "/atelier/designs/R4/R4-wedding-band-5mm-none.glb",
+   "5 mm|Five": "/atelier/designs/R4/R4-wedding-band-5mm-five.glb",
+   "5 mm|Nine": "/atelier/designs/R4/R4-wedding-band-5mm-nine.glb",
+   "6 mm|None": "/atelier/designs/R4/R4-wedding-band-6mm-none.glb",
+   "6 mm|Five": "/atelier/designs/R4/R4-wedding-band-6mm-five.glb",
+   "6 mm|Nine": "/atelier/designs/R4/R4-wedding-band-6mm-nine.glb"
   }
  }
 }
