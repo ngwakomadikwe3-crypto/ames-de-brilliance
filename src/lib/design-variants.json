@@ -101,5 +101,51 @@
    "One stone": "/atelier/designs/R6/R6-bezel-ring.glb",
    "With pavé shoulders": "/atelier/designs/R6/R6-bezel-ring-withpaveshoulders.glb"
   }
+ },
+ "R7": {
+  "keys": [
+   "cut",
+   "count"
+  ],
+  "files": {
+   "Round|Three stones": "/atelier/designs/R7/R7-trilogy-ring.glb",
+   "Round|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-round-withpaveshoulders.glb",
+   "Oval|Three stones": "/atelier/designs/R7/R7-trilogy-ring-oval-threestones.glb",
+   "Oval|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-oval-withpaveshoulders.glb",
+   "Cushion|Three stones": "/atelier/designs/R7/R7-trilogy-ring-cushion-threestones.glb",
+   "Cushion|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-cushion-withpaveshoulders.glb"
+  }
+ },
+ "R8": {
+  "keys": [
+   "pair",
+   "count"
+  ],
+  "files": {
+   "Round and round|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring.glb",
+   "Round and round|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandround-withpaveshoulders.glb",
+   "Oval and oval|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring-ovalandoval-twostones.glb",
+   "Oval and oval|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-ovalandoval-withpaveshoulders.glb",
+   "Round and oval|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandoval-twostones.glb",
+   "Round and oval|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandoval-withpaveshoulders.glb"
+  }
+ },
+ "R9": {
+  "keys": [
+   "count"
+  ],
+  "files": {
+   "Hidden halo": "/atelier/designs/R9/R9-hidden-halo-ring.glb",
+   "With pavé shoulders": "/atelier/designs/R9/R9-hidden-halo-ring-withpaveshoulders.glb"
+  }
+ },
+ "R10": {
+  "keys": [
+   "cut"
+  ],
+  "files": {
+   "Round": "/atelier/designs/R10/R10-split-band-ring.glb",
+   "Cushion": "/atelier/designs/R10/R10-split-band-ring-cushion.glb"
+  }
  }
 }

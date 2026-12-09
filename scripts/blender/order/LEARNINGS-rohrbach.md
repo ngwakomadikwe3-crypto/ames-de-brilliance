@@ -42,3 +42,13 @@ PL6Yg5NG3ndsFQ607kA5H-WGhnbjB3YN0E), kept as rules and measurements for `ames_or
   pavilion, straight opening above the girdle, 0.7 mm cast lip / 0.45 mm set lip.
 - Checked against these: claw sizes (rules.prong_diameter), at least three claws per pavé stone (JewelCraft beads),
   render vs casting geometry, cathedral shoulders, bright-cut pavé.
+- New templates, each with a casting and a render version that pass the checks, and offered in Make it yours:
+  - `three_stone` (R7 The Trilogy): a row of claw heads across the band, side stones 0.65 of the centre, each head
+    landing on the band where it sits (`head(follow_shank=True)`); round, oval or cushion centre; pavé shoulders.
+  - `toi_et_moi` (R8): two heads side by side; round and round, oval and oval, round and oval; pavé shoulders.
+  - `hidden_halo` (R9): melee under the centre girdle in a frame standing on the base ring, broken at each claw so
+    the claw passes and holds the end stones; pavé shoulders.
+  - `split_solitaire` (R10 The Split Band): the band divides into two arms (a chamfered slot through the top) and
+    the legs land on the arms; round or cushion.
+- The stone spacing check now measures the real stones when the round-girdle estimate flags a pair (a hidden halo's
+  melee sit near the centre stone's centre but clear of its pavilion).

@@ -56,6 +56,24 @@ DESIGNS = {
         # Rohrbach's bezel: a wall of metal all round a round centre stone, reaching below the culet
         'count': {'One stone': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 190}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
+    'R7': ('three_stone', 'trilogy-ring', 'The Trilogy', {'cut': 'Round', 'count': 'Three stones'}, {
+        # Rohrbach's row of settings: three heads across the band, each landing on it where it sits
+        'cut': {c: (lambda s, c=c: set_cut(s, c, 0.85)) for c in ('Round', 'Oval', 'Cushion')},
+        'count': {'Three stones': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 210}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+    }),
+    'R8': ('toi_et_moi', 'toi-et-moi-ring', 'The Toi et Moi', {'pair': 'Round and round', 'count': 'Two stones'}, {
+        'pair': {'Round and round': lambda s: s.update(toi_et_moi={'second': {'cut': 'ROUND', 'size': s['stone']['size']}}),
+                 'Oval and oval': lambda s: (set_cut(s, 'Oval', 0.8), s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': s['stone']['size']}})),
+                 'Round and oval': lambda s: s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': round(CUT_SIZE['OVAL'] * 0.8, 2)}})},
+        'count': {'Two stones': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 210}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+    }),
+    'R9': ('hidden_halo', 'hidden-halo-ring', 'The Hidden Halo', {'count': 'Hidden halo'}, {
+        'count': {'Hidden halo': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 190}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+    }),
+    'R10': ('split_solitaire', 'split-band-ring', 'The Split Band', {'cut': 'Round'}, {
+        # an oval's long claws land too near the opening between the arms: round and cushion only
+        'cut': {c: (lambda s, c=c: set_cut(s, c)) for c in ('Round', 'Cushion')},
+    }),
     'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm', {}, {}),
     'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud', {}, {}),
 }
@@ -68,6 +86,10 @@ def app_spec(code, spec_name):
         spec['stone']['stone'] = 'DIAMOND'
     if code in ('R1', 'R2', 'R6'):
         spec['cathedral'] = True              # cathedral shoulders (RhinoArtisan's Advanced Cathedral)
+    if code == 'R7':
+        spec['stone']['size'] = round(CUT_SIZE['ROUND'] * 0.85, 2)
+    if code == 'R8':
+        spec['stone']['size'] = round(CUT_SIZE['ROUND'] * 0.8, 2)
     if code == 'R3':
         spec['pave']['melee'] = 1.3
         spec['shank'].update(thickness=[1.85, 2.0])

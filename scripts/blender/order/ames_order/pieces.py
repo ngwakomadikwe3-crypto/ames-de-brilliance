@@ -77,14 +77,15 @@ class Build:
         return ob
 
     def head(self, center, axis=Vector((0, 0, 1)), base_depth=None, stone=None, prongs=None, rails=True, land=False,
-             length_dir=Vector((0, 1, 0)), base='ring'):
+             length_dir=Vector((0, 1, 0)), base='ring', follow_shank=False, leg_y_min=0.0, name='Centre stone',
+             upper_rail=True):
         """Centre stone in claw prongs with a two-rail gallery. center: the girdle centre; axis: table direction;
         base_depth: how far below the girdle the prongs reach. land=True (rings): the prongs stop in the lower rail and
         legs curve in to land on the shank inside its width, as a cathedral basket, instead of hanging past its edges."""
         st = stone or self.spec['stone']; pr = prongs or self.spec['prongs']
         m = geom.frame_from(center, axis, length_dir)   # a fancy cut's length runs along length_dir (rings: the finger)
         g = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'),
-                   matrix=m, collection=self.c_gems, name='Centre stone')
+                   matrix=m, collection=self.c_gems, name=name)
         self.gems.append(g)
         crown, pav = jc.gem_z(g)
         dims = jc.gem_dims(g)
@@ -129,7 +130,7 @@ class Build:
         top_limit = -(wire / 2 + 0.35)
         if rail_z[1] + gap <= top_limit:
             rail_z[0] = min(max(rail_z[0], rail_z[1] + gap), top_limit)
-            rail_list = [(0, rail_z[0]), (1, rail_z[1])]
+            rail_list = [(0, rail_z[0]), (1, rail_z[1])] if upper_rail else [(1, rail_z[1])]
         else:
             rail_list = [(1, rail_z[1])]
         self.rail_paths = []
@@ -140,7 +141,7 @@ class Build:
                 is_base = k == 1
                 w = d + 0.5 if is_base else wire              # base ring: 0.25 mm of metal all round each prong end
                 if render and is_base:                         # render geometry: a slim round rail, as in a RhinoArtisan basket
-                    w = d * 0.95
+                    w = d * 0.95 if not follow_shank else d + 0.15   # heads off 12 o'clock: a little fuller (steeper legs)
                 if elliptic:                                   # on the prong line, so prong ends and leg starts are buried
                     path = [m @ q for q in geom.circle_path(Vector((0, 0, z)), rx, Vector((0, 0, 1)), rx=rx, ry=ry)]
                 else:                                          # corner prongs: the rail runs through them
@@ -171,7 +172,17 @@ class Build:
                 top = m @ Vector((px, py, rail_z[1]))
                 tw = m @ Vector((px * 0.45, py * 0.45, 0))
                 ly = math.copysign(min(abs(tw.y), max(0.0, half_w - d / 2 - 0.15)), tw.y)
-                bottom = Vector((tw.x, ly, r_top - sink))
+                if leg_y_min:                                  # a split shank: each leg lands on an arm, not in the slot
+                    ly = math.copysign(min(max(abs(ly), leg_y_min), max(leg_y_min, half_w - d / 2 - 0.15)), tw.y or 1.0)
+                if follow_shank:                               # a head off 12 o'clock: land on the band where it is
+                    ang = math.asin(max(-0.95, min(0.95, tw.x / r_top)))
+                    f = (1 + math.cos(ang)) / 2                # the band is narrower there
+                    hw_here = (self.shank_w[0] + (self.shank_w[1] - self.shank_w[0]) * f) / 2
+                    ly = math.copysign(min(abs(ly), max(0.0, hw_here - d / 2 - 0.15)), ly or 1.0)
+                    zs = geom.shank_surface(self.inner_d, self.shank_t, ang) * math.cos(ang)
+                    bottom = Vector((tw.x, ly, zs - sink))
+                else:
+                    bottom = Vector((tw.x, ly, r_top - sink))
                 path = [top.lerp(bottom, i / 6) for i in range(7)]
                 geom.sweep(f'Basket leg {k + 1}', self.c_parts, path, d / 2 * 0.94)   # never coaxial with the prong
         # the gallery is open underneath, so no light hole: JewelCraft's default hole runs 2x the stone depth below the
@@ -693,6 +704,162 @@ def halo(b: Build):
     return b.combine()
 
 
+def _stone_probe(st):
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'))
+    crown, pav = jc.gem_z(probe); dims = jc.gem_dims(probe); bpy.data.objects.remove(probe)
+    return crown, pav, dims
+
+
+def row_of_heads(b: Build, stones, gap):
+    """Stones in a row across the top of the band (three-stone, toi-et-moi), each in its own claw head landing on the
+    band where it sits. stones: [(stone spec, name)], centred on 12 o'clock; gap: girdle to girdle along the band.
+    Each girdle sits so its culet clears the band below it by 0.3 mm (Rohrbach: the stone never touches the metal)."""
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    probes = [_stone_probe(st) for st, _ in stones]
+    half = [p[2].x / 2 for p in probes]                     # half the girdle across the band (x)
+    widths = [2 * h for h in half]
+    total = sum(widths) + gap * (len(stones) - 1)
+    x = -total / 2
+    reach = 0.0
+    for (st, name), (crown, pav, dims), h in zip(stones, probes, half):
+        cx = x + h; x += 2 * h + gap
+        ang = math.asin(max(-0.9, min(0.9, cx / r_top)))
+        surf = geom.shank_surface(b.inner_d, b.shank_t, ang) * math.cos(ang)
+        d = b.rules.prong_diameter(min(dims.x, dims.y))
+        gz = max(surf + 0.3 + pav, surf + 0.5 + (d + 0.5) / 2 + 0.82 * pav)
+        b.head(Vector((cx, 0, gz)), stone=st, land=True, follow_shank=True, name=name,
+               length_dir=Vector((0, 1, 0)))
+        reach = max(reach, abs(cx) + h + d)
+    b.claw_reach = reach
+    return reach
+
+
+def three_stone(b: Build):
+    """Trilogy: a centre stone with a smaller stone each side, each in four claws (sides 0.65 of the centre)."""
+    b.shank()
+    st = dict(b.spec['stone']); ts = b.spec.get('three_stone', {})
+    side = dict(st); side['cut'] = ts.get('side_cut', 'ROUND')
+    side['size'] = round(float(ts.get('side_ratio', 0.65)) * float(st.get('size', 6.5)), 2); side.pop('width', None)
+    reach = row_of_heads(b, [(side, 'Side stone left'), (st, 'Centre stone'), (side, 'Side stone right')], gap=float(ts.get('gap', 0.9)))
+    if b.spec.get('pave_shoulders'):
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 200)), clear=reach + 0.5)
+    b.notes.append('three-stone: each stone in its own four-claw head, landing on the band where it sits')
+    return b.combine()
+
+
+def toi_et_moi(b: Build):
+    """Toi-et-moi ('you and me'): two stones side by side across the band, each in its own claws."""
+    b.shank()
+    st = dict(b.spec['stone']); tm = b.spec.get('toi_et_moi', {})
+    other = dict(st); other.update(tm.get('second', {}))
+    reach = row_of_heads(b, [(st, 'Centre stone'), (other, 'Second stone')], gap=float(tm.get('gap', 0.9)))
+    if b.spec.get('pave_shoulders'):
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 200)), clear=reach + 0.5)
+    return b.combine()
+
+
+def hidden_halo(b: Build):
+    """Hidden halo: a ring of melee tucked just under the centre stone's girdle, seen from the side and hardly from above.
+    The melee follow the girdle's circle under the crown's shadow; at each claw the ring breaks so the claw passes
+    (the claws hold the end stones, shared beads hold the rest). They sit in a frame that replaces the head's upper rail."""
+    b.shank()
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    st = b.spec['stone']; r = b.rules
+    melee = float(b.spec.get('hidden_halo', {}).get('melee', 1.0))
+    crown, pav, dims = _stone_probe(st)
+    R = min(dims.x, dims.y) / 2
+    mpav = melee * 0.43; mcrown = melee * 0.17
+    Rh = R - 0.1                                            # under the girdle's edge
+    # tables 0.15 mm below the centre's pavilion at the melee's inner edge
+    zt = -pav * (1 - (Rh - melee / 2) / R) - 0.15
+    drop = -zt + mcrown                                     # melee girdle below the centre girdle
+    girdle_z = r_top + max(0.3 + pav, drop + mpav + 0.4 + 1.4)
+    g, d = b.head(Vector((0, 0, girdle_z)), land=True, upper_rail=False)
+    hz = girdle_z - drop
+    claws = [math.atan2(p.y, p.x) for p in b.prong_world]
+    keep = (d / 2 + melee / 2 + r.gem_spacing + 0.1) / Rh   # angular half-window kept clear round each claw
+    step = (melee + r.gem_spacing + 0.02) / Rh
+    gems = []
+    for ci in range(len(claws)):
+        a0 = claws[ci] + keep; a1 = claws[(ci + 1) % len(claws)] - keep
+        while a1 <= a0:
+            a1 += math.tau
+        k = int((a1 - a0) // step) + 1
+        if k <= 0:
+            continue
+        span = (k - 1) * step; start = a0 + ((a1 - a0) - span) / 2
+        for i in range(k):
+            a = start + i * step
+            p = Vector((Rh * math.cos(a), Rh * math.sin(a), hz))
+            gems.append(jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, Vector((0, 0, 1))), collection=b.c_gems,
+                               name=f'Hidden halo stone {len(gems) + 1}'))
+    b.gems += gems
+    jc.beads(gems, r, collection=b.c_parts)
+    jc.cutters(gems, r, hole=True, collection=b.c_cut, hole_depth=mpav + 0.3)   # light holes into the frame, clear of the base ring
+    frame_w = melee + 2 * r.metal_between_seats
+    z1 = hz - melee * 0.05; z0 = b.base_ring[2]     # the frame stands on the base ring: one solid, no sliver between
+    geom.band_ring('Hidden halo frame', b.c_parts, Vector((0, 0, 0)), Rh - frame_w / 2, Rh + frame_w / 2, z0, z1)
+    b.notes.append(f'hidden halo: {len(gems)} x {melee} mm under the girdle')
+    if b.spec.get('cathedral'):
+        cathedral(b)
+    if b.spec.get('pave_shoulders'):
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 190)), clear=max(b.claw_reach, Rh + frame_w / 2) + 0.5,
+                        from_deg=46.0 if b.spec.get('cathedral') else None)
+    return b.combine()
+
+
+def split_slot(b: Build, start_deg, gap):
+    """A slot through the top of the band that opens from nothing at start_deg each side to `gap` at 12 o'clock: the
+    band divides into two arms that carry the head (Rohrbach's split shank)."""
+    A = math.radians(start_deg); n = 80
+    r_in = b.inner_d / 2 - 1.0
+    verts, faces = [], []
+    for i in range(n + 1):
+        a = -A + 2 * A * i / n
+        s_ = 1 - abs(a) / A
+        hw = max(0.45, gap / 2 * math.sin(math.pi / 2 * s_))      # opens from a 0.9 mm slot (no knife-edge tip), then parts
+        c, sn = math.cos(a), math.sin(a)
+        rs = geom.shank_surface(b.inner_d, b.shank_t, a)
+        r_out = rs + 0.15                                  # through the band only, never into the head above
+        # the top edges of the opening are chamfered (0.3 mm at 45 degrees), polished, not knife edges
+        for rr, y in ((r_in, -hw), (rs - 0.3, -hw), (r_out, -hw - 0.45), (r_out, hw + 0.45), (rs - 0.3, hw), (r_in, hw)):
+            verts.append(Vector((sn * rr, y, c * rr)))
+    K = 6
+    for i in range(n):
+        for j in range(K):
+            j2 = (j + 1) % K
+            faces.append((i * K + j, i * K + j2, (i + 1) * K + j2, (i + 1) * K + j))
+    faces.append(tuple(range(K - 1, -1, -1))); faces.append(tuple(n * K + j for j in range(K)))
+    ob = geom.mesh_object('Split slot', verts, faces, b.c_cut, smooth=False)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)       # one consistent outward winding, caps included
+    bm.to_mesh(ob.data); bm.free()
+    return ob
+
+
+def split_solitaire(b: Build):
+    """Split-shank solitaire: the band parts into two arms from about 50 degrees each side and the head's legs land on
+    the arms. The band widens toward the top so each arm keeps the caster's minimum."""
+    sp = b.spec.get('split', {}); gap = float(sp.get('gap', 1.6))
+    arm = max(1.5, b.rules.min_wall * 1.8)
+    sh = b.spec['shank']
+    b.shank(width=[sh['width'][0], max(sh['width'][1], 2 * arm + gap)], thickness=sh['thickness'])
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    st = b.spec['stone']
+    crown, pav, dims = _stone_probe(st)
+    b.head(Vector((0, 0, r_top + 0.3 + pav)), land=True, leg_y_min=gap / 2 + 0.8)
+    split_slot(b, float(sp.get('from_deg', 55)), gap)
+    if b.spec.get('pave_shoulders'):
+        pv = b.spec.get('pave', {})
+        b.notes.append('pavé shoulders are not offered on a split band (each arm is too narrow for a seat)')
+    b.notes.append(f'split shank: two {arm:.1f} mm arms either side of a {gap} mm opening')
+    return b.combine()
+
+
 def pave_band(b: Build):
     sp = b.spec['pave']; melee = float(sp.get('melee', 1.3))
     domed = b.spec['shank'].get('style', 'comfort') in ('d', 'knife', 'comfort')
@@ -901,7 +1068,8 @@ def stud(b: Build):
     return b.combine()
 
 
-TEMPLATES = {'solitaire': solitaire, 'bezel': bezel, 'halo': halo, 'pave_band': pave_band, 'band': band, 'signet': signet,
+TEMPLATES = {'solitaire': solitaire, 'bezel': bezel, 'three_stone': three_stone, 'toi_et_moi': toi_et_moi,
+             'hidden_halo': hidden_halo, 'split_solitaire': split_solitaire, 'halo': halo, 'pave_band': pave_band, 'band': band, 'signet': signet,
              'pendant': pendant, 'stud': stud}
 
 

@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R6 N3 E3): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 N3 E3): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'N3' | 'E3';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'N3' | 'E3';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -170,6 +170,30 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     summary: 'A round centre stone held all round in a polished wall of metal that reaches below the stone, rising from cathedral shoulders.',
     alt: { front: 'The Bezel ring — a round centre stone in a polished bezel on cathedral shoulders', back: 'The Bezel ring — the open cup beneath the stone and the inner band' },
     options: [METAL, RING_SIZE, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, { key: 'count', label: 'Number of stones', choices: ['One stone', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'R7', name: 'The Trilogy', category: 'ring', ...tmpl('R7', 'trilogy-ring'),
+    summary: 'Three stones across the band, past, present and future: a centre stone with a smaller stone each side, each in its own four claws.',
+    alt: { front: 'The Trilogy ring — a centre stone between two smaller stones, each in four claws', back: 'The Trilogy ring — the three galleries and inner band' },
+    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct'] }, { key: 'count', label: 'Number of stones', choices: ['Three stones', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'R8', name: 'The Toi et Moi', category: 'ring', ...tmpl('R8', 'toi-et-moi-ring'),
+    summary: 'You and me: two stones side by side across the band, each held in its own claws.',
+    alt: { front: 'The Toi et Moi ring — two stones side by side in claws', back: 'The Toi et Moi ring — the two galleries and inner band' },
+    options: [METAL, RING_SIZE, { key: 'pair', label: 'The two stones', choices: ['Round and round', 'Oval and oval', 'Round and oval'] }, { key: 'count', label: 'Number of stones', choices: ['Two stones', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'R9', name: 'The Hidden Halo', category: 'ring', ...tmpl('R9', 'hidden-halo-ring'),
+    summary: 'A solitaire from above; from the side, a ring of small stones tucked under the centre stone, between its claws.',
+    alt: { front: 'The Hidden Halo ring — a round centre stone in four claws', back: 'The Hidden Halo ring — the ring of small stones under the centre stone' },
+    options: [METAL, RING_SIZE, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, { key: 'count', label: 'Number of stones', choices: ['Hidden halo', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'R10', name: 'The Split Band', category: 'ring', ...tmpl('R10', 'split-band-ring'),
+    summary: 'The band parts into two arms as it rises, and the centre stone sits in four claws between them.',
+    alt: { front: 'The Split Band ring — a centre stone held where the band divides in two', back: 'The Split Band ring — the two arms and the inner band' },
+    options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Cushion'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, STONES, CENTRE_STONE],
   },
   {
     code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),

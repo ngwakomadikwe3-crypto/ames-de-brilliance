@@ -114,6 +114,24 @@ def evaluated_bmesh(ob, triangulate=False):
     return bm
 
 
+def _gem_gap(a, b):
+    """Closest distance between two stones' surfaces (mm); negative-ish (0) when they overlap."""
+    def tree(o):
+        mw = o.matrix_world
+        return BVHTree.FromPolygons([mw @ v.co for v in o.data.vertices], [tuple(f.vertices) for f in o.data.polygons])
+    ta, tb = tree(a), tree(b)
+    if ta.overlap(tb):
+        return 0.0
+    best = 1e9
+    for src, tree in ((a, tb), (b, ta)):
+        mw = src.matrix_world
+        for v in src.data.vertices:
+            hit = tree.find_nearest(mw @ v.co)
+            if hit[0] is not None:
+                best = min(best, hit[3])
+    return best
+
+
 def run(build, samples=6000):
     rules = build.rules
     bm = evaluated_bmesh(build.metal)
@@ -232,8 +250,9 @@ def run(build, samples=6000):
     for i in range(len(centres)):
         for j in range(i + 1, len(centres)):
             (p, ra), (q, rb) = centres[i], centres[j]
-            if (p - q).length - ra - rb < rules.gem_spacing - 0.02:
-                close += 1
+            if (p - q).length - ra - rb < rules.gem_spacing - 0.02 and _gem_gap(gems[i], gems[j]) < rules.gem_spacing - 0.02:
+                close += 1          # the round-girdle estimate says close: measured on the real stones (a hidden halo's
+                                    # melee sit under the centre's pavilion, near its centre but clear of it)
     res['stones'] = len(gems)
     res['stones_too_close'] = close
     if close:

@@ -9,7 +9,7 @@ const L = await import('../src/lib/collection-logic.ts');
 const src = readFileSync('src/lib/custom-designs.ts', 'utf8');
 const METAL = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
 const ACCENT = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
-const DESIGNS = [...src.matchAll(/code: '(\w\d)', name: '([^']+)', category: '(\w+)'/g)].map(([, code, name, category]) => ({ code, name, category, options: [METAL, ACCENT] }));
+const DESIGNS = [...src.matchAll(/code: '(\w\d{1,2})', name: '([^']+)', category: '(\w+)'/g)].map(([, code, name, category]) => ({ code, name, category, options: [METAL, ACCENT] }));
 const house = [
   { assetId: 'demo-pave-solitaire', name: 'Pavé solitaire', category: 'ring', interactiveGlb: '/ames-engine/demo-pave-solitaire/web/a.glb' },
   { assetId: 'ames-tennis-bracelet', name: 'Diamond tennis bracelet', category: 'bracelet', interactiveGlb: '/x.glb' },
@@ -47,7 +47,7 @@ test('the creation opens as a collection: pieces in place order, set with the ch
   const set = L.resolveSet(L.pickedCodes(picks).map(c => cat.find(d => d.code === c)), { accent: 'Amethyst' }, {});
   assert.equal(set.find(p => p.code === 'demo-pave-solitaire').choice.accent, 'Amethyst');
   assert.ok(set.find(p => p.code === 'W1').unavailable.length > 0);
-  assert.equal(DESIGNS.length, 16);   // the eight designs and the eight order templates (R1-R6, N3, E3)
+  assert.equal(DESIGNS.length, 20);   // the eight designs and the twelve order templates (R1-R10, N3, E3)
 });
 test('the app wires it: the carousel in Collections, the creation with its catalogue, rings tried on at the hand', () => {
   const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
