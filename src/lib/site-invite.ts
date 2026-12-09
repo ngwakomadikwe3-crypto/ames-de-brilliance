@@ -34,7 +34,7 @@ export async function readSiteInvite(token: string | undefined | null): Promise<
 /** Paths open without a pass: the private page, the invite link, staff sign-in, scheduled jobs (they check their own
  * secret), and the files the private page itself needs. */
 export function isOpenPath(pathname: string): boolean {
-  return pathname === '/private' || pathname === '/invite' || pathname.startsWith('/login') || pathname.startsWith('/api/auth/')
+  return pathname === '/private' || pathname === '/invite' || pathname === '/api/site-access' || pathname.startsWith('/login') || pathname.startsWith('/api/auth/')
     || pathname.startsWith('/api/cron/') || pathname.startsWith('/api/intelligence/generate') || pathname.startsWith('/api/jeweller-worker')
     || pathname.startsWith('/_next/') || pathname === '/favicon.ico' || pathname === '/favicon.svg' || pathname === '/robots.txt'
     || /^\/(ames-silk-bg\.webp|satin-[a-z]+\.webp|fonts\/)/.test(pathname);
