@@ -106,10 +106,15 @@ class Build:
         # render geometry (the app): the claws as the setter leaves them, leaning in over the girdle with domed tips, like
         # RhinoArtisan's render mode; the casting keeps them straight and tall for the setter to fold over
         render = bool(self.spec.get('render'))
-        new, props = jc.prongs(g, self.rules, number=n if layout_own else None, z2=depth, position_deg=pos, intersection=30.0 if rounded else None,
-                               bump_scale=1.0 if render else (0.5 if tip == 'claw' else 0.85),
-                               taper=0.22 if render else (0.15 if tip == 'claw' else 0.0),
-                               alignment=(10.0 if base == 'shank' else 3.0) if render else None, z1_scale=0.75 if render else 1.0,   # long pendant/stud claws lean less
+        # set claws (render): Rohrbach's claws are thicker at the tip than at the base and end low on the crown, the tip a
+        # small dome resting over the bezel facets, not a pin standing above the table
+        z1_cast = max(0.15 * dims.y, self.rules.prong_tip_min)
+        z1_set = max(0.45, crown * 0.6)
+        new, props = jc.prongs(g, self.rules, number=n if layout_own else None, z2=depth, position_deg=pos, intersection=(38.0 if render else 30.0) if rounded else None,
+                               bump_scale=0.75 if render else (0.5 if tip == 'claw' else 0.85),
+                               taper=-0.12 if render else (0.15 if tip == 'claw' else 0.0),
+                               alignment=(10.0 if base == 'shank' else 3.0) if render else None,   # long pendant/stud claws lean less
+                               z1_scale=(z1_set / z1_cast) if render else 1.0,
                                collection=self.c_parts)
         d = props['diameter']
         self.prong_d = d
@@ -139,7 +144,7 @@ class Build:
                 # on rings the lower rail is the head's base ring: thicker than the prongs, so the prong ends and the
                 # basket legs both start inside it (no exposed prong end, no lip beside the leg)
                 is_base = k == 1
-                w = d + 0.5 if is_base else wire              # base ring: 0.25 mm of metal all round each prong end
+                w = d + 0.5 if is_base else (wire if not render else 0.62)   # base ring: 0.25 mm all round each prong end; set: a fine upper belt
                 if render and is_base:                         # render geometry: a slim round rail, as in a RhinoArtisan basket
                     w = d * 0.95 if not follow_shank else d + 0.15   # heads off 12 o'clock: a little fuller (steeper legs)
                 if elliptic:                                   # on the prong line, so prong ends and leg starts are buried
@@ -641,8 +646,11 @@ def bezel(b: Build):
     z1 = girdle_z + lip
     r_in = bb * 0.42                                # light opening underneath; the pavilion cutter leaves the stone's
                                                     # bearing as a cone, with no thin ledge at the bore
+    # Rohrbach's bezel: the outside slims toward the band (a cone, not a tube); the wall keeps its thickness at the seat
+    seat_h = z1 - (girdle_z - pav * 0.5)                # wall height that must stay full thickness
+    taper = min(0.9, (bb + wall - r_in - wall) * 0.5) if z1 - z0 > seat_h + 0.5 else 0.0
     geom.band_ring('Bezel', b.c_parts, Vector((0, 0, 0)), r_in, bb + r.seat_clearance + wall, z0, z1,
-                   rx_scale=a / bb, edge=0.25)
+                   rx_scale=a / bb, edge=0.25, taper=taper)
     jc.cutters([g], r, hole=False, collection=b.c_cut, straight_top=True)
     # the opening above the girdle: straight walls the girdle's size, so the lip keeps its full thickness to the top
     seat = max(0.01 * dims.y, r.seat_clearance)      # JewelCraft's girdle clearance: the opening matches it (no groove)

@@ -199,9 +199,10 @@ def cylinder(name, coll, p0, p1, d, sides=24):
     return sweep(name, coll, [p0, p1], d / 2, closed=False, sides=sides)
 
 
-def band_ring(name, coll, center, r_in, r_out, z0, z1, n=192, rx_scale=1.0, edge=0.22):
-    """A frame ring around +Z (halos, bezels): a rectangular section with polished, rounded edges."""
-    sec = fillet_polygon([(r_in, z0), (r_out, z0), (r_out, z1), (r_in, z1)], min(edge, (r_out - r_in) * 0.3, (z1 - z0) * 0.3), n=5)
+def band_ring(name, coll, center, r_in, r_out, z0, z1, n=192, rx_scale=1.0, edge=0.22, taper=0.0):
+    """A frame ring around +Z (halos, bezels): a rectangular section with polished, rounded edges. taper: how much
+    narrower the outside is at the bottom than at the top (a bezel cup that slims toward the band)."""
+    sec = fillet_polygon([(r_in, z0), (r_out - taper, z0), (r_out, z1), (r_in, z1)], min(edge, (r_out - r_in - taper) * 0.3, (z1 - z0) * 0.3), n=5)
     m = len(sec)
     verts, faces = [], []
     for i in range(n):
