@@ -143,7 +143,7 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
 export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: () => void }) {
   const { t } = useAtelierLanguage();
   return (
-    <button type="button" onClick={onOpen} data-design-tile={design.code} aria-label={`Open ${design.name}`} className="ames-piece-tile flex min-h-0 flex-col text-center" style={{ width: '100%', alignSelf: 'start' }}>
+    <button type="button" onClick={onOpen} data-design-tile={design.code} aria-label={`Open ${design.name}`} className="ames-piece-tile flex min-h-0 flex-col text-center" style={{ width: '100%', maxWidth: 480, alignSelf: 'start' }}>
       {/* like every boutique tile: the piece itself, cut out on the silk (a still of its own 3D model, from the app's poster renderer: the live viewer's gem optics), no photo frame */}
       <div className="ames-piece-image flex w-full items-center justify-center overflow-hidden" style={{ aspectRatio: '4 / 5' }}>
         {design.glb ? <img src={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} width={900} height={900} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />

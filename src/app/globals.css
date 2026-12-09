@@ -1059,6 +1059,7 @@ body:has(.ames-account-shell) > footer { display: none; }
 .ames-app-shell [data-featured-piece] .ames-piece-tile .ames-piece-image { flex:1 1 auto; height:auto; min-height:80px; }
 .ames-app-shell [data-featured-piece] .ames-piece-tile > div + div { flex:none; }
 /* the made-to-order tiles under a single featured piece keep the ordinary tile size (the rules above are for the featured piece) */
+.ames-app-shell [data-featured-piece] [data-custom-designs] > .grid { flex:none; grid-template-rows:none; }   /* one design per row: every row its natural height */
 .ames-app-shell [data-featured-piece] [data-custom-designs] .ames-piece-tile { height:auto; }
 .ames-app-shell [data-featured-piece] [data-custom-designs] .ames-piece-tile .ames-piece-image { flex:none; height:clamp(124px,31dvh,290px); min-height:0; }
 

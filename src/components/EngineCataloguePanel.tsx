@@ -84,7 +84,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   const speciesOptions = [...new Set(pieces.map(piece => piece.species))].sort((a, b) => a.localeCompare(b));
   const gallery = GALLERY.filter(stone => (!term || galleryText(stone).includes(term)) && (!species || galleryText(stone).includes(species.toLocaleLowerCase())));
   const field = 'mt-2 min-h-11 w-full rounded-xl border border-white/20 bg-[#061d19]/70 px-4 py-3 text-base text-white';
-  const grid = (list: CatalogueStone[]) => <div className="grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-3">{list.map(piece => <StoneCard key={piece.stoneId} piece={piece} onView={() => setViewing(piece)} onBuy={() => setBuying(piece)} />)}</div>;
+  const grid = (list: CatalogueStone[]) => <div className="mx-auto grid max-w-[480px] grid-cols-1 gap-6" data-one-per-row>{list.map(piece => <StoneCard key={piece.stoneId} piece={piece} onView={() => setViewing(piece)} onBuy={() => setBuying(piece)} />)}</div>;
   // A gallery stone opens like a Boutique piece: the stone large in 3D with a back arrow on it, its details below.
   if (gem && looseOnly(gem)) return <section className="h-full overflow-y-auto px-6 pt-16 text-white">
     <button type="button" className="min-h-11 underline" onClick={closeGem}>Back to Gemstones</button>

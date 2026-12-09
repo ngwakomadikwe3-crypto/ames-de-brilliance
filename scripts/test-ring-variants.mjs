@@ -76,3 +76,11 @@ test('the app picks the variant, then adds the live metal, centre stone and side
 test('made-to-order tiles keep their size under a single featured piece', () => {
   assert.match(read('src/app/globals.css'), /\[data-featured-piece\] \[data-custom-designs\] \.ames-piece-tile \.ames-piece-image \{ flex:none; height:clamp\(124px,31dvh,290px\); min-height:0; \}/);
 });
+
+test('one product per row: Boutique pieces, made-to-order designs and gemstones', () => {
+  const boutique = read('src/components/EngineBoutiquePanel.tsx');
+  assert.equal((boutique.match(/grid grid-cols-1[^"]*" data-one-per-row/g) || []).length, 2, 'house pieces and made-to-order');
+  assert.ok(!/grid grid-cols-2 items-start/.test(boutique), 'no two-up product grid left');
+  assert.match(read('src/components/EngineCataloguePanel.tsx'), /mx-auto grid max-w-\[480px\] grid-cols-1 gap-6" data-one-per-row/);
+  assert.match(read('src/app/globals.css'), /\[data-featured-piece\] \[data-custom-designs\] > \.grid \{ flex:none; grid-template-rows:none; \}/);
+});

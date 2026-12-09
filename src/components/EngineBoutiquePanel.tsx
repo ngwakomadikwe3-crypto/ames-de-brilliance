@@ -189,13 +189,13 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
           {groups.map((group, index) => <section key={`${category}-${index}`} data-boutique-group={index}
             className="ames-compact-collection px-4 sm:px-8 mx-auto"
             style={{ maxWidth: 760 }}>
-            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 sm:gap-x-8">
-            {group.map(piece => <PieceTile key={piece.assetId} piece={piece} single={group.length === 1} onOpen={() => setSelected(piece)} />)}
+            <div className="grid grid-cols-1 items-start gap-y-6" data-one-per-row>
+            {group.map(piece => <PieceTile key={piece.assetId} piece={piece} single onOpen={() => setSelected(piece)} />)}
             </div>
           </section>)}
           {designsInCategory(category).length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
             <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Made to order')}</h3>
-            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 sm:gap-x-8">
+            <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
               {designsInCategory(category).map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
             </div>
           </section>}
