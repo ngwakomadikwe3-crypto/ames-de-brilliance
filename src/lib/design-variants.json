@@ -21,25 +21,25 @@
   ],
   "files": {
    "Round|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring.glb",
-   "Round|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-four-withpaveshoulders.glb",
+   "Round|Four|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-four-withpaveshoulders.glb",
    "Round|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-round-six-onestone.glb",
-   "Round|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-six-withpaveshoulders.glb",
+   "Round|Six|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-round-six-withpaveshoulders.glb",
    "Oval|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-oval-four-onestone.glb",
-   "Oval|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-four-withpaveshoulders.glb",
+   "Oval|Four|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-four-withpaveshoulders.glb",
    "Oval|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-oval-six-onestone.glb",
-   "Oval|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-six-withpaveshoulders.glb",
+   "Oval|Six|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-oval-six-withpaveshoulders.glb",
    "Cushion|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-cushion-four-onestone.glb",
-   "Cushion|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-four-withpaveshoulders.glb",
+   "Cushion|Four|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-four-withpaveshoulders.glb",
    "Cushion|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-cushion-six-onestone.glb",
-   "Cushion|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-six-withpaveshoulders.glb",
+   "Cushion|Six|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-cushion-six-withpaveshoulders.glb",
    "Princess|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-princess-four-onestone.glb",
-   "Princess|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-four-withpaveshoulders.glb",
+   "Princess|Four|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-four-withpaveshoulders.glb",
    "Princess|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-princess-six-onestone.glb",
-   "Princess|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-six-withpaveshoulders.glb",
+   "Princess|Six|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-princess-six-withpaveshoulders.glb",
    "Emerald|Four|One stone": "/atelier/designs/R1/R1-solitaire-ring-emerald-four-onestone.glb",
-   "Emerald|Four|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-four-withpaveshoulders.glb",
+   "Emerald|Four|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-four-withpaveshoulders.glb",
    "Emerald|Six|One stone": "/atelier/designs/R1/R1-solitaire-ring-emerald-six-onestone.glb",
-   "Emerald|Six|With pavé shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-six-withpaveshoulders.glb"
+   "Emerald|Six|With pav\u00e9 shoulders": "/atelier/designs/R1/R1-solitaire-ring-emerald-six-withpaveshoulders.glb"
   }
  },
  "R2": {
@@ -49,11 +49,11 @@
   ],
   "files": {
    "Round|Halo only": "/atelier/designs/R2/R2-halo-ring.glb",
-   "Round|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-round-haloandpaveshoulders.glb",
+   "Round|Halo and pav\u00e9 shoulders": "/atelier/designs/R2/R2-halo-ring-round-haloandpaveshoulders.glb",
    "Cushion|Halo only": "/atelier/designs/R2/R2-halo-ring-cushion-haloonly.glb",
-   "Cushion|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-cushion-haloandpaveshoulders.glb",
+   "Cushion|Halo and pav\u00e9 shoulders": "/atelier/designs/R2/R2-halo-ring-cushion-haloandpaveshoulders.glb",
    "Princess|Halo only": "/atelier/designs/R2/R2-halo-ring-princess-haloonly.glb",
-   "Princess|Halo and pavé shoulders": "/atelier/designs/R2/R2-halo-ring-princess-haloandpaveshoulders.glb"
+   "Princess|Halo and pav\u00e9 shoulders": "/atelier/designs/R2/R2-halo-ring-princess-haloandpaveshoulders.glb"
   }
  },
  "R3": {
@@ -99,7 +99,7 @@
   ],
   "files": {
    "One stone": "/atelier/designs/R6/R6-bezel-ring.glb",
-   "With pavé shoulders": "/atelier/designs/R6/R6-bezel-ring-withpaveshoulders.glb"
+   "With pav\u00e9 shoulders": "/atelier/designs/R6/R6-bezel-ring-withpaveshoulders.glb"
   }
  },
  "R7": {
@@ -109,11 +109,11 @@
   ],
   "files": {
    "Round|Three stones": "/atelier/designs/R7/R7-trilogy-ring.glb",
-   "Round|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-round-withpaveshoulders.glb",
+   "Round|With pav\u00e9 shoulders": "/atelier/designs/R7/R7-trilogy-ring-round-withpaveshoulders.glb",
    "Oval|Three stones": "/atelier/designs/R7/R7-trilogy-ring-oval-threestones.glb",
-   "Oval|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-oval-withpaveshoulders.glb",
+   "Oval|With pav\u00e9 shoulders": "/atelier/designs/R7/R7-trilogy-ring-oval-withpaveshoulders.glb",
    "Cushion|Three stones": "/atelier/designs/R7/R7-trilogy-ring-cushion-threestones.glb",
-   "Cushion|With pavé shoulders": "/atelier/designs/R7/R7-trilogy-ring-cushion-withpaveshoulders.glb"
+   "Cushion|With pav\u00e9 shoulders": "/atelier/designs/R7/R7-trilogy-ring-cushion-withpaveshoulders.glb"
   }
  },
  "R8": {
@@ -123,11 +123,11 @@
   ],
   "files": {
    "Round and round|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring.glb",
-   "Round and round|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandround-withpaveshoulders.glb",
+   "Round and round|With pav\u00e9 shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandround-withpaveshoulders.glb",
    "Oval and oval|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring-ovalandoval-twostones.glb",
-   "Oval and oval|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-ovalandoval-withpaveshoulders.glb",
+   "Oval and oval|With pav\u00e9 shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-ovalandoval-withpaveshoulders.glb",
    "Round and oval|Two stones": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandoval-twostones.glb",
-   "Round and oval|With pavé shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandoval-withpaveshoulders.glb"
+   "Round and oval|With pav\u00e9 shoulders": "/atelier/designs/R8/R8-toi-et-moi-ring-roundandoval-withpaveshoulders.glb"
   }
  },
  "R9": {
@@ -136,7 +136,7 @@
   ],
   "files": {
    "Hidden halo": "/atelier/designs/R9/R9-hidden-halo-ring.glb",
-   "With pavé shoulders": "/atelier/designs/R9/R9-hidden-halo-ring-withpaveshoulders.glb"
+   "With pav\u00e9 shoulders": "/atelier/designs/R9/R9-hidden-halo-ring-withpaveshoulders.glb"
   }
  },
  "R10": {
@@ -146,6 +146,38 @@
   "files": {
    "Round": "/atelier/designs/R10/R10-split-band-ring.glb",
    "Cushion": "/atelier/designs/R10/R10-split-band-ring-cushion.glb"
+  }
+ },
+ "A1": {
+  "keys": [
+   "colour",
+   "watches"
+  ],
+  "files": {
+   "Cognac|One watch": "/atelier/designs/A1/A1-watch-roll-cognac-1.glb",
+   "Cognac|Two watches": "/atelier/designs/A1/A1-watch-roll-cognac-2.glb",
+   "Cognac|Three watches": "/atelier/designs/A1/A1-watch-roll-cognac-3.glb",
+   "Cognac|Four watches": "/atelier/designs/A1/A1-watch-roll-cognac-4.glb",
+   "Black|One watch": "/atelier/designs/A1/A1-watch-roll-black-1.glb",
+   "Black|Two watches": "/atelier/designs/A1/A1-watch-roll-black-2.glb",
+   "Black|Three watches": "/atelier/designs/A1/A1-watch-roll-black-3.glb",
+   "Black|Four watches": "/atelier/designs/A1/A1-watch-roll-black-4.glb",
+   "Burgundy|One watch": "/atelier/designs/A1/A1-watch-roll-burgundy-1.glb",
+   "Burgundy|Two watches": "/atelier/designs/A1/A1-watch-roll-burgundy-2.glb",
+   "Burgundy|Three watches": "/atelier/designs/A1/A1-watch-roll-burgundy-3.glb",
+   "Burgundy|Four watches": "/atelier/designs/A1/A1-watch-roll-burgundy-4.glb",
+   "Navy|One watch": "/atelier/designs/A1/A1-watch-roll-navy-1.glb",
+   "Navy|Two watches": "/atelier/designs/A1/A1-watch-roll-navy-2.glb",
+   "Navy|Three watches": "/atelier/designs/A1/A1-watch-roll-navy-3.glb",
+   "Navy|Four watches": "/atelier/designs/A1/A1-watch-roll-navy-4.glb",
+   "Emerald|One watch": "/atelier/designs/A1/A1-watch-roll-emerald-1.glb",
+   "Emerald|Two watches": "/atelier/designs/A1/A1-watch-roll-emerald-2.glb",
+   "Emerald|Three watches": "/atelier/designs/A1/A1-watch-roll-emerald-3.glb",
+   "Emerald|Four watches": "/atelier/designs/A1/A1-watch-roll-emerald-4.glb",
+   "Cream|One watch": "/atelier/designs/A1/A1-watch-roll-cream-1.glb",
+   "Cream|Two watches": "/atelier/designs/A1/A1-watch-roll-cream-2.glb",
+   "Cream|Three watches": "/atelier/designs/A1/A1-watch-roll-cream-3.glb",
+   "Cream|Four watches": "/atelier/designs/A1/A1-watch-roll-cream-4.glb"
   }
  }
 }

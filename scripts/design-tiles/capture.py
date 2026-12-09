@@ -9,7 +9,7 @@ async def main():
     code, glb, preset, out = sys.argv[1:5]
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-        pg = await b.new_page(viewport={'width':450,'height':700}, device_scale_factor=2)
+        pg = await b.new_page(viewport={'width':450,'height':700}, device_scale_factor=float(__import__('os').environ.get('TILE_DSF', '2')))
         await pg.route('**/*fontshare*/**', lambda r: r.abort()); await pg.route('**googleapis**', lambda r: r.abort())
         await pg.goto(f'http://localhost:3100/dev/finish-lab?h=450px&glow=0&preset={preset}&src={glb}', wait_until='domcontentloaded', timeout=240000)
         await pg.add_style_tag(content='nextjs-portal,[data-viewer-more],[data-viewer-menu]{display:none!important} html,body,.ames-app-shell,[data-finish-lab],.ames-object-display{background:#000!important;background-image:none!important} .ames-object-display::before,.ames-object-display::after,.ames-app-shell::before,.ames-app-shell::after{content:none!important;display:none!important}')

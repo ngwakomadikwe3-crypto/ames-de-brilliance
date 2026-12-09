@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 N3 E3): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 N3 E3, and the watch roll A1): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'N3' | 'E3';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'N3' | 'E3' | 'A1';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -17,7 +17,7 @@ export interface CustomDesign {
   code: DesignCode | (string & {});
   name: string;
   /** Boutique category key the design appears under. */
-  category: 'watch' | 'bracelet' | 'necklace' | 'earrings' | 'ring';
+  category: 'watch' | 'bracelet' | 'necklace' | 'earrings' | 'ring' | 'accessory';
   /** A Boutique piece's own picture (its tile), shown wherever the design's thumbnail is. */
   poster?: string;
   summary: string;
@@ -194,6 +194,12 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     summary: 'The band parts into two arms as it rises, and the centre stone sits in four claws between them.',
     alt: { front: 'The Split Band ring — a centre stone held where the band divides in two', back: 'The Split Band ring — the two arms and the inner band' },
     options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Cushion'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'A1', name: 'The Watch Roll', category: 'accessory', ...tmpl('A1', 'watch-roll-cognac-1'),
+    summary: 'A cylindrical leather travel roll for your watches: saddle-stitched by hand, a snap tab, a suede lining and a soft pillow for each watch. Tap it to open the lid.',
+    alt: { front: 'The Watch Roll — a leather watch roll with saddle stitching and a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
+    options: [{ key: 'colour', label: 'Leather', choices: ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream'] }, { key: 'watches', label: 'Watches it holds', choices: ['One watch', 'Two watches', 'Three watches', 'Four watches'] }],
   },
   {
     code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),

@@ -1,13 +1,25 @@
-// AMES watch roll: a cylindrical tan-leather travel case for three diamond watches, with cream saddle
+// AMES watch roll: a cylindrical ostrich-leather travel case for three diamond watches, with cream saddle
 // stitching, a snap tab, a beige suede lining and three watch pillows. The lid is hinged along the back
 // (node at the hinge, ames_open: the viewer swings it open about its x axis on request or on a tap).
 // Original AMES design of a classic watch roll. Axis along x; front +z; up +y; millimetres.
 import { Builder, Part, V, deg, THREE } from './lib2.mjs';
 const b = new Builder();
-const L = 232, RO = 48, T = 2.6, RI = RO - T, CAP = 3.2, LID_L = L - 2 * CAP - .6;
-const leather = b.material('Tan leather | visual study', [.105, .04, .016, 1], 0, .55);
+// Make it yours: the leather colour and how many watches it carries (AMES_ROLL_COLOUR, AMES_ROLL_WATCHES = 1..4).
+// Linear RGB, saturated enough to read as dyed leather in the studio (the first tan, .105/.04/.016, read as dull brown).
+const COLOURS = {
+  Cognac: { leather: [.22, .068, .019], thread: [.72, .63, .48] },
+  Black: { leather: [.016, .015, .014], thread: [.62, .6, .56] },
+  Burgundy: { leather: [.2, .022, .036], thread: [.7, .62, .5] },
+  Navy: { leather: [.018, .034, .1], thread: [.66, .62, .55] },
+  Emerald: { leather: [.01, .1, .052], thread: [.72, .64, .5] },
+  Cream: { leather: [.66, .55, .4], thread: [.34, .2, .1] },
+};
+const colour = COLOURS[process.env.AMES_ROLL_COLOUR ?? 'Cognac'] ?? COLOURS.Cognac;
+const WATCHES = Math.max(1, Math.min(4, Number(process.env.AMES_ROLL_WATCHES ?? 3)));
+const L = 2 * 3.2 + 70 * WATCHES + 15.6, RO = 48, T = 2.6, RI = RO - T, CAP = 3.2, LID_L = L - 2 * CAP - .6;
+const leather = b.material('Ostrich leather | visual study', [...colour.leather, 1], 0, .48);
 const suede = b.material('Beige suede lining', [.34, .27, .18, 1], 0, .95);
-const thread = b.material('Cream thread', [.7, .62, .48, 1], 0, .7);
+const thread = b.material('Cream thread', [...colour.thread, 1], 0, .7);
 const snapMetal = b.material('Nickel snap | polished metal', [.86, .86, .84, 1], 1, .12);
 // phi is measured round the x axis from +y (top) toward +z (front): front 90, bottom 180, back 270.
 /** Box-projected texture coordinates: 1 unit = 256 mm (kept within 0..1 for quantization), so the viewer's grain keeps its size. */
@@ -56,7 +68,7 @@ function pillow(x) {
   const len = 66, bv = 3.2, g = new THREE.ExtrudeGeometry(s, { depth: len - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 48 });
   g.rotateY(90 * deg); g.translate(x - len / 2 + bv, -3, 0); return g;
 }
-const pillows = new Part(); for (const x of [-70, 0, 70]) pillows.add(pillow(x));
+const pillows = new Part(); for (let i = 0; i < WATCHES; i++) pillows.add(pillow((i - (WATCHES - 1) / 2) * 70));
 b.node('Watch pillows', b.mesh('Suede watch pillows', mmUv(pillows.merged()), suede));
 
 // Lid: hinged at the back edge; everything on it is authored round the hinge.
@@ -82,4 +94,4 @@ b.node('Case lid lining', b.mesh('Suede lid lining', mmUv(lidLining.merged()), s
 b.node('Case lid stitching', b.mesh('Cream stitching lid', lidThread.merged(), thread), null, null, lid);
 b.node('Snap cap', b.mesh('Snap cap', back(capG), snapMetal), null, null, lid);
 await b.write(process.argv[2] ?? 'watch-case.glb', { raw: process.argv[3] });
-console.log('watch case', L, 'x', 2 * RO, 'mm');
+console.log('watch case', L, 'x', 2 * RO, 'mm,', WATCHES, 'watches');
