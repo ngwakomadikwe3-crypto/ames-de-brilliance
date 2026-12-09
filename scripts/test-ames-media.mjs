@@ -12,20 +12,22 @@ const fetcher = async url => {
 
 test('engine items keep exact asset identity and approval state', async () => {
   const records = await loadMediaContent(fetcher);
-  assert.equal(records.length, 17);
-  assert.deepEqual([...new Set(records.map(record => record.assetId))], ['dev-test-candidate-ring', 'dev-test-solitaire-mount', 'dev-test-earring-001', 'dev-test-pendant-001']);
+  // the Media catalogue leads with the House's own pieces (earrings, iced watch, tennis bracelet, solitaire), then the
+  // studio's motion studies
+  assert.equal(records.length, 14);
+  assert.deepEqual([...new Set(records.map(record => record.assetId))], ['ames-pear-drop-earrings', 'ames-iced-watch', 'ames-tennis-bracelet', 'demo-pave-solitaire', 'dev-test-solitaire-mount', 'dev-test-pendant-001']);
   assert.ok(records.every(record => record.product.assetId === record.assetId));
   assert.ok(records.every(isMediaReview));
-  assert.equal(records.filter(record => record.mediaType === 'video').length, 6);
-  assert.equal(records[0].poster, '/ames-engine/dev-test-candidate-ring/web/presentation-ring-studio.webp');
+  assert.equal(records.filter(record => record.mediaType === 'video').length, 4);
+  assert.equal(records[0].poster, '/ames-engine/ames-pear-drop-earrings/web/poster-v4.webp');
 });
 
 test('search uses supplied name and category without invented metal or shape', async () => {
   const records = await loadMediaContent(fetcher);
-  assert.equal(searchMedia(records, 'openwork pavé ring').length, 1);
+  assert.equal(searchMedia(records, 'openwork pavé ring').length, 0);   // the openwork study left the catalogue
   assert.equal(searchMedia(records, 'ring').length, 6);
-  assert.equal(searchMedia(records, 'earrings').length, 6);
-  assert.ok(searchMedia(records, 'earrings').every(record => record.product.assetId === 'dev-test-earring-001'));
+  assert.equal(searchMedia(records, 'earrings').length, 1);
+  assert.ok(searchMedia(records, 'earrings').every(record => record.product.assetId === 'ames-pear-drop-earrings'));
   assert.equal(searchMedia(records, 'pendant').length, 5);
   assert.ok(searchMedia(records, 'pendant').every(record => record.product.assetId === 'dev-test-pendant-001'));
   assert.equal(searchMedia(records, 'yellow gold').length, 0);
@@ -47,7 +49,7 @@ test('current ring Media rejects metadata from the archived geometry revision', 
   const altered = async url => {
     const response = await fetcher(url);
     const value = await response.json();
-    if (url.endsWith('/dev-test-candidate-ring/app/boutique.json')) value.revisionId = 'dev-test-candidate-ring:1';
+    if (url.endsWith('/dev-test-solitaire-mount/app/boutique.json')) value.revisionId = 'dev-test-solitaire-mount:0';
     return { ok: true, json: async () => value };
   };
   await assert.rejects(() => loadMediaContent(altered), /AMES Media metadata mismatch/);

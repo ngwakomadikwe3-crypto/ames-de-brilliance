@@ -61,7 +61,8 @@
     "test:order-templates": "python3 scripts/blender/order/test_order.py",
     "test:no-trade-brand": "node --test scripts/test-no-trade-brand.mjs",
     "test:house-language": "node --experimental-strip-types --test scripts/test-house-language.mjs",
-    "test:ring-variants": "node --test scripts/test-ring-variants.mjs"
+    "test:ring-variants": "node --test scripts/test-ring-variants.mjs",
+    "test:site-invite": "node --experimental-strip-types --test scripts/test-site-invite.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.3.0",

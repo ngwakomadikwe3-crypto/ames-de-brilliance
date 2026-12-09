@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PASS_COOKIE, isOpenPath, readSiteInvite } from "./lib/site-invite";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
 
@@ -53,6 +54,30 @@ function getSessionCookie(request: NextRequest): string | undefined {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // House of AMES is private, by invitation (src/lib/site-invite.ts). PUBLIC_SITE=1 opens it again; on a local dev
+  // server it is open unless PRIVATE_SITE_DEV=1 (the tile captures and tests run against it).
+  const privateSite = process.env.PUBLIC_SITE !== "1" && (process.env.NODE_ENV === "production" || process.env.PRIVATE_SITE_DEV === "1");
+  if (privateSite) {
+    if (pathname === "/invite") {
+      const token = request.nextUrl.searchParams.get("t");
+      const invite = await readSiteInvite(token);
+      if (!invite) return NextResponse.redirect(new URL("/private?invite=invalid", request.url));
+      const res = NextResponse.redirect(new URL("/", request.url));
+      res.cookies.set(PASS_COOKIE, token!, { httpOnly: true, secure: true, sameSite: "lax", path: "/", expires: new Date(invite.e) });
+      return res;
+    }
+    // the dashboard has its own staff sign-in (below)
+    if (!isOpenPath(pathname) && !pathname.startsWith("/dashboard") && !pathname.startsWith("/api/site-invites")) {
+      const pass = request.cookies.get(PASS_COOKIE)?.value;
+      const staff = getSessionCookie(request);
+      const allowed = (await readSiteInvite(pass)) !== null || (!!staff && (await verifySession(staff)));
+      if (!allowed) {
+        if (pathname.startsWith("/api/")) return NextResponse.json({ error: "House of AMES is private, by invitation." }, { status: 401 });
+        return NextResponse.redirect(new URL("/private", request.url));
+      }
+    }
+  }
+
   // The House is managing the collection while the jeweller studio is paused.
   if (pathname === "/jeweller" || pathname.startsWith("/jeweller/")) {
     return NextResponse.redirect(new URL("/app", request.url));
@@ -69,6 +94,7 @@ export async function middleware(request: NextRequest) {
   // Protect dashboard and dashboard APIs
   const needsAuth =
     pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/api/site-invites") ||
     pathname.startsWith("/api/requests") ||
     pathname.startsWith("/api/traders");
 
@@ -89,5 +115,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/jeweller/:path*", "/api/jeweller/:path*", "/dashboard/:path*", "/api/requests/:path*", "/api/traders/:path*"],
+  // every page and API (the site is private), but not the built assets
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };
