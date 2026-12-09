@@ -31,6 +31,26 @@ This is the setting JewelCraft expects: in a metre-scale scene its prongs come o
    - `order-photo.png` (with `--photo`, or **Studio photo** ticked): a studio photograph on a transparent
      background, made with the AMES photo studio (Cycles, the same light tent as the app).
 
+### Render and manufacturing geometry
+
+As in RhinoArtisan 7, a piece can be built two ways from the same order:
+
+- **Manufacturing** (the default, what goes to the caster): claws straight and tall for the setter to fold over, no
+  bright-cut; every casting check must pass.
+- **Render** (`"render": true`, what the app shows): the piece as it leaves the setter: claws leaning in over the girdle
+  with domed tips, a slim round rail, bright-cut V-grooves along every pavé row and round every halo.
+  `order_to_app.py` builds the manufacturing version first and only exports the render version if it passed.
+
+### Cathedral shoulders and pavé
+
+- `"cathedral": true` (solitaire and halo): the band rises in two arches into the head (RhinoArtisan's Advanced
+  Cathedral). On a halo the arches tuck under the frame's outer edge and the halo stones turn half a stone so the arches
+  land between seats.
+- `"pave_shoulders": true` with `"pave": {"melee": 1.2, "arc_deg": 190}`: a row of melee down each shoulder, clear of
+  the head, and beyond the arches' feet when there is a cathedral.
+- Bands take a row of diamonds with `"row": {"melee": 1.5, "arc_deg": 40}` (five) or `78` (nine).
+- Signets take stones with `"signet": {"stones": {"centre": 6.0, "halo": 1.4}}` (or `"border"`).
+
 ### The finish
 
 Every template is built for a finished look, not a clay model:

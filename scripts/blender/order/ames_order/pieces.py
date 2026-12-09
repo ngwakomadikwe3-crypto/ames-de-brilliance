@@ -102,8 +102,13 @@ class Build:
         layout_own = st.get('cut', 'ROUND') in ('ROUND', 'OVAL', 'PRINCESS', 'CUSHION', 'ASSCHER', 'RADIANT', 'SQUARE', 'OCTAGON', 'MARQUISE')
         if not layout_own:
             self.notes.append(f"{st.get('cut', '').title()}: prong layout from JewelCraft's preset for the shape (the order's count applies to round, oval, marquise and square-ish cuts)")
+        # render geometry (the app): the claws as the setter leaves them, leaning in over the girdle with domed tips, like
+        # RhinoArtisan's render mode; the casting keeps them straight and tall for the setter to fold over
+        render = bool(self.spec.get('render'))
         new, props = jc.prongs(g, self.rules, number=n if layout_own else None, z2=depth, position_deg=pos, intersection=30.0 if rounded else None,
-                               bump_scale=0.5 if tip == 'claw' else 0.85, taper=0.15 if tip == 'claw' else 0.0,
+                               bump_scale=1.0 if render else (0.5 if tip == 'claw' else 0.85),
+                               taper=0.22 if render else (0.15 if tip == 'claw' else 0.0),
+                               alignment=(10.0 if base == 'shank' else 3.0) if render else None, z1_scale=0.75 if render else 1.0,   # long pendant/stud claws lean less
                                collection=self.c_parts)
         d = props['diameter']
         self.prong_d = d
@@ -134,13 +139,17 @@ class Build:
                 # basket legs both start inside it (no exposed prong end, no lip beside the leg)
                 is_base = k == 1
                 w = d + 0.5 if is_base else wire              # base ring: 0.25 mm of metal all round each prong end
+                if render and is_base:                         # render geometry: a slim round rail, as in a RhinoArtisan basket
+                    w = d * 0.95
                 if elliptic:                                   # on the prong line, so prong ends and leg starts are buried
                     path = [m @ q for q in geom.circle_path(Vector((0, 0, z)), rx, Vector((0, 0, 1)), rx=rx, ry=ry)]
                 else:                                          # corner prongs: the rail runs through them
                     path = [m @ q for q in rounded_loop(centres, z, w / 2 + 0.4)]
                 geom.sweep(f'Gallery rail {k + 1}', self.c_parts, path, w / 2, closed=True,
-                           radius_up=base_rv if is_base else None, up=axis)
+                           radius_up=(base_rv if not render else None) if is_base else None, up=axis)
                 self.rail_paths.append((k, w, path))
+                if is_base:
+                    self.base_ring = (rx, ry, (m @ Vector((0, 0, z))).z, w)
         if base == 'pad':
             # a stud's basket: legs from the base ring down and in to a solder pad under the culet (the post is soldered
             # to the pad, not cast)
@@ -191,14 +200,14 @@ class Build:
         self.head_axis = axis.normalized()
         return g, d
 
-    def melee_ring(self, center, radius, melee, axis=Vector((0, 0, 1)), z=0.0, name='Halo'):
+    def melee_ring(self, center, radius, melee, axis=Vector((0, 0, 1)), z=0.0, name='Halo', phase=0.0):
         """Melee round brilliants evenly round a circle with the caster's girdle-to-girdle spacing, set in shared
         beads with JewelCraft seats."""
         n = max(6, int(math.floor(math.tau * radius / (melee + self.rules.gem_spacing))))
         gems = []
         m = geom.frame_from(center, axis)
         for i in range(n):
-            a = math.tau * i / n
+            a = math.tau * (i + phase) / n               # phase 0.5: a gap between stones on the x axis
             p = m @ Vector((radius * math.cos(a), radius * math.sin(a), z))
             g = jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, axis), collection=self.c_gems, name=f'{name} stone {i + 1}')
             gems.append(g)
@@ -207,7 +216,7 @@ class Build:
         jc.cutters(gems, self.rules, hole=True, collection=self.c_cut)
         return gems
 
-    def pave_on_shank(self, melee, arc_deg, clear=0.0):
+    def pave_on_shank(self, melee, arc_deg, clear=0.0, from_deg=None):
         """One row of melee along the top of the shank, centred on 12 o'clock (arc_deg = 360 for an eternity).
         clear (mm): leave the top free for that half-width each side, for a head (pavé shoulders)."""
         r = self.rules
@@ -232,6 +241,8 @@ class Build:
             if clear:                                       # shoulders: start beside the head, keep the spacing
                 a0 = math.asin(min(0.95, (clear + melee / 2) / R_gem(0.0)))
                 angles = [a for a in angles if abs(a) >= a0 - 1e-9]
+            if from_deg is not None:                        # beyond a cathedral arch's foot
+                angles = [a for a in angles if abs(a) >= math.radians(from_deg)]
         gems = []
         for i, a in enumerate(angles):
             d = Vector((math.sin(a), 0, math.cos(a)))
@@ -241,7 +252,32 @@ class Build:
         jc.beads(gems, self.rules, collection=self.c_parts)
         # light holes right through to the inside of the ring: a hole that stops short leaves a thin skin over the finger
         jc.cutters(gems, self.rules, hole=True, collection=self.c_cut, hole_depth=max(self.shank_t) + 3.0)
+        if self.spec.get('render') and angles:              # bright-cut pavé: a polished V-groove along each side
+            step = pitch / R_gem(0.0)
+            groups, cur = [], [angles[0]]
+            for a in angles[1:]:
+                if a - cur[-1] > step * 1.6:
+                    groups.append(cur); cur = []
+                cur.append(a)
+            groups.append(cur)
+            full = arc_deg >= 359
+            for grp in groups:
+                a0, a1 = (0.0, math.tau) if full else (grp[0] - step * 0.55, grp[-1] + step * 0.55)
+                nseg = max(8, int(abs(a1 - a0) / math.radians(2)))
+                for side in (1, -1):
+                    path = [Vector((math.sin(a) * (R_out(a) + 0.1), side * (melee / 2 + 0.18), math.cos(a) * (R_out(a) + 0.1)))
+                            for a in (a0 + (a1 - a0) * i / nseg for i in range(nseg + (0 if full else 1)))]
+                    geom.sweep('Bright cut', self.c_cut, path, 0.26, closed=full)
         return gems
+
+    def bright_cut_ring(self, center, radius, melee, z_top, axis=Vector((0, 0, 1))):
+        """Render geometry: polished grooves just inside and outside a ring of melee (a halo), cut into its top."""
+        if not self.spec.get('render'):
+            return
+        m = geom.frame_from(center, axis)
+        for r in (radius - melee / 2 - 0.18, radius + melee / 2 + 0.18):
+            path = [m @ q for q in geom.circle_path(Vector((0, 0, z_top + 0.1)), r, Vector((0, 0, 1)))]
+            geom.sweep('Bright cut', self.c_cut, path, 0.24, closed=True)
 
     # ---- the metal: union the parts, cut the seats (live modifiers) -------------------------------------------
     def combine(self):
@@ -527,6 +563,28 @@ def head_height(b, r_top, st, pav):
     return r_top + max(0.3 + pav, 0.5 + (d + 0.5) / 2 + 0.82 * pav)
 
 
+def cathedral(b: Build, start_deg=42.0, thickness=1.3, land_in=0.1):
+    """Cathedral shoulders (RhinoArtisan's Advanced Cathedral): each side of the shank rises from start_deg off the
+    top in a smooth arch and lands in the head's base ring, so the head grows out of the band instead of sitting on it.
+    The arches have the band's width and a slim, rounded section."""
+    rx, ry, zb, w = b.base_ring
+    half_w = min(b.shank_w) * 0.45
+    for sgn in (1, -1):
+        a0 = math.radians(start_deg) * sgn
+        R0 = geom.shank_surface(b.inner_d, b.shank_t, a0) - thickness * 0.55          # buried a little in the band
+        p0 = Vector((math.sin(a0), 0, math.cos(a0))) * R0
+        t0 = Vector((-math.cos(a0) * sgn, 0, math.sin(a0) * sgn)).normalized()      # along the band, toward the top
+        p1 = Vector((sgn * (rx + w * land_in), 0, zb))                               # landing inside the ring it carries
+        t1 = Vector((-sgn, 0, 0.35)).normalized()                                    # arriving inward, still rising
+        L = (p1 - p0).length
+        c0, c1 = p0 + t0 * L * 0.55, p1 - t1 * L * 0.45
+        path = [((1 - u) ** 3) * p0 + 3 * ((1 - u) ** 2) * u * c0 + 3 * (1 - u) * u * u * c1 + (u ** 3) * p1
+                for u in (i / 28 for i in range(29))]
+        geom.sweep(f'Cathedral {"right" if sgn > 0 else "left"}', b.c_parts, path, half_w, radius_up=thickness / 2,
+                   up=Vector((0, 0, 1)))
+    b.notes.append(f'cathedral shoulders rising from {start_deg:.0f} degrees into the head')
+
+
 def solitaire(b: Build):
     sh = b.shank()
     r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
@@ -536,9 +594,13 @@ def solitaire(b: Build):
     girdle_z = r_top + 0.3 + pav                    # high set: the culet clears the shank by 0.3 mm
     sink = 0.6 * b.shank_t[1]                       # prongs reach 60 % into the shank
     b.head(Vector((0, 0, girdle_z)), land=True)
-    if b.spec.get('pave_shoulders'):               # pavé shoulders, starting just clear of the claws
+    arch = b.spec.get('cathedral')
+    if arch:
+        cathedral(b)
+    if b.spec.get('pave_shoulders'):               # pavé shoulders: clear of the claws, and beyond the arches' feet
         pv = b.spec.get('pave', {})
-        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 140)), clear=b.claw_reach + 0.5)
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 140)), clear=b.claw_reach + 0.5,
+                        from_deg=46.0 if arch else None)
     return b.combine()
 
 
@@ -554,17 +616,23 @@ def halo(b: Build):
     # 0.3 mm below the centre girdle
     R = max(max(dims.x, dims.y) / 2 + d * 0.8, b.claw_reach) + 0.35 + melee / 2   # 0.35: claw tips bulge past the prong
     hz = girdle_z - 0.3
-    gems = b.melee_ring(Vector((0, 0, hz)), R, melee)
+    arches = bool(b.spec.get('cathedral'))
+    gems = b.melee_ring(Vector((0, 0, hz)), R, melee, phase=0.5 if arches else 0.0)   # arches land between stones
     mpav = melee * 0.43
     frame_w = melee + 2 * b.rules.metal_between_seats
     z0 = hz - mpav - 0.35; z1 = hz - melee * 0.05
     geom.band_ring('Halo frame', b.c_parts, Vector((0, 0, 0)), R - frame_w / 2, R + frame_w / 2, z0, z1)
+    b.bright_cut_ring(Vector((0, 0, 0)), R, melee, z1)
     # two vertical posts carry the halo down into the shank at 3 and 9 o'clock (the plane the shank runs in). The
     # melee light holes leave only ~0.6 mm of frame between them, so the posts join the frame's outer wall (overlapping
     # it by 0.3 mm), clear of every hole, and end just under the frame top.
     post = max(b.rules.min_wall * 1.5, 1.2)
     step = 360.0 / len(gems)
-    for a in (0, 180):
+    if arches:                                     # cathedral arches carry the halo (no posts outside the frame)
+        # landing on the frame's outer wall from below (clear of the melee holes, which run through the frame itself)
+        b.base_ring = (R, R, z0 - 0.1, frame_w)          # tucked up under the outer edge, overlapping the frame
+        cathedral(b, start_deg=48.0, thickness=1.3, land_in=(frame_w / 2 - 0.12) / frame_w)
+    for a in (() if arches else (0, 180)):
         aa = math.radians(round(a / step) * step + step / 2)
         rp = R + frame_w / 2 + post / 2 - 0.3
         x, y = rp * math.cos(aa), rp * math.sin(aa)
@@ -573,7 +641,8 @@ def halo(b: Build):
         geom.cylinder(f'Halo post {a}', b.c_parts, Vector((x, y, z1 - 0.15)), Vector((x, y, surf - 0.5 * b.shank_t[1])), post)
     if b.spec.get('pave_shoulders'):               # pavé shoulders, starting just clear of the halo and its posts
         pv = b.spec.get('pave', {})
-        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 150)), clear=R + frame_w / 2 + post + 0.4)
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 150)), clear=R + frame_w / 2 + post + 0.4,
+                        from_deg=52.0 if arches else None)
     return b.combine()
 
 
@@ -734,6 +803,7 @@ def signet_stones(b: Build, stones, outline, top, L, W, shape):
         if halo:                                         # a ring of melee close round the centre stone, in shared beads
             radius = centre / 2 + r.gem_spacing + 0.25 + halo / 2
             ring = b.melee_ring(Vector((0, 0, top - halo * 0.17 - 0.05)), radius, halo, name='Halo')
+            b.bright_cut_ring(Vector((0, 0, 0)), radius, halo, top)
             b.notes.append(f'halo of {len(ring)} x {halo} mm melee round the centre stone')
         b.notes.append(f'centre {centre} mm diamond seated with its girdle at the face; the setter burnishes the edge over it')
 

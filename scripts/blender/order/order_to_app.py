@@ -28,12 +28,12 @@ DESIGNS = {
         # pear and marquise heads (and six claws on square cuts) come out of JewelCraft's presets with crowded claws
         'cut': {c: (lambda s, c=c: set_cut(s, c)) for c in ('Round', 'Oval', 'Cushion', 'Princess', 'Emerald')},
         'prongs': {'Four': lambda s: s['prongs'].update(count=4), 'Six': lambda s: s['prongs'].update(count=6 if s['stone']['cut'] in ('ROUND', 'OVAL') else 4)},
-        'count': {'One stone': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 140}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+        'count': {'One stone': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 190}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
     'R2': ('halo', 'halo-ring', 'The Halo', {'cut': 'Round', 'count': 'Halo only'}, {
         # the halo is a circle of melee: it frames round, cushion and princess centres; long cuts need a shaped halo
         'cut': {c: (lambda s, c=c: set_cut(s, c, 0.8)) for c in ('Round', 'Cushion', 'Princess')},
-        'count': {'Halo only': lambda s: None, 'Halo and pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 160}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+        'count': {'Halo only': lambda s: None, 'Halo and pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 200}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
     'R3': ('pave_band', 'pave-band', 'The Pavé Band', {'pave': '15, across the top', 'width': '3 mm'}, {
         # the number of stones: 1.3 mm melee across 120 degrees, 180 degrees, or all round (an eternity)
@@ -59,8 +59,11 @@ DESIGNS = {
 def app_spec(code, spec_name):
     spec = json.load(open(os.path.join(HERE, 'specs', spec_name + '.json')))
     spec['metal'] = 'White Gold 18K Pd'
+    spec['render'] = True                   # render geometry: claws shown set over the stone (the casting file keeps them straight)
     if 'stone' in spec:
         spec['stone']['stone'] = 'DIAMOND'
+    if code in ('R1', 'R2'):
+        spec['cathedral'] = True              # cathedral shoulders (RhinoArtisan's Advanced Cathedral)
     if code == 'R3':
         spec['pave']['melee'] = 1.3
         spec['shank'].update(thickness=[1.85, 2.0])
@@ -70,11 +73,24 @@ def app_spec(code, spec_name):
         spec['shank'].update(width=[3.0, 7.0], thickness=[1.8, 2.4])
     return spec
 
+FINISHING = ('sampled spots under',)       # thin spots that only the render geometry's finishing cuts make
+
 def export(code, title, spec, path):
+    # 1. the casting version (straight claws, no bright-cut): it must pass every check, as an order would
+    cast = copy.deepcopy(spec); cast['render'] = False
     bpy.ops.wm.read_homefile(use_empty=True)
-    b, res, _, _ = ames_order.build_order(spec)
+    _, res, _, _ = ames_order.build_order(cast)
     if not res['pass']:
         return None, res['errors']
+    cast_res = res
+    # 2. the render version for the app (claws set over the stone, bright-cut pavé, as RhinoArtisan's render mode):
+    #    the same piece, finished; only the thin spots its finishing cuts leave are allowed
+    bpy.ops.wm.read_homefile(use_empty=True)
+    b, res, _, _ = ames_order.build_order(spec)
+    other = [e for e in res['errors'] if not any(f in e for f in FINISHING)]
+    if other:
+        return None, other
+    res = {**res, 'weight_chosen_g': cast_res['weight_chosen_g']}
     # bake the metal's Boolean stack into one mesh first: its operands are separate objects, and scaling the piece
     # to metres afterwards would pull them out of place
     dg = bpy.context.evaluated_depsgraph_get()
@@ -143,5 +159,7 @@ for code, (spec_name, slug, title, default, axes) in DESIGNS.items():
         print('wrote', code, label, url, res['stones'], 'stones', round(res['weight_chosen_g'], 2), 'g', flush=True)
     if keys:
         manifest[code] = entry
-json.dump(manifest, open(manifest_path, 'w'), indent=1, ensure_ascii=False)
+latest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}   # another build may have written meanwhile
+latest.update({c: manifest[c] for c in DESIGNS if c in manifest and (not only or c in only)})
+json.dump(latest, open(manifest_path, 'w'), indent=1, ensure_ascii=False)
 print('manifest', manifest_path, flush=True)

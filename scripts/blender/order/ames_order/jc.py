@@ -91,7 +91,7 @@ def _shape(cut):
 
 
 def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_deg=None, intersection=None,
-           bump_scale=0.5, taper=0.0, collection=None):
+           bump_scale=0.5, taper=0.0, collection=None, alignment=None, z1_scale=1.0):
     """Claw prongs around one gem: JewelCraft's presets (which place corner prongs on square-ish cuts with their own
     intersection), then the caster's minimum diameter and tip height. position/intersection override the preset only
     when given (round and oval stones)."""
@@ -113,6 +113,9 @@ def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_de
     if intersection is not None:
         ns.intersection = intersection
     ns.bump_scale = bump_scale
+    if alignment is not None:
+        ns.alignment = math.radians(alignment)  # inward lean of each claw (render geometry: claws already set)
+    ns.z1 *= z1_scale
     ns.taper = taper
     before = set(bpy.data.objects.keys())
     _select_only([gem_ob], gem_ob)
