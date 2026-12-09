@@ -228,7 +228,7 @@ class Build:
             g = jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, axis), collection=self.c_gems, name=f'{name} stone {i + 1}')
             gems.append(g)
         self.gems += gems
-        jc.beads(gems, self.rules, collection=self.c_parts)
+        jc.beads(gems, self.rules, collection=self.c_parts, render=bool(self.spec.get('render')))
         jc.cutters(gems, self.rules, hole=True, collection=self.c_cut)
         return gems
 
@@ -265,7 +265,7 @@ class Build:
             p = d * (R_out(a) - crown - 0.05)                  # table just proud of the metal
             gems.append(jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, d), collection=self.c_gems, name=f'Pavé stone {i + 1}'))
         self.gems += gems
-        jc.beads(gems, self.rules, collection=self.c_parts)
+        jc.beads(gems, self.rules, collection=self.c_parts, render=bool(self.spec.get('render')))
         # light holes right through to the inside of the ring: a hole that stops short leaves a thin skin over the finger
         jc.cutters(gems, self.rules, hole=True, collection=self.c_cut, hole_depth=max(self.shank_t) + 3.0)
         if self.spec.get('render') and angles:              # bright-cut pavé: a polished V-groove along each side
@@ -804,7 +804,7 @@ def hidden_halo(b: Build):
             gems.append(jc.gem('ROUND', 'DIAMOND', melee, matrix=geom.frame_from(p, Vector((0, 0, 1))), collection=b.c_gems,
                                name=f'Hidden halo stone {len(gems) + 1}'))
     b.gems += gems
-    jc.beads(gems, r, collection=b.c_parts)
+    jc.beads(gems, r, collection=b.c_parts, render=bool(b.spec.get('render')))
     jc.cutters(gems, r, hole=True, collection=b.c_cut, hole_depth=mpav + 0.3)   # light holes into the frame, clear of the base ring
     frame_w = melee + 2 * r.metal_between_seats
     z1 = hz - melee * 0.05; z0 = b.base_ring[2]     # the frame stands on the base ring: one solid, no sliver between
@@ -1009,7 +1009,7 @@ def signet_stones(b: Build, stones, outline, top, L, W, shape):
             gems.append(jc.gem('ROUND', 'DIAMOND', border, matrix=geom.frame_from(Vector((x, y, top - crown - 0.05)), Vector((0, 0, 1))),
                                collection=b.c_gems, name=f'Border stone {len(gems) + 1}'))
         b.gems += gems
-        jc.beads(gems, r, collection=b.c_parts)
+        jc.beads(gems, r, collection=b.c_parts, render=bool(b.spec.get('render')))
         jc.cutters(gems, r, hole=True, collection=b.c_cut)
         b.notes.append(f'pavé border: {len(gems)} x {border} mm melee in shared beads')
         room = min(L, W) / 2 - inset - border / 2 - r.gem_spacing - 0.6

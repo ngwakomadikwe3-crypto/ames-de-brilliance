@@ -52,3 +52,24 @@ PL6Yg5NG3ndsFQ607kA5H-WGhnbjB3YN0E), kept as rules and measurements for `ames_or
     the legs land on the arms; round or cushion.
 - The stone spacing check now measures the real stones when the round-girdle estimate flags a pair (a hidden halo's
   melee sit near the centre stone's centre but clear of its pavilion).
+
+# Further videos: bracelets, bands, watches, lighting
+
+- Rohrbach, "Tennis bracelet" (VtG1La0vHcg): 4 mm stones; a box per stone (solidified outline, bevel, mirrored claws);
+  links 4.5 mm apart along X, a round bridge between links placed by arithmetic from the stone edge (edge + 1.1 mm);
+  the strand built with an Array by an empty rotated a few degrees per link, links bent about 11 degrees; a hollow box
+  clasp with a retainer wall and push button, cut by fast Booleans; thicknesses kept castable.
+- Grace Note Forge, "Ways to model a simple ring": torus, curve with bevel object (profile control) and subdivided
+  mesh; a ring of 9 mm radius is about a US 8.
+- Wenbo Zhao, "Light jewellery like a pro photographer": light through diffusion (a translucent scrim), positioned so
+  the light falls off from a hot centre rather than lighting an even white circle; white reflector cards (roughness 1).
+- Interactiv, "Watch lighting": metal looks poor with lights pointed straight at it; build a dark dome and place
+  narrow, diffused lights around it to draw the reflections you want; gaps between them give the rim its breaks.
+- djtutorials, "Jewellery metal materials": a light-box HDRI with a grey ramp; small weighted bevels (0.005) on hard
+  edges so every edge catches a line of light; a slight roughness map so metal is not a perfect mirror.
+
+## What changed for these
+- The app's photographic studio: white metals now reflect a darker tent with narrower cards (wider dark gaps), and
+  every light card is a diffused light falling off from its centre instead of a flat white plate
+  (scripts/prepare-white-metal-depth.mjs). That is what made polished white metal read as glossy white plastic.
+- Pave beads in the render version are the set beads (smaller, pressed lower), not the full cast balls.

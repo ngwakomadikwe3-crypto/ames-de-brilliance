@@ -127,8 +127,10 @@ def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_de
     return new, props
 
 
-def beads(gems, rules, collection=None):
-    """JewelCraft auto prongs: shared beads between melee, raised to the caster's minimum bead size."""
+def beads(gems, rules, collection=None, render=False):
+    """JewelCraft auto prongs: shared beads between melee, raised to the caster's minimum bead size. render: the beads
+    as they look once the setter has pushed them over the stones, smaller and lower (Rohrbach's set pave), not the
+    full cast balls that read as ball bearings between the stones."""
     ensure()
     before = set(bpy.data.objects.keys())
     _select_only(gems, gems[0])
@@ -141,6 +143,8 @@ def beads(gems, rules, collection=None):
         if 0 < d < rules.bead_min:
             k = rules.bead_min / d
             b.scale = (b.scale.x * k, b.scale.y * k, b.scale.z * k)
+        if render:
+            b.scale = (b.scale.x * 0.78, b.scale.y * 0.78, b.scale.z * 0.7)
     _relink(new, collection)
     return new
 
