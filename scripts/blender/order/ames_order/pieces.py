@@ -115,6 +115,7 @@ class Build:
                                taper=-0.12 if render else (0.15 if tip == 'claw' else 0.0),
                                alignment=(10.0 if base == 'shank' else 3.0) if render else None,   # long pendant/stud claws lean less
                                z1_scale=(z1_set / z1_cast) if render else 1.0,
+                               diameter_scale=0.82 if render else 1.0,   # set claws are filed slimmer than cast wire
                                collection=self.c_parts)
         d = props['diameter']
         self.prong_d = d

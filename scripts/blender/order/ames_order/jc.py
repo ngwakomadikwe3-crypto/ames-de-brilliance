@@ -90,7 +90,7 @@ def _shape(cut):
         return gemlib.SHAPE_ROUND
 
 
-def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_deg=None, intersection=None,
+def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_deg=None, intersection=None, diameter_scale=1.0,
            bump_scale=0.5, taper=0.0, collection=None, alignment=None, z1_scale=1.0):
     """Claw prongs around one gem: JewelCraft's presets (which place corner prongs on square-ish cuts with their own
     intersection), then the caster's minimum diameter and tip height. position/intersection override the preset only
@@ -103,7 +103,7 @@ def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_de
     presets.init_presets(ns, dims.copy(), cut, _shape(cut))
     if number is not None:
         ns.number = number                      # None: keep JewelCraft's layout for this cut
-    ns.diameter = max(diameter or ns.diameter, rules.prong_diameter(min(dims.x, dims.y)))
+    ns.diameter = max(diameter or ns.diameter, rules.prong_diameter(min(dims.x, dims.y))) * diameter_scale
     ns.z1 = max(z1 if z1 is not None else ns.z1, rules.prong_tip_min)
     if z2 is not None:
         ns.z2 = z2

@@ -81,7 +81,8 @@ def fillet_polygon(pts, radius, min_turn_deg=25.0, n=4, at=None):
 
 # style: (outer edge height as a share of t, inner edge rise as a share of t, outer shape)
 PROFILES = {
-    'comfort': (0.55, 0.22, 'dome'),   # domed outside, gently domed inside (slides over the knuckle)
+    'comfort': (0.68, 0.22, 'court'),  # court: a low crown with defined shoulders, gently domed inside (slides over the
+                                       # knuckle). A full half-round dome read as a soft plastic tube in the studio light
     'd':       (0.45, 0.0, 'dome'),    # classic D: flat inside, domed outside
     'flat':    (0.9, 0.06, 'dome'),    # flat court-free band with softened edges
     'knife':   (0.4, 0.15, 'peak'),    # knife edge: a ridge along the top
@@ -101,6 +102,8 @@ def shank_profile(style, w, t, n=40):
         x = abs(2 * y / w)
         if shape == 'peak':
             ro = to + (t - to) * (1 - x) ** 1.2
+        elif shape == 'court':                                  # a superellipse: flatter crown, shoulders that turn
+            ro = to + (t - to) * max(0.0, 1 - x ** 2.6) ** (1 / 2.6)   # crisply into the sides
         else:
             ro = to + (t - to) * math.sqrt(max(0.0, 1 - x * x))
         ri = ti * (1 - math.sqrt(max(0.0, 1 - x * x)))
@@ -110,7 +113,7 @@ def shank_profile(style, w, t, n=40):
     # polished edges, not knife corners: always the same four corners, so every section of a tapering shank has the
     # same number of points
     corners = {0, half, half + 1, len(pts) - 1}
-    return fillet_polygon(pts, min(0.35, 0.18 * t, 0.12 * w), at=corners)
+    return fillet_polygon(pts, min(0.22 if shape == 'court' else 0.35, 0.18 * t, 0.12 * w), at=corners)
 
 
 def shank(name, coll, inner_d, style='comfort', width=(2.2, 2.6), thickness=(1.6, 2.0), segments=288, prof_n=40):
