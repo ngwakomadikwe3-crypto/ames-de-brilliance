@@ -52,6 +52,10 @@ DESIGNS = {
                  'Cushion': lambda s: s['signet'].update(face='cushion', length=12.5, width=12.5)},
         'count': {'Centre and halo': lambda s: None, 'Centre stone only': lambda s: s['signet']['stones'].update(halo=0)},
     }),
+    'R6': ('bezel', 'bezel-ring', 'The Bezel', {'count': 'One stone'}, {
+        # Rohrbach's bezel: a wall of metal all round a round centre stone, reaching below the culet
+        'count': {'One stone': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 190}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
+    }),
     'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm', {}, {}),
     'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud', {}, {}),
 }
@@ -62,7 +66,7 @@ def app_spec(code, spec_name):
     spec['render'] = True                   # render geometry: claws shown set over the stone (the casting file keeps them straight)
     if 'stone' in spec:
         spec['stone']['stone'] = 'DIAMOND'
-    if code in ('R1', 'R2'):
+    if code in ('R1', 'R2', 'R6'):
         spec['cathedral'] = True              # cathedral shoulders (RhinoArtisan's Advanced Cathedral)
     if code == 'R3':
         spec['pave']['melee'] = 1.3
@@ -139,7 +143,7 @@ for code, (spec_name, slug, title, default, axes) in DESIGNS.items():
             axes[k][c](spec)
         is_default = all(default.get(k) == c for k, c in zip(keys, combo))
         url = base if is_default else f'/atelier/designs/{code}/{code}-{slug}-' + '-'.join(c.lower().replace(' ', '').replace('é', 'e').replace('.', '').replace(',', '-') for c in combo) + '.glb'
-        paved = code == 'R3' or spec.get('pave_shoulders') or (code == 'R4' and spec.get('row'))
+        paved = code == 'R3' or (code == 'R6' and spec.get('pave_shoulders')) or spec.get('pave_shoulders') or (code == 'R4' and spec.get('row'))
         tries = [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]] if paved else [None]   # pavé: nearby thicknesses
         for t in tries:
             attempt = copy.deepcopy(spec)

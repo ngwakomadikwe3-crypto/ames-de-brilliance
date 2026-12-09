@@ -145,7 +145,7 @@ def beads(gems, rules, collection=None):
     return new
 
 
-def cutters(gems, rules, hole=True, collection=None, seat_depth=None, hole_depth=None):
+def cutters(gems, rules, hole=True, collection=None, seat_depth=None, hole_depth=None, straight_top=False):
     """JewelCraft seat cutters for each gem (JewelCraft presets from the first gem's size), girdle opened by the
     caster's seat clearance so the setter has room."""
     pkg = ensure()
@@ -162,6 +162,8 @@ def cutters(gems, rules, hole=True, collection=None, seat_depth=None, hole_depth
         ns.hole_dim.z2 = hole_depth            # e.g. right through a pavé shank, instead of stopping just short of it
     if seat_depth is not None:
         ns.seat_depth = seat_depth
+    if straight_top:                           # a bezel: no flared opening above the girdle (the caller cuts a straight one)
+        ns.use_handle = False
     # open the girdle by the caster's clearance (girdle_dim x/y: extra radius around the girdle, mm)
     ns.girdle_dim.x = max(ns.girdle_dim.x, rules.seat_clearance)
     ns.girdle_dim.y = max(ns.girdle_dim.y, rules.seat_clearance)

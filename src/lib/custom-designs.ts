@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R5 N3 E3): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R6 N3 E3): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'N3' | 'E3';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'N3' | 'E3';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -164,6 +164,12 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     summary: 'A diamond signet: a centre stone ringed by a halo of pavé, set into a polished face that flares into tapered shoulders.',
     alt: { front: 'The Signet ring — a centre diamond in a pavé halo on a polished oval face', back: 'The Signet ring — the shoulders and band' },
     options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'count', label: 'Number of stones', choices: ['Centre and halo', 'Centre stone only'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A crest'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'R6', name: 'The Bezel', category: 'ring', ...tmpl('R6', 'bezel-ring'),
+    summary: 'A round centre stone held all round in a polished wall of metal that reaches below the stone, rising from cathedral shoulders.',
+    alt: { front: 'The Bezel ring — a round centre stone in a polished bezel on cathedral shoulders', back: 'The Bezel ring — the open cup beneath the stone and the inner band' },
+    options: [METAL, RING_SIZE, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, { key: 'count', label: 'Number of stones', choices: ['One stone', 'With pavé shoulders'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
     code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),

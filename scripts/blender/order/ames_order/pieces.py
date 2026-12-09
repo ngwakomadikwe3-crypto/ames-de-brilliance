@@ -604,6 +604,53 @@ def solitaire(b: Build):
     return b.combine()
 
 
+def bezel(b: Build):
+    """Bezel solitaire: a wall of metal all round the centre stone (Rohrbach's tutorial 4 rules). The cup reaches below
+    the culet so the whole stone is protected and lands in the band; the stone bears on a ledge under the girdle and the
+    pavilion cutter leaves the cup open underneath for light. The cast lip stands above the girdle for the setter to
+    burnish; the app's render version shows it already pushed over the crown's edge."""
+    sh = b.shank()
+    r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
+    st = b.spec['stone']
+    if st.get('cut', 'ROUND') not in ('ROUND', 'OVAL'):
+        raise ValueError('bezel: round or oval stones (a fancy shape needs a shaped wall)')
+    r = b.rules
+    m = geom.frame_from(Vector((0, 0, 0)), Vector((0, 0, 1)))
+    probe = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'))
+    crown, pav = jc.gem_z(probe); dims = jc.gem_dims(probe); bpy.data.objects.remove(probe)
+    girdle_z = r_top + 0.35 + pav                   # the culet clears the band by 0.35 mm
+    g = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 6.5)), st.get('width'),
+               matrix=geom.frame_from(Vector((0, 0, girdle_z)), Vector((0, 0, 1))), collection=b.c_gems, name='Centre stone')
+    b.gems.append(g)
+    a, bb = dims.x / 2, dims.y / 2                   # girdle half-length (along the finger: y) and half-width
+    wall = r.bezel_wall
+    render = bool(b.spec.get('render'))
+    lip = r.bezel_lip_set if render else r.bezel_lip_cast
+    z0 = r_top - 0.55 * b.shank_t[1]                # the cup's foot is buried in the band
+    z1 = girdle_z + lip
+    r_in = bb * 0.42                                # light opening underneath; the pavilion cutter leaves the stone's
+                                                    # bearing as a cone, with no thin ledge at the bore
+    geom.band_ring('Bezel', b.c_parts, Vector((0, 0, 0)), r_in, bb + r.seat_clearance + wall, z0, z1,
+                   rx_scale=a / bb, edge=0.25)
+    jc.cutters([g], r, hole=False, collection=b.c_cut, straight_top=True)
+    # the opening above the girdle: straight walls the girdle's size, so the lip keeps its full thickness to the top
+    seat = max(0.01 * dims.y, r.seat_clearance)      # JewelCraft's girdle clearance: the opening matches it (no groove)
+    op = geom.cylinder('Bezel opening', b.c_cut, Vector((0, 0, girdle_z - 0.02)), Vector((0, 0, z1 + 1.0)),
+                       2 * (bb + seat), sides=96)
+    op.scale.x = (a + seat) / (bb + seat)
+    b.notes.append(f'bezel: {wall:.2f} mm wall, {lip:.2f} mm lip above the girdle ({"as set" if render else "for the setter to burnish"})')
+    R_out = bb + r.seat_clearance + wall
+    b.base_ring = (R_out * a / bb - wall / 2, R_out - wall / 2, z0 + 0.8, wall)
+    b.claw_reach = max(a, bb) + wall + r.seat_clearance
+    if b.spec.get('cathedral'):
+        cathedral(b, start_deg=44.0, thickness=1.3, land_in=0.0)
+    if b.spec.get('pave_shoulders'):
+        pv = b.spec.get('pave', {})
+        b.pave_on_shank(float(pv.get('melee', 1.2)), float(pv.get('arc_deg', 140)), clear=b.claw_reach + 0.5,
+                        from_deg=48.0 if b.spec.get('cathedral') else None)
+    return b.combine()
+
+
 def halo(b: Build):
     sh = b.shank()
     r_top = geom.shank_surface(b.inner_d, b.shank_t, 0.0)
@@ -854,7 +901,7 @@ def stud(b: Build):
     return b.combine()
 
 
-TEMPLATES = {'solitaire': solitaire, 'halo': halo, 'pave_band': pave_band, 'band': band, 'signet': signet,
+TEMPLATES = {'solitaire': solitaire, 'bezel': bezel, 'halo': halo, 'pave_band': pave_band, 'band': band, 'signet': signet,
              'pendant': pendant, 'stud': stud}
 
 

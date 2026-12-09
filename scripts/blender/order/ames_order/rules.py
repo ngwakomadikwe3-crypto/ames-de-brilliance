@@ -66,6 +66,12 @@ class Rules:
         self.culet_to_finger = 0.5                      # the culet never touches the skin
         self.seat_clearance = 0.05                      # radial play between girdle and seat (setter fits)
         self.prong_tip_min = 0.8                        # metal above the girdle for the setter to fold over
+        # bezels (Rohrbach: 0.5 mm is the least that holds; the wall is cast at the structural minimum because the
+        # setter thins it as he pushes it over the crown). The cast lip stands above the girdle for the setter to burnish
+        self.bezel_wall = max(self.min_wall, 0.8)
+        self.bezel_lip_cast = 0.7                       # cast: metal above the girdle to push over
+        self.bezel_lip_set = 0.45                       # rendered as set: the burnished lip just over the crown's edge
+        self.bezel_ledge = 0.5                          # metal under the girdle the stone bears on
         self.bead_min = 0.6 if not soft else 0.65       # shared beads between melee
         self.sprue_pad = 2.0                            # a smooth, flat-ish 2 mm area at 6 o'clock for the sprue
         self.engrave_depth = 0.4                        # engraving / text depth

@@ -15,7 +15,7 @@ const choicesOf = (code, key) => {
 const glbOf = code => designs.match(new RegExp(`\\.\\.\\.tmpl\\('${code}', '([^']+)'\\)`))[1];
 
 test('every ring choice that changes the shape has its own model, on disk', () => {
-  for (const code of ['R1', 'R2', 'R3', 'R4', 'R5']) {
+  for (const code of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) {
     const v = variants[code]; assert.ok(v, code);
     const lists = v.keys.map(k => choicesOf(code, k));
     const combos = lists.reduce((acc, l) => acc.flatMap(a => l.map(c => [...a, c])), [[]]);
@@ -39,7 +39,8 @@ test('the number of stones the client picks is the number on the piece', () => {
   const want = { R1: { 'One stone': c => c === 1, 'With pavé shoulders': c => c >= 9 },
                  R2: { 'Halo only': c => c >= 18, 'Halo and pavé shoulders': c => c >= 26 },
                  R4: { None: c => c === 0, Five: c => c === 5, Nine: c => c === 9 },
-                 R5: { 'Centre and halo': c => c >= 12, 'Centre stone only': c => c === 1 } };
+                 R5: { 'Centre and halo': c => c >= 12, 'Centre stone only': c => c === 1 },
+                 R6: { 'One stone': c => c === 1, 'With pavé shoulders': c => c >= 9 } };
   for (const [code, rules] of Object.entries(want)) {
     const at = variants[code].keys.indexOf('count');
     for (const [label, file] of Object.entries(variants[code].files)) {
@@ -67,7 +68,7 @@ test('the app picks the variant, then adds the live metal, centre stone and side
   for (const id of live.match(/ACCENT_GEM[^;]*/)[0].match(/stone-[a-z-]+/g)) assert.ok(engine.includes(`'${id}'`), id);
   assert.match(read('scripts/prepare-gem-side.mjs'), /!\/accent\/i\.test\(o\.name\)\)o\.userData\.ames_gemstone_id=amesGemSide/);
   assert.match(read('package.json'), /prepare-gem-accent\.mjs && node scripts\/prepare-gem-side\.mjs/);
-  for (const code of ['R1', 'R2', 'R5']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /METAL, RING_SIZE[\s\S]*CENTRE_STONE, SIDE_STONES\]/, code);
+  for (const code of ['R1', 'R2', 'R5', 'R6']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /METAL, RING_SIZE[\s\S]*CENTRE_STONE, SIDE_STONES\]/, code);
   for (const code of ['R3', 'R4']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /STONE_COLOUR/, code);
   assert.match(live, /export function designModel\(/);
   assert.match(live, /const glb = designModel\(design, choice\);/);

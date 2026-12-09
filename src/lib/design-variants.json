@@ -92,5 +92,14 @@
    "6 mm|Five": "/atelier/designs/R4/R4-wedding-band-6mm-five.glb",
    "6 mm|Nine": "/atelier/designs/R4/R4-wedding-band-6mm-nine.glb"
   }
+ },
+ "R6": {
+  "keys": [
+   "count"
+  ],
+  "files": {
+   "One stone": "/atelier/designs/R6/R6-bezel-ring.glb",
+   "With pavé shoulders": "/atelier/designs/R6/R6-bezel-ring-withpaveshoulders.glb"
+  }
  }
 }
