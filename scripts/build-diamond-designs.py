@@ -184,6 +184,30 @@ def add_link_backs():
         watch['meshes'].append(dict(primitives=[prim]))
 add_link_backs()
 
+def add_case_body():
+    """The rectangular case had no flank between its back plate and the bezel: only the channel of side stones, so from
+    the side or the back the case read as glass. A solid polished body inside the stone ring (head millimetres: side stones
+    centred at ±19.26 and reaching in to 18.4; dial at z 5.9, back from z −1.85) closes it."""
+    polished = next(i for i, m in enumerate(watch['materials']) if m['name'] == 'Polished silver steel')
+    head = next(n for n in watch['nodes'] if n['name'] == 'Watch head')
+    hx, hy, r, z0, z1, seg = 18.3, 18.3, 3.2, -1.6, 5.8, 10
+    ring = []
+    for cx, cy, a0 in ((hx-r, hy-r, 0), (-(hx-r), hy-r, 90), (-(hx-r), -(hy-r), 180), (hx-r, -(hy-r), 270)):
+        for k in range(seg+1):
+            a = math.radians(a0 + 90*k/seg); ring.append((cx+r*math.cos(a), cy+r*math.sin(a), math.cos(a), math.sin(a)))
+    positions, normals = [], []
+    for i in range(len(ring)):
+        x0, y0, nx0, ny0 = ring[i]; x1, y1, nx1, ny1 = ring[(i+1) % len(ring)]
+        for (x, y, nx, ny, z) in ((x0,y0,nx0,ny0,z0),(x1,y1,nx1,ny1,z0),(x1,y1,nx1,ny1,z1),(x0,y0,nx0,ny0,z0),(x1,y1,nx1,ny1,z1),(x0,y0,nx0,ny0,z1)):
+            positions.append((x, y, z)); normals.append((nx, ny, 0))
+        for z, n, (pa, pb) in ((z1, (0,0,1), ((x0,y0),(x1,y1))), (z0, (0,0,-1), ((x1,y1),(x0,y0)))):
+            for p in ((0, 0), pa, pb): positions.append((*p, z)); normals.append(n)
+    prim = dict(attributes={'POSITION': add_vec3(positions, True), 'NORMAL': add_vec3(normals)}, material=polished)
+    head['children'].append(len(watch['nodes']))
+    watch['nodes'].append(dict(name='Case body', mesh=len(watch['meshes'])))
+    watch['meshes'].append(dict(primitives=[prim]))
+add_case_body()
+
 for node in gems:
     if node['name'].startswith('Pavé · bracelet '):
         # The six large stones occupy the centre of the link. Smaller pavé
@@ -269,7 +293,9 @@ def round_case(doc, geometry, buffer_index):
     surface('Watch glass',14.5,0,0)
     surface('Case and lugs',18.3,14.4,6)
     parts['Case and lugs']['translation']=[0,0,7.25]
-    children[:]=[i for i in children if doc['nodes'][i]['name'] not in ('Pavé · bezel','Pavé · case side','Setting beads Pavé · bezel','Setting beads Pavé · case side')]
+    children[:]=[i for i in children if doc['nodes'][i]['name'] not in ('Pavé · bezel','Pavé · case side','Setting beads Pavé · bezel','Setting beads Pavé · case side','Case body')]
+    for n in doc['nodes']:
+        if n.get('name')=='Case body': n.pop('mesh',None)   # the round case has its own wall
     # The rectangular case contained the original lugs and winding crown.
     # Rebuild both interfaces around the circular case in head-local millimetres.
     metal = doc['meshes'][parts['Case and lugs']['mesh']]['primitives'][0]['material']
