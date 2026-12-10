@@ -181,17 +181,12 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
       </div>
 
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
-        <PieceDetails eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{design.code} · {t('Made to order')}</p>} title={t(design.name)}>
-        <p className="mt-2 text-sm" style={{ color: '#ffffff' }}>{t(design.summary)}</p>
+        {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
+        <PieceDetails title={t(design.name)}>
 
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
             <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 19, color: '#ffffff' }}>{t('One pair, two looks')}</h3>
-            <p className="mt-1 text-xs" style={{ color: '#ffffff' }}>
-              {t(design.convertible.detachable === 'drop'
-                ? 'Wear the stud alone by day, then lock on the drop for the evening. The detachable construction is included, not an extra.'
-                : 'Wear the solitaire alone, or slide on the halo jacket. The detachable construction is included, not an extra.')}
-            </p>
             <p className="mt-1 text-xs" style={{ color: '#ffffff' }}>{t(design.convertible.mechanism)}</p>
           </section>
         )}
@@ -226,14 +221,6 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
           <HouseStonesNote />
         </MakeItYours>
 
-        {/* Try on: the floating button on the stage when the design's model exists; otherwise say when it will */}
-        {TRY_ON_ENABLED && !canTryOn && <section className="mt-5" data-try-on-entry={design.code}>
-          <p className="text-[11px]" style={{ color: '#ffffff' }}>
-            {t(design.category === 'earrings' || design.category === 'necklace'
-              ? 'Try-on for this design, including both ways to wear it, opens when its 3D model and the portrait try-on are ready.'
-              : 'Try-on opens when this design\u2019s 3D model is ready.')}
-          </p>
-        </section>}
 
         <SampleQuote key={configuration} configuration={configuration} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
         {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill mt-5 inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}

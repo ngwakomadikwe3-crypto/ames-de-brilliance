@@ -19,7 +19,8 @@ test('old try-ons: every way in is closed by the switch', () => {
   assert.match(coll, /\{TRY_ON_ENABLED && <p [^>]*>\{t\('Try on the set:/, 'its note');
   const designs = read('src/components/CustomDesigns.tsx');
   assert.match(designs, /const canTryOn = TRY_ON_ENABLED && /);
-  assert.match(designs, /\{TRY_ON_ENABLED && !canTryOn && <section/);
+  // the 'try-on opens when…' note was removed for a quieter page; nothing else opens a try-on there
+  assert.doesNotMatch(designs, /Try-on opens when/);
   assert.match(read('src/components/CustomerProfile.tsx'), /\{TRY_ON_ENABLED && <SavedHandPanel\/>\}/, 'the saved hand');
 });
 

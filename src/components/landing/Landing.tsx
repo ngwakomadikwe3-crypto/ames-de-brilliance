@@ -3,7 +3,7 @@ import { preload } from 'react-dom';
 import HouseWordmark, { houseScript } from '../HouseWordmark';
 import { BackgroundChooser, HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
 import { LANDING_BACKGROUNDS } from '@/lib/landing-backgrounds';
-import { inWords, landingFacts } from '@/lib/landing-facts';
+import { landingFacts } from '@/lib/landing-facts';
 import { LanguageSetting } from '../AtelierLanguage';
 
 const WHATSAPP = 'https://wa.me/26772839152';
@@ -37,12 +37,6 @@ const STONES = [
   ['tanzanite', 'Tanzanite'], ['paraiba-tourmaline', 'Paraíba tourmaline'], ['morganite', 'Morganite'], ['amethyst', 'Amethyst'], ['aquamarine', 'Aquamarine'],
 ] as const;
 
-const steps = (f: ReturnType<typeof landingFacts>) => [
-  { n: '01', title: 'Choose', body: `Begin with one of ${f.customisable} house pieces in the Boutique, or with one of ${f.settable} gemstones and the setting it goes into.` },
-  { n: '02', title: 'Make it yours', body: 'Metal, stone, cut, case and size: every choice changes the piece in front of you, live in 3D.' },
-  { n: '03', title: 'See it as it is', body: 'Turn it, zoom into the setting, unclasp the bracelet and measure it: the piece in front of you is the piece that will be made.' },
-  { n: '04', title: 'Your personal price', body: 'Send us your piece. AMES emails your price and lead time to accept. Nothing to pay until you do.' },
-];
 
 function Bubble({ href, children, glass = false, ...rest }: { href: string; children: React.ReactNode; glass?: boolean } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <Link prefetch={false} href={href} className={glass ? 'lp-btn lp-btn-glass' : 'lp-btn'} {...rest}>{children}</Link>;
@@ -88,26 +82,19 @@ export default function Landing() {
             <span className="lp-rise" style={{ '--d': '320ms' } as React.CSSProperties}>made {of}.</span>
           </h1>
           <p className="lp-lede lp-rise" style={{ '--d': '480ms' } as React.CSSProperties}>
-            Turn every piece in live 3D, make it yours, and choose the stone it carries. Then receive your personal price, with nothing to pay until you accept.
+            Turn it in 3D. Make it yours.
           </p>
           <div className="lp-cta-row lp-rise" style={{ '--d': '620ms' } as React.CSSProperties}>
             <Bubble href={LINKS.app} data-cta="hero-primary">Enter the House <Arrow /></Bubble>
             <Bubble href={LINKS.gemstones} glass data-cta="hero-secondary">Start with a gemstone</Bubble>
           </div>
         </div>
-        <ul className="lp-hero-facts lp-rise" style={{ '--d': '780ms' } as React.CSSProperties} aria-label="The house in brief">
-          <li><strong>{facts.customisable}</strong><span>pieces to make yours</span></li>
-          <li><strong>{facts.gemstones}</strong><span>gemstones to explore</span></li>
-          <li><strong>3D</strong><span>live, in your hand</span></li>
-        </ul>
         <BackgroundChooser />
       </section>
 
       <section id="pieces" className="lp-band" aria-labelledby="lp-pieces-title">
         <div className="lp-wrap lp-head" data-reveal>
-          <p className="lp-eyebrow">Made to customise</p>
-          <h2 id="lp-pieces-title" className="lp-h2">{facts.customisable} pieces, each made for one person.</h2>
-          <p className="lp-body">Every one of them is yours to customise: {facts.houseDesigns} house designs and {facts.customisable - facts.houseDesigns} Boutique pieces in diamonds or the stone you choose, your metal and your size, set by our manufacturing partners once your price is accepted.</p>
+          <h2 id="lp-pieces-title" className="lp-h2">Made for one person.</h2>
         </div>
         <div className="lp-marquee" data-reveal>
           <ul className="lp-marquee-track">
@@ -126,38 +113,14 @@ export default function Landing() {
       <section className="lp-split lp-wrap" aria-labelledby="lp-live-title">
         <div className="lp-split-media" data-reveal><LivePiece src="/atelier/designs/W1/W1-classic-pave-watch.glb" poster="/landing/pieces/W1.webp" alt="The Classic Pavé watch in live 3D: drag to turn it, pinch to zoom" /></div>
         <div className="lp-split-copy" data-reveal>
-          <p className="lp-eyebrow">Live, not a photograph</p>
           <h2 id="lp-live-title" className="lp-h2">Turn it in your hand.</h2>
-          <p className="lp-body">This is The Classic Pavé, live. Drag to turn it, pinch to zoom. Its hands show the time where you are and its date wheel shows today. In the app, open the menu to unclasp the bracelet and measure it flat.</p>
-          <ul className="lp-ticks">
-            <li>Every stone catches the light as you move it</li>
-            <li>Metal bracelet or leather strap, six leathers</li>
-            <li>Round, square, classic and slim cases</li>
-          </ul>
           <Bubble href={LINKS.watches} data-cta="watches">See the watches <Arrow /></Bubble>
         </div>
       </section>
 
-      <section className="lp-steps lp-wrap" aria-labelledby="lp-steps-title">
-        <div className="lp-head" data-reveal>
-          <p className="lp-eyebrow">How a piece becomes yours</p>
-          <h2 id="lp-steps-title" className="lp-h2">From your screen to your hand.</h2>
-        </div>
-        <ol className="lp-step-grid">
-          {steps(facts).map((s, i) => <li key={s.n} className="lp-step" data-reveal style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
-            <span className="lp-step-n">{s.n}</span>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-          </li>)}
-        </ol>
-        <div className="lp-center" data-reveal><Bubble href={LINKS.app} data-cta="steps">Make your piece <Arrow /></Bubble></div>
-      </section>
-
       <section className="lp-stones" aria-labelledby="lp-stones-title">
         <div className="lp-wrap lp-head" data-reveal>
-          <p className="lp-eyebrow">Gemstones</p>
           <h2 id="lp-stones-title" className="lp-h2">Choose the stone first.</h2>
-          <p className="lp-body">{inWords(facts.gemstones)[0].toUpperCase() + inWords(facts.gemstones).slice(1)} gemstones to turn in 3D, and {facts.settable} of them ready to be set: pick one and see it in a ring, earrings, a necklace, a bracelet or a watch, alone or with diamonds.</p>
         </div>
         <ul className="lp-stone-grid lp-wrap">
           {STONES.map(([id, name], i) => <li key={id} data-reveal style={{ '--d': `${(i % 5) * 70}ms` } as React.CSSProperties}>
@@ -172,9 +135,7 @@ export default function Landing() {
 
       <section className="lp-sets lp-wrap" aria-labelledby="lp-sets-title">
         <div className="lp-head" data-reveal>
-          <p className="lp-eyebrow">The collections</p>
-          <h2 id="lp-sets-title" className="lp-h2">{inWords(facts.collections.length)[0].toUpperCase() + inWords(facts.collections.length).slice(1)} suites, made to be worn together.</h2>
-          <p className="lp-body">Each collection is a matching set of house pieces. Take it as it is, or change the metal, the stones and the sizes of every piece, and receive one price for the whole set.</p>
+          <h2 id="lp-sets-title" className="lp-h2">Worn together.</h2>
         </div>
         <ul className="lp-set-grid">
           {facts.collections.map((c, i) => <li key={c.id} data-reveal style={{ '--d': `${i * 120}ms` } as React.CSSProperties}>
@@ -193,21 +154,6 @@ export default function Landing() {
         </ul>
       </section>
 
-      <section className="lp-feature lp-wrap" aria-labelledby="lp-coll-title">
-        <div className="lp-feature-copy" data-reveal>
-          <p className="lp-eyebrow">Or build your own</p>
-          <h2 id="lp-coll-title" className="lp-h2">A set that is entirely yours.</h2>
-          <p className="lp-body">Scroll through the house pieces and gemstones, gather the ones you love into one creation, and share it. A collection is one request, with every piece priced together.</p>
-          <div className="lp-cta-row">
-            <Bubble href={LINKS.collections} data-cta="collections">Build a collection <Arrow /></Bubble>
-            <Bubble href={LINKS.videos} glass data-cta="videos">Watch the films</Bubble>
-          </div>
-        </div>
-        <div className="lp-fan" data-reveal aria-hidden="true">
-          {(['N2', 'B1', 'E1', 'W2', 'W1'] as const).map((c, i) => <img key={c} src={`/landing/pieces/${c}.webp`} alt="" loading="lazy" decoding="async" style={{ '--i': i - 2 } as React.CSSProperties} />)}
-        </div>
-      </section>
-
       <section className="lp-cats lp-wrap" aria-labelledby="lp-cats-title">
         <h2 id="lp-cats-title" className="lp-h2 lp-center" data-reveal>Enter by what you love.</h2>
         <ul className="lp-cat-grid">
@@ -224,7 +170,6 @@ export default function Landing() {
       <section className="lp-final" aria-labelledby="lp-final-title">
         <div className="lp-wrap lp-center" data-reveal>
           <h2 id="lp-final-title" className="lp-final-title" data-translate-block>Your piece is <span className={houseScript + ' lp-script'}>waiting</span>.</h2>
-          <p className="lp-body lp-narrow">Open the House on your phone or computer. Ask SAME, our concierge, anything along the way.</p>
           <div className="lp-cta-row lp-cta-center">
             <Bubble href={LINKS.app} data-cta="final">Enter the House <Arrow /></Bubble>
             <a href={WHATSAPP} className="lp-btn lp-btn-glass" target="_blank" rel="noopener noreferrer" data-cta="whatsapp">WhatsApp the desk</a>

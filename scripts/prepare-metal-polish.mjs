@@ -1,8 +1,8 @@
 // The polished metals' surface in the photographic finish: a fine, uneven polish instead of a mathematically perfect
 // mirror. Real polished gold and platinum vary slightly in gloss across the surface (polishing marks, the way the metal
 // was worked), which breaks each reflection very slightly; a perfect mirror is what reads as chrome or plastic. As the
-// metal-material videos do with a roughness map: roughness varies +-35% around the house value in a fine 3D noise sized
-// to the piece (features about 1/140 of its size: about 0.15 mm on a ring). Runs on every install (predev/prebuild).
+// metal-material videos do with a roughness map: roughness varies +-14% around the house value in a fine 3D noise sized
+// to the piece (features about 1/260 of its size: under 0.1 mm on a ring, too fine to read as a pattern). Runs on every install (predev/prebuild).
 import {readFile,writeFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {createRequire} from 'node:module';
@@ -20,7 +20,7 @@ function amesMicroPolish(p:MeshPhysicalMaterial,root:Object3D){
   if((p.userData as {amesPolish?:boolean}).amesPolish)return
   p.userData.amesPolish=true
   const size=new Box3().setFromObject(root).getSize(new Vector3()).length()||1
-  const freq=140/size
+  const freq=260/size
   const previous=p.onBeforeCompile.bind(p)
   p.onBeforeCompile=(shader,renderer)=>{
     previous(shader,renderer)
@@ -37,7 +37,7 @@ float amesNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
              mix(mix(amesHash(i+vec3(0,0,1)),amesHash(i+vec3(1,0,1)),f.x),mix(amesHash(i+vec3(0,1,1)),amesHash(i+vec3(1,1,1)),f.x),f.y),f.z);}\`)
       .replace('#include <roughnessmap_fragment>',\`#include <roughnessmap_fragment>
 {vec3 q=vAmesPolishPos*amesPolishFreq;float n=amesNoise(q)*.65+amesNoise(q*2.7+7.1)*.35;
- roughnessFactor=clamp(roughnessFactor*(.65+.7*n),.03,1.);}\`)
+ roughnessFactor=clamp(roughnessFactor*(.86+.28*n),.03,1.);}\`)
   }
   p.customProgramCacheKey=()=>'ames-polish'
   p.needsUpdate=true

@@ -9,6 +9,8 @@ export function studioCameraPreset(category?: string): 'front' | 'three_quarter'
 
 export function showCustomerJewelry(assetId: string, surface: 'interactive' | 'media' = 'interactive'): boolean {
   // The yellow-gold chandelier study is replaced by the AMES pear-drop earrings.
+  // The leather watch roll is shown as The Watch Roll (A1), which has Make it yours (colour and number of watches).
+  if (surface === 'interactive' && assetId === 'ames-watch-roll') return false;
   if (assetId === 'dev-test-solitaire-mount' || assetId === 'dev-test-pendant-001' || assetId === 'dev-test-earring-001') return false;
   // The earring has a live yellow-gold study, but its archived images/videos are still white.
   if (surface === 'media' && assetId === 'dev-test-earring-001') return false;

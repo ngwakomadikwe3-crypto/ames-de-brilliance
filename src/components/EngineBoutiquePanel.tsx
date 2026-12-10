@@ -88,7 +88,6 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
       <div className="ames-piece-info shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
         <PieceDetails title={collection.title||t(piece.name)}>
         {piece.category==='watch' && <WatchMovement/>}
-        {!piece.listing && <p className="mt-2 text-xs">{t('Part of the HOUSEofAMES collection. Our manufacturing partners make each commissioned piece for HOUSEofAMES.')}</p>}
         {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
             price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
         {hasOptions ? <MakeItYours summary={[collection.active?collection.configuration:designSummary(design,{ring,watch:piece.assetId==='ames-iced-watch',necklace:piece.assetId==='ames-pear-fringe-necklace'}),sizes.configuration].filter(Boolean).join(' · ')}>

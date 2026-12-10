@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 N3 E3, and the watch roll A1): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 E3, and the watch roll A1): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'N3' | 'E3' | 'A1';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -201,12 +201,7 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     alt: { front: 'The Watch Roll — a leather watch roll with saddle stitching and a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
     options: [{ key: 'colour', label: 'Leather', choices: ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream'] }, { key: 'watches', label: 'Watches it holds', choices: ['One watch', 'Two watches', 'Three watches', 'Four watches'] }],
   },
-  {
-    code: 'N3', name: 'The Solitaire Charm', category: 'necklace', ...tmpl('N3', 'solitaire-charm'),
-    summary: 'A single stone in four round claws hung from a polished bail: wear it on your own chain or ours.',
-    alt: { front: 'The Solitaire Charm — one stone in four claws under a bail', back: 'The Solitaire Charm — the gallery and bail from behind' },
-    options: [METAL, CENTRE_CUT, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'chain', label: 'Chain', choices: ['No chain', '40 cm', '45 cm', '50 cm'] }, STONES, CENTRE_STONE],
-  },
+
   {
     code: 'E3', name: 'The Solitaire Stud', category: 'earrings', ...tmpl('E3', 'solitaire-stud'),
     summary: 'A pair of solitaire studs, each stone in four round claws on a solder pad, with a post and butterfly back.',

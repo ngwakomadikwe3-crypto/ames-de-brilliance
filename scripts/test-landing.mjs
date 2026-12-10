@@ -84,7 +84,8 @@ test('the numbers on the page are the app’s own: pieces to customise, collecti
   assert.deepEqual(facts.match(/LOOSE_ONLY_HOUSE = \[([^\]]+)\]/)[1].match(/'[^']+'/g).map(s => s.slice(1, -1)).sort(), loose.sort());
   // the page states counts from the data, never a fixed number
   assert.ok(!/\b56\b|Fifty-six/.test(landing), 'no stale gemstone count');
-  for (const k of ['facts.customisable', 'facts.gemstones', 'facts.settable', 'facts.collections.map']) assert.ok(landing.includes(k), k);
+  // a minimal page: the numbers left on it (the gemstones button, the collections) still come from the data
+  for (const k of ['facts.gemstones', 'facts.collections.map']) assert.ok(landing.includes(k), k);
   assert.ok(landing.includes('href={`/collections/${c.id}`}'), 'each collection opens its page');
   assert.ok(existsSync('src/app/collections/[id]/page.tsx'));
 });

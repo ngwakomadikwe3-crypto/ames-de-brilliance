@@ -74,7 +74,6 @@ DESIGNS = {
         # an oval's long claws land too near the opening between the arms: round and cushion only
         'cut': {c: (lambda s, c=c: set_cut(s, c)) for c in ('Round', 'Cushion')},
     }),
-    'N3': ('pendant', 'solitaire-charm', 'The Solitaire Charm', {}, {}),
     'E3': ('stud', 'solitaire-stud', 'The Solitaire Stud', {}, {}),
 }
 

@@ -3,15 +3,15 @@ import {useEffect,useState,type ReactNode} from 'react';
 type Price={currency:string;amount:number};
 // children: render the configuration's line yourself (the boutique makes it the quote request's own heading: one row)
 export default function ConfigurationPrice({piece,setting,options,children}:{piece:string;setting:string;options:string;children?:(line:string,price:Price|null)=>ReactNode}){
- const [price,setPrice]=useState<Price|null>(null),[staff,setStaff]=useState(false),[status,setStatus]=useState('Checking price…');
+ const [price,setPrice]=useState<Price|null>(null),[staff,setStaff]=useState(false),[status,setStatus]=useState('Price on request');
  useEffect(()=>{
    const abort=new AbortController();
    fetch('/api/configuration-price?'+new URLSearchParams({piece,setting,options}),{signal:abort.signal,cache:'no-store'})
-    .then(async r=>{if(!r.ok)throw Error();const body=await r.json();if(!abort.signal.aborted){setPrice(body.price);setStaff(body.staff);setStatus('Supplier quote required');}})
-    .catch(()=>{if(!abort.signal.aborted)setStatus('Price unavailable · request a quote');});
+    .then(async r=>{if(!r.ok)throw Error();const body=await r.json();if(!abort.signal.aborted){setPrice(body.price);setStaff(body.staff);setStatus('Price on request');}})
+    .catch(()=>{if(!abort.signal.aborted)setStatus('Price on request');});
    return ()=>abort.abort();
  },[piece,setting,options]);
- const line=`Selected configuration · ${price?new Intl.NumberFormat('en-BW',{style:'currency',currency:price.currency}).format(price.amount):status}`;
+ const line=price?new Intl.NumberFormat('en-BW',{style:'currency',currency:price.currency}).format(price.amount):status;   // the price alone: the piece and its choices do the talking
  return <section className="my-3 text-sm">{children?children(line,price):<p aria-live="polite">{line}</p>}
  {staff&&<details><summary className="cursor-pointer py-2">Staff pricing for this selection</summary><form className="grid gap-2" onSubmit={async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget);try{

@@ -44,7 +44,7 @@ function softCard(): DataTexture {
   const n = 64, data = new Uint8Array(n * n * 4)
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (x + .5) / n * 2 - 1, dy = (y + .5) / n * 2 - 1, r = Math.min(1, Math.hypot(dx * .9, dy * .75))
-    const v = Math.round(255 * (.06 + .94 * Math.pow(1 - r * r, 1.6)))
+    const edge = Math.min(1, Math.max(0, (1 - r) / .14)), v = Math.round(255 * (.04 + .96 * edge * edge * (3 - 2 * edge) * (.72 + .28 * (1 - r * r))))   // a softbox: an even face, a crisp feathered edge
     const i = (y * n + x) * 4; data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255
   }
   const t = new DataTexture(data, n, n, RGBAFormat); t.magFilter = LinearFilter; t.minFilter = LinearFilter; t.needsUpdate = true
