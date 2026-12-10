@@ -7,16 +7,17 @@ import { readFileSync } from 'node:fs';
 
 const json = f => { const b = readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
 const WATCHES = ['public/atelier/designs/W1/W1-classic-pave-watch.glb', 'public/atelier/designs/W2/W2-square-boutique-watch.glb',
-  'public/ames-engine/ames-iced-watch/web/watch-iced.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-rect.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim.glb'];
+  'public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb'];
 
-test('every house watch: white lacquer dial, no dial pavé, polished case back, Altair bracelet finish', () => {
+test('every house watch: white lacquer dial, no dial pavé, satin case back, Altair bracelet finish', () => {
   for (const f of WATCHES) {
     const j = json(f), names = j.nodes.map(n => n.name), mats = j.materials.map(m => m.name);
     assert.ok(mats.includes('White lacquer dial'), `${f}: white dial`);
     assert.ok(!mats.some(m => /Dial pavé base/.test(m)), `${f}: no pavé dial base`);
     assert.ok(!names.some(n => /Pavé · dial|Dial petal outlines/.test(n)), `${f}: no dial pavé or petals`);
     const back = j.meshes[j.nodes.find(n => n.name === 'Case back').mesh].primitives[0].material;
-    assert.match(j.materials[back].name, /^White gold \| visual study/, `${f}: polished case back`);
+    // satin since Dec 2026: a mirror back reflected the dark studio and read as see-through glass
+    assert.match(j.materials[back].name, /^Brushed white gold \| satin case back/, `${f}: satin case back`);
     assert.ok(names.some(n => /^Bracelet link \d+ centre$/.test(n)), `${f}: polished centre links`);
     assert.ok(names.includes('End link 1 polished edges') && names.includes('End link 2 polished edges'), `${f}: polished end-link edges`);
   }

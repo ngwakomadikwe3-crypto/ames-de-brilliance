@@ -27,8 +27,8 @@ export function livePieces(category: LiveCategory): LivePiece[] {
   }
   if (category === 'watch') {
     // the iced watch's other case shapes (the Gemstones catalogue's watches)
-    out.push({ id: 'ames-iced-watch-rect', name: 'AMES iced watch, rectangular', glb: '/ames-engine/ames-iced-watch/web/watch-gem-rect.glb', image: '/atelier/live/iced-watch-rect.webp', category });
-    out.push({ id: 'ames-iced-watch-slim', name: 'AMES iced watch, slim', glb: '/ames-engine/ames-iced-watch/web/watch-gem-slim.glb', image: '/atelier/live/iced-watch-slim.webp', category });
+    out.push({ id: 'ames-iced-watch-rect', name: 'AMES iced watch, rectangular', glb: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', image: '/atelier/live/iced-watch-rect.webp', category });
+    out.push({ id: 'ames-iced-watch-slim', name: 'AMES iced watch, slim', glb: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb', image: '/atelier/live/iced-watch-slim.webp', category });
   }
   for (const d of CUSTOM_DESIGNS) {
     if (d.category !== category || !d.glb) continue;

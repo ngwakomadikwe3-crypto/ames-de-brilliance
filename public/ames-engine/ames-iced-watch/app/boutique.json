@@ -8,7 +8,7 @@
   "name": "AMES iced watch",
   "thumbnail": "web/poster-v4.webp",
   "heroImage": "web/poster-v4.webp",
-  "interactiveGlb": "web/watch-iced.glb",
+  "interactiveGlb": "web/watch-iced-v2.glb",
   "poster": "web/poster-v4.webp",
   "essentialSpecs": {
     "physicalScaleConfirmed": false,

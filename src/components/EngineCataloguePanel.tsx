@@ -52,7 +52,7 @@ function matches(stone: CatalogueStone, term: string, species: string) {
 
 /** The Gemstones catalogue's watches: the house watches built in Blender (scripts/build-watches.sh), by case shape. */
 const WATCH_SHAPES: Record<string, string> = {
-  Original: '/ames-engine/ames-iced-watch/web/watch-gem-rect.glb', Slim: '/ames-engine/ames-iced-watch/web/watch-gem-slim.glb',
+  Original: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', Slim: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb',
   Square: '/atelier/designs/W2/W2-square-boutique-watch.glb', Round: '/atelier/designs/W1/W1-classic-pave-watch.glb',
 };
 export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,question:string)=>void}) {
