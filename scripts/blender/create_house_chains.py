@@ -192,12 +192,13 @@ def chain_run(x0, x1, wire=.17, ring=1.3, h=.8):
     return parts
 
 def proto_chain(pitch):
-    return joined('Chain link', chain_run(-pitch / 2, pitch / 2)), None, pitch, []
+    # each run reaches a little past its own ends so neighbouring runs interlock on a curve (no gaps where it bends)
+    return joined('Chain link', chain_run(-pitch / 2 - .35, pitch / 2 + .35)), None, pitch, []
 
 def proto_station(shape, width, pitch):
     _, info, L = stone_mesh(shape, width)
     c = collet('Station collet', shape, width, info, wall=.26)
-    parts = [c] + chain_run(-pitch / 2, -L / 2 - .2) + chain_run(L / 2 + .2, pitch / 2)
+    parts = [c] + chain_run(-pitch / 2 - .35, -L / 2 - .2) + chain_run(L / 2 + .2, pitch / 2 + .35)
     return joined('Station link setting', parts), info, pitch, [((0, 0, 0), None)]
 
 # ---- the path ------------------------------------------------------------------------------------------------------
@@ -263,15 +264,17 @@ def chain_piece():
     root = bpy.data.objects.new('AMES piece (authored in mm)', None); link(root)
     protos, order, extra = {}, [], {}
     if KIND == 'bracelet':
-        width = {'bracelet-tennis': 3.0, 'bracelet-prong': 2.9, 'bracelet-bezel': 2.7, 'bracelet-delicate': 2.3}[STYLE]
+        # each style its own scale, so they read apart at a glance: a fine classic tennis line, bold edge-to-edge claw
+        # set stones, polished collets, and a fine chain with stations
+        width = {'bracelet-tennis': 2.6, 'bracelet-prong': 3.6, 'bracelet-bezel': 3.0, 'bracelet-delicate': 2.3}[STYLE]
         if shape == 'princess': width *= .92
         if shape == 'pear': width *= .82
         length = 178.0
         if STYLE == 'bracelet-delicate':
-            protos['chain'] = proto_chain(7.0)
-            protos['station'] = proto_station(shape, width, 9.0)
+            protos['chain'] = proto_chain(2.4)      # short runs: the chain follows the wrist's curve link by link
+            protos['station'] = proto_station(shape, width, 7.0)
             n = 6; order = []
-            for i in range(n): order += ['chain', 'chain', 'station']
+            for i in range(n): order += ['chain'] * 6 + ['station']
             while sum(protos[k][2] for k in order) < length - 3: order.append('chain')
             SHAPE_OF['station'], WIDTH_OF['station'] = shape, width
             clasp = 'lobster clasp'
