@@ -1,5 +1,6 @@
 """Mount the ten authored cuts and prepare the two-tone watch for the house collection."""
 import copy
+import re
 import json
 import math
 import base64
@@ -154,6 +155,34 @@ def add_beads(node):
     parent['children'].append(len(watch['nodes']))
     watch['nodes'].append(dict(name='Setting beads '+node['name'],mesh=len(watch['meshes'])))
     watch['meshes'].append(dict(primitives=[prim]))
+
+def add_link_backs():
+    """A solid satin plate inside every bracelet link, just within its metal. Seen from the wearer's side the pavé links
+    read as open lattice in the live viewer (stones and seats showing through); the plate closes the skin side, and it
+    stays hidden wherever the link metal is already whole."""
+    brushed = next(i for i, m in enumerate(watch['materials']) if m['name'] == 'Brushed silver steel')
+    for link in [n for n in watch['nodes'] if re.fullmatch(r'Bracelet link \d+', n.get('name', ''))]:
+        metal = next((watch['nodes'][c] for c in link.get('children', []) if watch['nodes'][c]['name'].endswith(' metal')), None)
+        if not metal: continue
+        s, t = (metal.get('scale') or [1, 1, 1])[0], metal.get('translation') or [0, 0, 0]
+        lo, hi = [9e9] * 3, [-9e9] * 3
+        for prim in watch['meshes'][metal['mesh']]['primitives']:
+            acc = watch['accessors'][prim['attributes']['POSITION']]
+            k = 1 / 32767 if acc.get('normalized') and acc['componentType'] == 5122 else 1
+            for i in range(3):
+                lo[i] = min(lo[i], acc['min'][i] * k * s + t[i]); hi[i] = max(hi[i], acc['max'][i] * k * s + t[i])
+        inset = .06
+        x0, x1, y0, y1, z0, z1 = lo[0]+inset, hi[0]-inset, lo[1]+inset, min(hi[1]-inset, lo[1]+2.05), lo[2]+inset, hi[2]-inset
+        c = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        faces = [((0,1,3,2),(-1,0,0)), ((4,6,7,5),(1,0,0)), ((0,4,5,1),(0,-1,0)), ((2,3,7,6),(0,1,0)), ((0,2,6,4),(0,0,-1)), ((1,5,7,3),(0,0,1))]
+        positions, normals = [], []
+        for (a, b, cc, d), n in faces:
+            for q in (a, b, cc, a, cc, d): positions.append(c[q]); normals.append(n)
+        prim = dict(attributes={'POSITION': add_vec3(positions, True), 'NORMAL': add_vec3(normals)}, material=brushed)
+        link['children'].append(len(watch['nodes']))
+        watch['nodes'].append(dict(name=link['name'] + ' back plate', mesh=len(watch['meshes'])))
+        watch['meshes'].append(dict(primitives=[prim]))
+add_link_backs()
 
 for node in gems:
     if node['name'].startswith('Pavé · bracelet '):

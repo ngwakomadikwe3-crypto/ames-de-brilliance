@@ -32,7 +32,8 @@ test('every image and film exists', () => {
   for (const f of ['/landing/hero-wide.webp', '/landing/hero-tall.webp', '/landing/hero-wide.mp4', '/landing/hero-tall.mp4', '/landing/og.jpg'])
     assert.ok(existsSync(pub(f)) && statSync(pub(f)).size > 10_000, f);
   assert.ok(statSync(pub('/landing/hero-wide.mp4')).size < 9_000_000 && statSync(pub('/landing/hero-tall.mp4')).size < 9_000_000, 'the films stay light');
-  for (const code of ['W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2']) assert.ok(existsSync(pub(`/landing/pieces/${code}.webp`)), code);
+  for (const [, code] of landing.matchAll(/code: '(\w+)'/g)) assert.ok(existsSync(pub(`/atelier/designs/${code}/tile-v3.webp`)), `${code} shows the app's own tile`);
+  assert.ok(!landing.includes('/landing/pieces/'), 'no stale landing-only renders');
   for (const [, id] of landing.matchAll(/\['([a-z-]+)', '[^']+'\]/g)) assert.ok(existsSync(pub(`/ames-engine/stone-${id}/web/poster.webp`)), id);
   for (const [, src] of landing.matchAll(/'(\/ames-engine\/[^']+\.webp)'/g)) assert.ok(existsSync(pub(src)), src);
   assert.ok(existsSync(pub('/atelier/designs/W1/W1-classic-pave-watch.glb')), 'the live piece');

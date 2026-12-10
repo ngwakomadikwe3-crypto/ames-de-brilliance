@@ -21,15 +21,22 @@ export const LINKS = {
   bracelets: '/app?category=bracelet',
 } as const;
 
+/** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v3.webp), so the landing never lags the House. */
+const tile = (code: string) => `/atelier/designs/${code}/tile-v3.webp`;
+
 const PIECES = [
+  { code: 'R1', name: 'The Solitaire', kind: 'Ring' },
   { code: 'W1', name: 'The Classic Pavé', kind: 'Watch' },
   { code: 'N1', name: 'The Rivière Drop', kind: 'Necklace' },
   { code: 'E1', name: 'The Cascade Drop', kind: 'Earrings' },
   { code: 'B2', name: 'The Pavé Bangle', kind: 'Bracelet' },
   { code: 'W2', name: 'The Square Boutique', kind: 'Watch' },
+  { code: 'R8', name: 'The Toi et Moi', kind: 'Ring' },
   { code: 'E2', name: 'The Convertible Stud', kind: 'Earrings' },
   { code: 'B1', name: 'The Tennis Line', kind: 'Bracelet' },
+  { code: 'R7', name: 'The Trilogy', kind: 'Ring' },
   { code: 'N2', name: 'The Solitaire Pendant', kind: 'Necklace' },
+  { code: 'R9', name: 'The Hidden Halo', kind: 'Ring' },
 ] as const;
 
 const STONES = [
@@ -101,7 +108,7 @@ export default function Landing() {
             {[...PIECES, ...PIECES].map((p, i) => <li key={p.code + i} aria-hidden={i >= PIECES.length ? 'true' : undefined}>
               <Link prefetch={false} href={`/designs/${p.code.toLowerCase()}`} tabIndex={i >= PIECES.length ? -1 : undefined} className="lp-piece">
                 <span className="lp-piece-glow" aria-hidden="true" />
-                <img src={`/landing/pieces/${p.code}.webp`} alt={`${p.name}, ${p.kind.toLowerCase()} by HOUSEofAMES`} width={640} height={640} loading="lazy" decoding="async" />
+                <img src={tile(p.code)} alt={`${p.name}, ${p.kind.toLowerCase()} by HOUSEofAMES`} width={900} height={900} loading="lazy" decoding="async" />
                 <span className="lp-piece-name">{p.name}</span>
                 <span className="lp-piece-kind">{p.code} · {p.kind}</span>
               </Link>
@@ -111,7 +118,7 @@ export default function Landing() {
       </section>
 
       <section className="lp-split lp-wrap" aria-labelledby="lp-live-title">
-        <div className="lp-split-media" data-reveal><LivePiece src="/atelier/designs/W1/W1-classic-pave-watch.glb" poster="/landing/pieces/W1.webp" alt="The Classic Pavé watch in live 3D: drag to turn it, pinch to zoom" /></div>
+        <div className="lp-split-media" data-reveal><LivePiece src="/atelier/designs/W1/W1-classic-pave-watch.glb" poster={tile('W1')} alt="The Classic Pavé watch in live 3D: drag to turn it, pinch to zoom" /></div>
         <div className="lp-split-copy" data-reveal>
           <h2 id="lp-live-title" className="lp-h2">Turn it in your hand.</h2>
           <Bubble href={LINKS.watches} data-cta="watches">See the watches <Arrow /></Bubble>
@@ -142,7 +149,7 @@ export default function Landing() {
             <Link prefetch={false} href={`/collections/${c.id}`} className="lp-set" data-cta={`collection-${c.id}`}>
               <ul className="lp-set-pieces" aria-label={`The pieces in ${c.name}`}>
                 {c.pieces.map(p => <li key={p.code}>
-                  <img src={`/landing/pieces/${p.code}.webp`} alt={p.name} width={640} height={640} loading="lazy" decoding="async" />
+                  <img src={tile(p.code)} alt={p.name} width={900} height={900} loading="lazy" decoding="async" />
                 </li>)}
               </ul>
               <span className="lp-set-count">{c.pieces.length} pieces</span>

@@ -36,6 +36,22 @@ for (const [setting, asset] of Object.entries(templates)) {
   if(setting==='watch'){
     const head=root.listNodes().find(node=>node.getName()==='Watch head');
     const crown=root.listNodes().find(node=>node.getName()==='Crown diamond');
+    // A solid satin plate inside every bracelet link closes its skin side (see add_link_backs in build-diamond-designs.py).
+    const brushed=root.listMaterials().find(m=>/brushed/i.test(m.getName()));
+    for(const link of root.listNodes().filter(n=>/^Bracelet link \d+$/.test(n.getName()))){
+      const metal=link.listChildren().find(c=>c.getName().endsWith(' metal')); if(!metal) continue;
+      const s=metal.getScale()[0], t=metal.getTranslation(), lo=[9e9,9e9,9e9], hi=[-9e9,-9e9,-9e9], e=[];
+      for(const p of metal.getMesh().listPrimitives()){const P=p.getAttribute('POSITION');for(let i=0;i<P.getCount();i++){P.getElement(i,e);for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],e[k]*s+t[k]);hi[k]=Math.max(hi[k],e[k]*s+t[k]);}}}
+      const d=.06,[x0,x1,y0,y1,z0,z1]=[lo[0]+d,hi[0]-d,lo[1]+d,Math.min(hi[1]-d,lo[1]+2.05),lo[2]+d,hi[2]-d];
+      const c=[];for(const x of [x0,x1])for(const y of [y0,y1])for(const z of [z0,z1])c.push([x,y,z]);
+      const faces=[[[0,1,3,2],[-1,0,0]],[[4,6,7,5],[1,0,0]],[[0,4,5,1],[0,-1,0]],[[2,3,7,6],[0,1,0]],[[0,2,6,4],[0,0,-1]],[[1,5,7,3],[0,0,1]]];
+      const pos=[],nor=[];for(const [[a,b,cc,dd],n] of faces)for(const q of [a,b,cc,a,cc,dd]){pos.push(...c[q]);nor.push(...n);}
+      const buffer=root.listBuffers()[0];
+      const prim=model.createPrimitive().setMaterial(brushed)
+        .setAttribute('POSITION',model.createAccessor().setType('VEC3').setArray(new Float32Array(pos)).setBuffer(buffer))
+        .setAttribute('NORMAL',model.createAccessor().setType('VEC3').setArray(new Float32Array(nor)).setBuffer(buffer));
+      link.addChild(model.createNode(link.getName()+' back plate').setMesh(model.createMesh().addPrimitive(prim)));
+    }
     for(let hour=0;hour<12;hour++){
       const angle=hour*Math.PI/6;
       head.addChild(model.createNode().setMesh(crown.getMesh()).setExtras({...crown.getExtras()}).setName('Dial diamond '+(hour||12)).setTranslation([12.1*Math.sin(angle),12.1*Math.cos(angle),6.58]).setRotation([Math.SQRT1_2,0,0,Math.SQRT1_2]).setScale([.93,.78,.93]));
