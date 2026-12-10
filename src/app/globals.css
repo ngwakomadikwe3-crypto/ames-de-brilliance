@@ -1278,7 +1278,7 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 
 /* A bracelet lies flat, so the studio's centred framing left it floating with empty stage under it; it sits down to
    the name like the ring and the other settings (Gemstones page). */
-.ames-app-shell [data-gem-detail][data-gem-setting='bracelet'] > .ames-jewelry-stage .ames-object-display { transform: translateY(11%); }
+.ames-app-shell [data-gem-detail][data-gem-setting='bracelet'] > .ames-jewelry-stage .ames-object-display { transform: translateY(4%); }
 
 /* A category with a single made-to-order design and nothing else (Accessories: The Watch Roll) shows it as the featured
    piece: as large as the others, seated on its name just above the category bar, not a small tile at the top. */
