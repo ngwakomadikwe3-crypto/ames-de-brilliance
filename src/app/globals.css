@@ -1288,3 +1288,20 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile { max-width:100% !important; width:100%; }
 .ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile .ames-piece-image { height:clamp(220px, calc(100dvh - 330px), 640px); }
 .ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile img { object-position:center bottom; }
+
+/* Pink silk (Dec 2026): the burgundy satin's folds turned to a dusty rose (the same tone as the pink landing film), light enough to read as pink, deep enough that
+   the House's white text and white bubbles stay legible. */
+.ames-app-shell[data-silk=pink] { --ames-fabric-photo:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #451328ce 64%, #5d233ce8 67%, #9c6079c4 69%, #663549d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #4b2334 15%, #612a41 30%, #83415c 34%, #90576f 35%, #6b324a 37%, #481c2e 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #441a2c 34%, #6a2f48 48%, #804960 51%, #5a233a 54%, #46152a 60%, #622b42 65%, #8a5068 68%, #682f47 71%, #45192b 82%); --silk-surface:#4f2536; --silk-ink:#f5f5f5; color-scheme:dark; }
+html[data-silk=pink] { --site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #451328ce 64%, #5d233ce8 67%, #9c6079c4 69%, #663549d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #4b2334 15%, #612a41 30%, #83415c 34%, #90576f 35%, #6b324a 37%, #481c2e 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #441a2c 34%, #6a2f48 48%, #804960 51%, #5a233a 54%, #46152a 60%, #622b42 65%, #8a5068 68%, #682f47 71%, #45192b 82%); --site-ink:#f5f5f5; --site-surface:#4f2536; }
+html[data-silk=pink],html[data-silk=pink] body:has(.ames-app-shell){background-color:#4f2536 !important}
+html[data-silk=pink] body:not(:has(.ames-app-shell)){
+ background:var(--site-surface); background-image:var(--site-silk); background-repeat:no-repeat; background-attachment:fixed;
+ background-size:113% 114%,118% 118%,110% 114%; background-position:46% 42%,51% 48%,center; color:var(--site-ink);
+ --color-background:transparent;--color-foreground:var(--site-ink);--color-surface:var(--site-surface);--color-muted:var(--site-ink)
+}

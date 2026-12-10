@@ -1,8 +1,9 @@
-// The app's five silks (SilkPreference), in the order the landing page shows them, and how long each one stays.
+// The app's six silks (SilkPreference), in the order the landing page shows them, and how long each one stays.
 export const LANDING_BACKGROUNDS = [
   { id: 'emerald', name: 'Emerald', swatch: '#1d7765' },
   { id: 'sapphire', name: 'Sapphire', swatch: '#1d4f8f' },
   { id: 'burgundy', name: 'Burgundy', swatch: '#6e2a3d' },
+  { id: 'pink', name: 'Pink', swatch: '#b06a88' },
   { id: 'dark', name: 'Dark', swatch: '#2b2c30' },
   { id: 'white', name: 'White', swatch: '#f1efec' },
 ] as const;

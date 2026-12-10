@@ -107,6 +107,13 @@ export default function AppPage() {
     turnTo(1);
   }
 
+  /** A made-to-order design (the Watch Roll and the rest): SAME answers about it in Chat. It is not a stocked asset. */
+  function handleAskDesign(design: { code: string; name: string }) {
+    setChatAssetId(null);
+    setChatDraft(`Tell me about ${design.name}, the made-to-order design (${design.code})`);
+    turnTo(1);
+  }
+
   const NAV_ITEMS = [
     { label: "My workspace", href: "/workspace" },
     { label: "Profile & settings", href: "/app/account" },
@@ -198,7 +205,7 @@ export default function AppPage() {
       <span className="sr-only" role="status">{PANEL_LABELS[activePanel]}, page {activePanel + 1} of {PANEL_LABELS.length}</span>
       <div ref={magazineRef} className="ames-magazine" data-turning={turn ? true : undefined}>
         <section id="ames-page-0" data-panel="0" aria-label="Boutique" hidden={activePanel !== 0 && turn?.from !== 0} aria-hidden={activePanel !== 0} data-curl-source={turn?.from === 0} style={curlPageStyle(turn, 0)} inert={activePanel !== 0} className="ames-magazine-page flex-col">
-          <EngineBoutiquePanel key={`boutique-${refreshTokens[0]}`} highlightAssetId={highlightStone} onAskSame={handleAskBoutique} />
+          <EngineBoutiquePanel key={`boutique-${refreshTokens[0]}`} highlightAssetId={highlightStone} onAskSame={handleAskBoutique} onAskDesign={handleAskDesign} />
         </section>
         <section id="ames-page-1" data-panel="1" aria-label="Chat" hidden={activePanel !== 1 && turn?.from !== 1} aria-hidden={activePanel !== 1} data-curl-source={turn?.from === 1} style={curlPageStyle(turn, 1)} inert={activePanel !== 1} className="ames-magazine-page flex-col">
           {visited[1] && <ChatPanel key={`chat-${refreshTokens[1]}`} stageActive={activePanel === 1} assetId={chatAssetId} prefill={chatPrefill} onPrefillConsumed={() => setChatPrefill("")} draft={chatDraft} onDraftConsumed={() => setChatDraft("")} refreshToken={refreshTokens[1]} />}

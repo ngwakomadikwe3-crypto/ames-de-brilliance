@@ -116,7 +116,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
   );
 }
 
-export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { highlightAssetId: string | null; onAskSame: (piece: BoutiquePiece) => void }) {
+export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAskDesign }: { highlightAssetId: string | null; onAskSame: (piece: BoutiquePiece) => void; onAskDesign?: (design: { code: string; name: string }) => void }) {
   const {t}=useAtelierLanguage();
   const [pieces, setPieces] = useState<BoutiquePiece[]>(() => (housePieces as BoutiquePiece[]).filter(piece => showCustomerJewelry(piece.assetId)));
   const [category, setCategory] = useState<BoutiqueCategory>('ring');
@@ -176,7 +176,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
       {collection ? <CollectionView key={collection.id === 'my-creation' ? collection.id + collection.pieces.join() + collection.defaults?.accent : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
-        onShare={collection.id === 'my-creation' ? (picks, gem, metal) => { setCreation({ picks, gem, metal }); return shareCreation({ picks, gem, metal }); } : undefined} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
+        onShare={collection.id === 'my-creation' ? (picks, gem, metal) => { setCreation({ picks, gem, metal }); return shareCreation({ picks, gem, metal }); } : undefined} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-featured-design={category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 1 || undefined} data-boutique-scroll>
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
             <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}

@@ -1,6 +1,6 @@
 'use client';
 import {useSyncExternalStore,useEffect} from 'react';
-export const backgrounds=['Emerald','Burgundy','Sapphire','White','Dark'] as const;
+export const backgrounds=['Emerald','Burgundy','Pink','Sapphire','White','Dark'] as const;
 export type Background=typeof backgrounds[number];
 const key='ames-silk-colour';
 let fallback:Background='Emerald';
@@ -17,7 +17,7 @@ export function chooseBackground(value:Background){
   window.dispatchEvent(new Event(key));
 }
 /** The colour the browser paints around the page (Safari's top bar, the overscroll area): the chosen silk's own tone. */
-export const SILK_CHROME:Record<Background,string>={Emerald:'#061d19',Burgundy:'#30131d',Sapphire:'#0a2547',White:'#faf9f7',Dark:'#212225'};
+export const SILK_CHROME:Record<Background,string>={Emerald:'#061d19',Burgundy:'#30131d',Pink:'#4f2536',Sapphire:'#0a2547',White:'#faf9f7',Dark:'#212225'};
 export function SilkRoot(){
   const value=useSilk();
   useEffect(()=>{

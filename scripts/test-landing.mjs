@@ -98,7 +98,7 @@ test('the background changes every 30 seconds through the app’s own silks, the
   assert.match(bgs, /BACKGROUND_SECONDS = 30;/);
   const ids = [...bgs.matchAll(/\{ id: '(\w+)', name: '(\w+)'/g)].map(m => m[2]);
   const app = silk.match(/backgrounds=\[([^\]]+)\]/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));
-  assert.deepEqual([...ids].sort(), [...app].sort(), 'the same five silks as the app');
+  assert.deepEqual([...ids].sort(), [...app].sort(), 'the same silks as the app');
   for (const id of ids.map(n => n.toLowerCase())) {
     const base = id === 'emerald' ? '/landing/hero-' : `/landing/hero-${id}-`;
     for (const f of ['wide.mp4', 'tall.mp4', 'wide.webp', 'tall.webp']) {
