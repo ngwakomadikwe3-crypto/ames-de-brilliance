@@ -1161,6 +1161,11 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
 .ames-app-shell :is([data-gem-detail], [data-boutique-detail]) > .ames-jewelry-stage {
   height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 194px), calc(100vw + 70px))) !important;
 }
+/* Gemstones: no category bar under it, so the stage runs nearly to the foot and the stone's name and its settings
+   sit at the bottom of the screen like a piece in the Boutique (Dec 2026). */
+.ames-app-shell [data-gem-detail] > .ames-jewelry-stage {
+  height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 64px), calc(100vw + 70px))) !important;
+}
 .ames-app-shell [data-boutique-detail] > .ames-jewelry-stage {
   height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 200px), calc(100vw + 130px))) !important;
 }
