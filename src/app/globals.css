@@ -1270,3 +1270,7 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .ames-app-shell[data-silk=white] .ames-pill.ames-pill.ames-pill[aria-pressed='true'] { background: #141414 !important; color: #ffffff !important; }
 /* White silk: the chosen option in Make it yours shows as a soft dark tint (its white tint vanishes on white). */
 .ames-app-shell[data-silk=white] [role=group] button[aria-pressed='true']:not(.ames-pill) { background: rgba(20,20,20,.12) !important; }
+
+/* A bracelet lies flat, so the studio's centred framing left it floating with empty stage under it; it sits down to
+   the name like the ring and the other settings (Gemstones page). */
+.ames-app-shell [data-gem-detail][data-gem-setting='bracelet'] > .ames-jewelry-stage .ames-object-display { transform: translateY(11%); }

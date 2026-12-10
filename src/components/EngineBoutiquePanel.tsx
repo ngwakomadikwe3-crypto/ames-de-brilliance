@@ -46,8 +46,8 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
       className="ames-piece-tile text-center flex flex-col min-h-0" style={{ width: '100%', maxWidth: single ? 480 : undefined, justifySelf: single ? 'center' : undefined, alignSelf: 'start', gridColumn: single ? '1 / -1' : undefined, gridRow: single ? '1 / -1' : undefined }}>
       <div className="ames-piece-image w-full flex items-center justify-center overflow-hidden">
         <img src={['demo-pave-solitaire','ames-pear-drop-earrings','ames-tennis-bracelet'].includes(piece.assetId)
-          ? '/ames-engine/'+piece.assetId+'/web/poster-v2.webp' : piece.thumbnail || piece.heroImage}
-          alt={piece.name} className="h-full w-full object-contain" style={{objectFit:'contain',objectViewBox:'inset(0)'}} />
+          ? '/ames-engine/'+piece.assetId+'/web/'+(piece.assetId==='ames-tennis-bracelet'?'poster-tile.webp':'poster-v2.webp') : piece.thumbnail || piece.heroImage}
+          alt={piece.name} className="h-full w-full object-contain" style={{objectFit:'contain',objectViewBox:'inset(0)',objectPosition:'center bottom'}} />
         <style>{`.ames-piece-tile .ames-piece-image,.ames-piece-tile .ames-object-display{background:transparent!important;box-shadow:none!important;border:none!important}.ames-piece-tile .ames-piece-image::before,.ames-piece-tile .ames-piece-image::after,.ames-piece-tile .ames-object-display::before,.ames-piece-tile .ames-object-display::after{content:none!important}`}</style>
       </div>
       <div className="pt-1 px-0.5 flex flex-col items-center gap-1">
@@ -177,7 +177,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame }: { h
       {collection ? <CollectionView key={collection.id === 'my-creation' ? collection.id + collection.pieces.join() + collection.defaults?.accent : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
         onShare={collection.id === 'my-creation' ? (picks, gem, metal) => { setCreation({ picks, gem, metal }); return shareCreation({ picks, gem, metal }); } : undefined} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
-        <div ref={scrollRef} className="flex-initial min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
             <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
               onCreate={() => setCollection(creationEntry(creation.picks, creationCatalogue(pieces, CUSTOM_DESIGNS), creation.gem, creation.metal))} />
