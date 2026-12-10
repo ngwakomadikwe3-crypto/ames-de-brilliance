@@ -8,7 +8,7 @@
   "name": "AMES Pearl Pav\u00e9",
   "thumbnail": "web/poster.webp",
   "heroImage": "web/poster.webp",
-  "interactiveGlb": "web/watch-v3.glb",
+  "interactiveGlb": "web/watch-v5.glb",
   "poster": "web/poster.webp",
   "essentialSpecs": {
     "physicalScaleConfirmed": false,

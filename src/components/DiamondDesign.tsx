@@ -7,7 +7,7 @@ import {diamondCuts,HouseChoices} from './HouseChoices';
 export function useDiamondDesign(source:string, ring:boolean, necklace:boolean) {
   const [cut,setCut]=useState('Original'),[colour,setColour]=useState(''),[mixed,setMixed]=useState('');
   const [shape,setShape]=useState(source.includes('/ames-iced-watch/')?'Square':'Original');
-  const model=shape!=='Original' ? source.replace(/[^/]+\.glb.*$/,'watch-'+shape.toLowerCase()+'.glb?v=4') /* v=4: solid link backs, a solid case flank, the round back meeting its wall (Dec 2026); bump when the shapes are rebuilt so cached copies refresh */ : necklace && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'fringe-'+cut.toLowerCase()+'.glb') : ring && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'solitaire-'+cut.toLowerCase()+'.glb') : source;
+  const model=shape!=='Original' ? source.replace(/[^/]+\.glb.*$/,'watch-'+shape.toLowerCase()+'.glb?v=5') /* v=5: solid link backs, a solid satin case flank, the round back meeting its wall (Dec 2026); bump when the shapes are rebuilt so cached copies refresh */ : necklace && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'fringe-'+cut.toLowerCase()+'.glb') : ring && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'solitaire-'+cut.toLowerCase()+'.glb') : source;
   const [variant,setVariant]=useState({key:'',url:''}),[error,setError]=useState('');
   const [metal,setMetal]=useState('silver');
   const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');

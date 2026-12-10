@@ -188,7 +188,8 @@ def add_case_body():
     """The rectangular case had no flank between its back plate and the bezel: only the channel of side stones, so from
     the side or the back the case read as glass. A solid polished body inside the stone ring (head millimetres: side stones
     centred at ±19.26 and reaching in to 18.4; dial at z 5.9, back from z −1.85) closes it."""
-    polished = next(i for i, m in enumerate(watch['materials']) if m['name'] == 'Polished silver steel')
+    # satin, not mirror: a mirror-polished flank reflects the dark studio and reads as glass from the side and back
+    polished = next(i for i, m in enumerate(watch['materials']) if m['name'] == 'Brushed silver steel')
     head = next(n for n in watch['nodes'] if n['name'] == 'Watch head')
     hx, hy, r, z0, z1, seg = 18.3, 18.3, 3.2, -1.6, 5.8, 10
     ring = []
