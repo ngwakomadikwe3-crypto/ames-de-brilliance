@@ -21,9 +21,14 @@ if(!source.includes(replacement)&&!source.includes("if(typeof layout==='string' 
   await writeFile(file,source.replace(anchor,replacement));
 }
 
-const polished=await readFile(file,'utf8');
+// Brushed watch steel (case back, flank, plain links) at roughness .38, not .24 (Dec 2026): at .24 it still mirrored the
+// dark studio at some angles and the back of the watch read as see-through. An engine patched with the old values is
+// moved to the new ones in place.
+let polished=await readFile(file,'utf8');
+const oldBrushed="p.envMapIntensity=brushed ? .92 : 1.15;p.metalness=1;p.clearcoat=0;p.roughness=brushed ? .24 : .078;";
+if(polished.includes(oldBrushed)){polished=polished.replace(oldBrushed,"p.envMapIntensity=brushed ? 1.05 : 1.15;p.metalness=1;p.clearcoat=0;p.roughness=brushed ? .38 : .078;");await writeFile(file,polished);}
 const polishAnchor='handPolish(p)}';
-const watchFinish = "if(hands.length){const brushed=/brushed|satin/i.test(p.name);p.envMap=brushed?studio.environment:studio.metal;p.envMapIntensity=brushed ? .92 : 1.15;p.metalness=1;p.clearcoat=0;p.roughness=brushed ? .24 : .078;}";
+const watchFinish = "if(hands.length){const brushed=/brushed|satin/i.test(p.name);p.envMap=brushed?studio.environment:studio.metal;p.envMapIntensity=brushed ? 1.05 : 1.15;p.metalness=1;p.clearcoat=0;p.roughness=brushed ? .38 : .078;}";
 const roseFinish="if(/rose gold/i.test(p.name)||(new URL(url,window.location.origin).searchParams.get('metal')==='rose-gold'&&/white gold|platinum|silver|rhodium/i.test(p.name))){p.color.setRGB(.96,.47,.36);p.envMapIntensity=1.18;p.roughness=/brushed|satin/i.test(p.name) ? .24 : .10;}";
 const goldPolish=watchFinish+roseFinish+"if(/yellow gold/i.test(p.name)||(new URL(url,window.location.origin).searchParams.get('metal')==='gold'&&/white gold|platinum|silver|rhodium/i.test(p.name))){p.color.setRGB(1,.59,.19);p.envMapIntensity=1.38;p.roughness=/brushed|satin/i.test(p.name) ? .22 : .085;}handPolish(p)}";
 if(!polished.includes(goldPolish)){
