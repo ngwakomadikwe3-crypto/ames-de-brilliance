@@ -25,5 +25,6 @@ for node in model["nodes"]:
 header = json.dumps(model, separators=(",", ":")).encode()
 header += b" " * (-len(header) % 4)
 tail = source[20 + length:]
-output = root / "ames-pearl-watch/web/watch.glb"
+# a new name whenever the source watch changes, so browsers that cached the last one load this (v3: solid case flank, link backs)
+output = root / "ames-pearl-watch/web/watch-v3.glb"
 output.write_bytes(struct.pack("<4s4I", b"glTF", 2, 20 + len(header) + len(tail), len(header), 0x4e4f534a) + header + tail)

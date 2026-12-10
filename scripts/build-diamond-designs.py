@@ -325,7 +325,8 @@ def round_case(doc, geometry, buffer_index):
     rim=[(2.0*math.cos(k*math.tau/48),2.0*math.sin(k*math.tau/48)) for k in range(48)]
     solid('Winding crown',rim,17.6,20.7,True)
     parts['Crown diamond']['translation']=[20.9,0,3.8]
-    disc=[(17.8*math.cos(k*math.tau/96),17.8*math.sin(k*math.tau/96)) for k in range(96)]
+    # the back meets the case wall (r 18.3, from z 1.25): no open ring to see into the case
+    disc=[(18.25*math.cos(k*math.tau/96),18.25*math.sin(k*math.tau/96)) for k in range(96)]
     solid('Circular caseback',disc,.9,1.5)
     for k in range(64):
         a=k*math.tau/64
