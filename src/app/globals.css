@@ -1274,3 +1274,12 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 /* A bracelet lies flat, so the studio's centred framing left it floating with empty stage under it; it sits down to
    the name like the ring and the other settings (Gemstones page). */
 .ames-app-shell [data-gem-detail][data-gem-setting='bracelet'] > .ames-jewelry-stage .ames-object-display { transform: translateY(11%); }
+
+/* A category with a single made-to-order design and nothing else (Accessories: The Watch Roll) shows it as the featured
+   piece: as large as the others, seated on its name just above the category bar, not a small tile at the top. */
+.ames-app-shell [data-featured-design] [data-custom-designs] { height:100%; display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:12px; }
+.ames-app-shell [data-featured-design] [data-custom-designs] > h3 { display:none; }
+.ames-app-shell [data-featured-design] [data-custom-designs] > .grid { flex:1; min-height:0; align-content:end; }
+.ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile { max-width:100% !important; width:100%; }
+.ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile .ames-piece-image { height:clamp(220px, calc(100dvh - 330px), 640px); }
+.ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile img { object-position:center bottom; }
