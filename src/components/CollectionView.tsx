@@ -12,6 +12,7 @@ import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import { HouseChoices } from './HouseChoices';
 import { wornUrl } from '../lib/ar/jewel-dress';
+import { designModel } from '../lib/design-live';
 import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
@@ -95,10 +96,11 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   }, [sheet, focus]);
 
   const price = bundlePrice(resolved.map(p => prices[p.code + '|' + configs[p.code]] ?? null), discount ?? 10);
-  const request = packageRequest(entry, resolved.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
+  const request = packageRequest(entry.id === 'my-creation' && name.trim() ? { ...entry, name: name.trim() } : entry, resolved.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
   const scenePieces = worn.filter(d => d.glb).map(d => {
     const r = resolved.find(p => p.code === d.code)!;
-    return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true, allStones: !!d.poster };
+    // the piece as configured: its own variant model (a ring's cut, claws, pavé shoulders) where one was built
+    return { code: d.code, category: d.category, glb: designModel(d, r.choice) ?? d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true, allStones: !!d.poster };
   });
   // the customer's own collection as it stands now: pieces, stone, metal, name, and each piece's own choices
   const current = (): CreationData => {
@@ -211,7 +213,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
             </MakeItYours>
             {designs.length > 0
               ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
-                  setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? t('Own collection') : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
+                  setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? (name.trim() ? `${name.trim()} · ${t('own collection')}` : t('Own collection')) : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
               : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
           </>}>
           <p className="mt-3 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>
@@ -228,7 +230,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
       {trySet && <FullSetTryOn title={entry.name} onClose={() => setTrySet(false)}
         pieces={worn.map(d => ({ code: d.code, name: d.name, category: d.category,
           // worn as chosen: the set's metal and stone (every stone of a Boutique piece, the accents of a design)
-          glb: wornUrl(d.glb!, { metal: scenePieces.find(p => p.code === d.code)?.metal, stone: scenePieces.find(p => p.code === d.code)?.accent, all: !!d.poster }), detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
+          glb: wornUrl(scenePieces.find(p => p.code === d.code)?.glb ?? d.glb!, { metal: scenePieces.find(p => p.code === d.code)?.metal, stone: scenePieces.find(p => p.code === d.code)?.accent, all: !!d.poster }), detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
     </div>
   );
 }

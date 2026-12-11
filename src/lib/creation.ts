@@ -71,7 +71,8 @@ export function creationEntry(picks: string[], catalogue: CustomDesign[], gem: s
     id: 'my-creation', name: cleanName(extra.name) || 'My creation',
     description: `Your own collection, chosen piece by piece from the Boutique and the made-to-order designs, set with ${stone}. Every piece is made to order for you.`,
     pieces: [...picks].sort((a, b) => order(a) - order(b)),
-    defaults: { accent: gemChoice(gem), ...(metal ? { metal } : {}) },
+    // natural diamonds where a piece offers the choice, as the description says; the stone colours the accents
+    defaults: { accent: gemChoice(gem), stones: 'Natural diamond', ...(metal ? { metal } : {}) },
     ...(extra.choices && Object.keys(extra.choices).length ? { overrides: extra.choices } : {}),
   };
 }

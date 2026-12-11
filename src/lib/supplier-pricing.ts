@@ -1,5 +1,5 @@
 import {z} from 'zod';
-export const settingSchema=z.enum(['loose','ring','bracelet','necklace','watch','earrings','pendant']);
+export const settingSchema=z.enum(['loose','ring','bracelet','necklace','watch','earrings','pendant','accessory']);   // accessory: the AMES watch roll (Dec 2026)
 export const supplierQuote=z.object({
   currency:z.enum(['BWP','USD','ZAR','EUR','GBP']),
   dealerRef:z.string().trim().min(1).max(120), dealerCost:z.number().positive().max(1e9),

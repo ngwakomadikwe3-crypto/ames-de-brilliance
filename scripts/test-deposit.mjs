@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import './ts-resolve.mjs';   // app modules import each other without extensions
 const D = await import('../src/lib/deposit.ts');
 const C = await import('../src/lib/creation.ts');
 
@@ -54,6 +55,8 @@ test('a creation travels as a link (pieces, stone, metal) and unknown pieces are
 test('try-on wears the set: metal and stone ride on the model URL; every stone for Boutique pieces', () => {
   const dress = readFileSync('src/lib/ar/jewel-dress.ts', 'utf8');
   assert.ok(dress.includes("u.searchParams.set('stone', chosen.stone)") && dress.includes("if (worn && (worn.all || accent)) m.color.set(worn.colour)"));
-  assert.ok(readFileSync('src/components/CollectionView.tsx', 'utf8').includes('glb: wornUrl(d.glb!, {'));
+  // worn as configured: the piece's own variant model (designModel), carrying the metal and stone
+  const view = readFileSync('src/components/CollectionView.tsx', 'utf8');
+  assert.ok(view.includes('glb: wornUrl(scenePieces.find(p => p.code === d.code)?.glb ?? d.glb!, {') && view.includes('glb: designModel(d, r.choice) ?? d.glb!'));
   for (const f of ['CloneTryOn', 'PortraitTryOn', 'FittingHandScene']) assert.ok(readFileSync(`src/components/${f}.tsx`, 'utf8').includes('wornFrom('), f);
 });

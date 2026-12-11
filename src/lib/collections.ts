@@ -4,16 +4,22 @@
 import { CUSTOM_DESIGNS, type CustomDesign } from './custom-designs';
 import { isActive, type CollectionEntry } from './collection-logic';
 
+/** The house sets open as they are described: white gold and natural diamonds (Dec 2026 audit: they opened in the
+ *  first choice of each option, silver and moissanite). The customer changes either in Make it yours. */
+const HOUSE_FINISH = { metal: '18k white gold', stones: 'Natural diamond' };
+
 export const COLLECTIONS: CollectionEntry[] = [
   {
     id: 'the-house-suite', name: 'The House Suite',
     description: 'The statement set: the Classic Pavé watch, the Pavé Bangle, the Rivière Drop and the Cascade Drop earrings. Graduated brilliants and full pavé throughout, made to be worn together.',
     pieces: ['W1', 'B2', 'N1', 'E1'],
+    defaults: HOUSE_FINISH,
   },
   {
     id: 'the-everyday-suite', name: 'The Everyday Suite',
     description: 'The everyday set: the Square Boutique watch, the Tennis Line, the Solitaire Pendant and the Convertible Studs. Clean single lines of stones that work from morning to evening.',
     pieces: ['W2', 'B1', 'N2', 'E2'],
+    defaults: HOUSE_FINISH,
   },
   // Examples of what the registry allows, as data (not listed until enabled):
   //   { id: 'evening-set', name: 'The Evening Set', description: '…', pieces: ['N1', 'E1'] },

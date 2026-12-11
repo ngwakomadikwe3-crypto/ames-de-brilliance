@@ -3,9 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-// the app's modules import each other without extensions (Next resolves them); let the test runner do the same
-import { register } from 'node:module';
-register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c); throw e; } }"));
+import './ts-resolve.mjs';   // app modules import each other without extensions
 const C = await import('../src/lib/creation.ts');
 const L = await import('../src/lib/collection-logic.ts');
 // the designs, as data (custom-designs.ts imports JSON the test runner does not load): codes, places and options
