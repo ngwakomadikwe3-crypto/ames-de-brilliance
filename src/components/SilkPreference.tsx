@@ -17,7 +17,7 @@ export function chooseBackground(value:Background){
   window.dispatchEvent(new Event(key));
 }
 /** The colour the browser paints around the page (Safari's top bar, the overscroll area): the chosen silk's own tone. */
-export const SILK_CHROME:Record<Background,string>={Emerald:'#061d19',Burgundy:'#30131d',Pink:'#7f3d58',Sapphire:'#0a2547',White:'#faf9f7',Dark:'#212225'};
+export const SILK_CHROME:Record<Background,string>={Emerald:'#061d19',Burgundy:'#30131d',Pink:'#94406a',Sapphire:'#0a2547',White:'#faf9f7',Dark:'#212225'};
 export function SilkRoot(){
   const value=useSilk();
   useEffect(()=>{

@@ -21,16 +21,18 @@ function featureStone(setting, node, tennis) {
   const name = node.name || '';
   if (setting === 'ring') return name === 'Solitaire diamond';
   if (setting === 'bracelet') return tennis.indexOf(node) % 2 === 1;
-  if (setting === 'earrings') return name.startsWith('Pear drop');
+  if (setting.startsWith('earrings')) return name.startsWith('Pear drop');
   if (setting.startsWith('necklace')) return name.startsWith('Pear drop diamond');
   if (setting === 'watch') return name.startsWith('Dial diamond') || name === 'Crown diamond';
   return false;
 }
 const templates = { ring: 'demo-pave-solitaire', bracelet: 'ames-tennis-bracelet', earrings: 'ames-pear-drop-earrings', watch: 'ames-iced-watch' };
 for (const cut of ['pear','round','oval','cushion']) templates['necklace-'+cut]='ames-pear-fringe-necklace';
+// earrings in other drop cuts (build-necklace-cuts.mjs); the pear is the earrings' own model
+for (const cut of ['round','oval','cushion']) templates['earrings-'+cut]='ames-pear-drop-earrings';
 for (const [setting, asset] of Object.entries(templates)) {
   const record = await readJson(base + '/' + asset + '/app/boutique.json');
-  const input = base + '/' + asset + '/' + (setting === 'ring' ? 'web/solitaire-ice-blue.glb' : setting === 'watch' ? 'web/watch-v10.glb' : setting.startsWith('necklace-') && setting !== 'necklace-pear' ? 'web/fringe-'+setting.slice(9)+'.glb' : record.interactiveGlb);
+  const input = base + '/' + asset + '/' + (setting === 'ring' ? 'web/solitaire-ice-blue.glb' : setting === 'watch' ? 'web/watch-v10.glb' : setting.startsWith('necklace-') && setting !== 'necklace-pear' ? 'web/fringe-'+setting.slice(9)+'.glb' : setting.startsWith('earrings-') ? 'web/earrings-'+setting.slice(9)+'.glb' : record.interactiveGlb);
   const model = await io.read(input);
   const root = model.getRoot();
   if(setting==='watch'){

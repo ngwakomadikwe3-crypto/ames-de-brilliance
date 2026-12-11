@@ -261,7 +261,7 @@ body:has(.ames-landing) > main { min-height: 0; }
   radial-gradient(ellipse 96% 152% at -15% -22%, #041f1b 34%, #105248 48%, #287461 51%, #07392f 54%, #011f1b 60%, #0c463c 65%, #2e8270 68%, #104f43 71%, #031f1c 82%); }
 .ames-landing[data-bg-ready] .lp-backdrop i[data-bg=sapphire] { background-color: #0a2547; background-image: linear-gradient(rgba(4, 16, 38, .55), rgba(4, 16, 38, .55)), url('/satin-sapphire.webp'); }
 .ames-landing[data-bg-ready] .lp-backdrop i[data-bg=burgundy] { background-color: #30131d; background-image: linear-gradient(rgba(30, 8, 16, .4), rgba(30, 8, 16, .4)), url('/satin-burgundy.webp'); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=pink] { background-color: #7f3d58; background-image: linear-gradient(rgba(70, 25, 45, .12), rgba(70, 25, 45, .12)), url('/satin-pink.webp'); }
+.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=pink] { background-color: #94406a; background-image: linear-gradient(rgba(70, 25, 45, .12), rgba(70, 25, 45, .12)), url('/satin-pink.webp'); }
 .ames-landing[data-bg-ready] .lp-backdrop i[data-bg=dark] { background-color: #212225; background-image: linear-gradient(rgba(14, 14, 16, .35), rgba(14, 14, 16, .35)), url('/satin-dark.webp'); }
 .ames-landing[data-bg-ready] .lp-backdrop i[data-bg=white] { background-color: #faf9f7; background-image: linear-gradient(rgba(250, 249, 247, .35), rgba(250, 249, 247, .35)), url('/satin-white.webp'); }
 .ames-landing:not([data-bg]) .lp-backdrop i[data-bg=emerald],
@@ -274,8 +274,8 @@ body:has(.ames-landing) > main { min-height: 0; }
   --lp-stage: radial-gradient(ellipse at 50% 35%, #1d4f8f 0%, #0d2c5a 40%, #06152e 80%); }
 .ames-landing[data-bg=burgundy] { --lp-deep: #30131d; --lp-scrim: 30, 8, 16; --lp-glow: 235, 150, 175;
   --lp-stage: radial-gradient(ellipse at 50% 35%, #6e2a3d 0%, #43182a 40%, #220a13 80%); }
-.ames-landing[data-bg=pink] { --lp-deep: #7f3d58; --lp-scrim: 70, 25, 45; --lp-glow: 245, 175, 205;
-  --lp-stage: radial-gradient(ellipse at 50% 35%, #d0709a 0%, #9c4a6c 40%, #6a2f48 80%); }
+.ames-landing[data-bg=pink] { --lp-deep: #94406a; --lp-scrim: 70, 25, 45; --lp-glow: 245, 175, 205;
+  --lp-stage: radial-gradient(ellipse at 50% 35%, #e86aa8 0%, #b04a7e 40%, #7a2f56 80%); }
 .ames-landing[data-bg=dark] { --lp-deep: #212225; --lp-scrim: 14, 14, 16; --lp-glow: 210, 210, 220;
   --lp-stage: radial-gradient(ellipse at 50% 35%, #3a3b3f 0%, #222327 40%, #111214 80%); }
 /* on white silk the type turns to the app's dark ink, as it does in the app */
