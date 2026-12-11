@@ -21,8 +21,8 @@ process.env.DEEPSEEK_API_KEY = 'test-only';
 const L = { ...(await import('../src/lib/house-language.ts')), ...(await import('../src/lib/languages.ts')) };
 test.after(() => server.close());
 
-test('nine languages, Polish and Japanese among them', () => {
-  assert.deepEqual(Object.keys(L.LANGUAGES), ['en', 'fr', 'ar', 'zh', 'es', 'ja', 'pl', 'af', 'it']);
+test('fifteen languages: Polish, Japanese, isiZulu, Kiswahili, Yorùbá, Hausa, Hindi and Bengali among them', () => {
+  assert.deepEqual(Object.keys(L.LANGUAGES), ['en', 'fr', 'ar', 'zh', 'es', 'ja', 'pl', 'af', 'it', 'zu', 'sw', 'yo', 'ha', 'hi', 'bn']);
   assert.equal(L.LANGUAGES.pl, 'Polski'); assert.equal(L.LANGUAGES.ja, '日本語');
   const reviewed = JSON.parse(read('src/components/atelier-translations.json'));
   assert.deepEqual(Object.keys(reviewed.pl), Object.keys(reviewed.ja), 'Polish has every reviewed word');

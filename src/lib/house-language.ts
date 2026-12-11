@@ -8,6 +8,7 @@ import type { LanguageCode } from './languages';
 /** The language named in English, for prompts. */
 const ENGLISH_NAME: Record<LanguageCode, string> = {
   en: 'British English', fr: 'French', ar: 'Modern Standard Arabic', zh: 'Simplified Chinese', es: 'Spanish', ja: 'Japanese', pl: 'Polish', af: 'Afrikaans', it: 'Italian',
+  zu: 'isiZulu (Zulu)', sw: 'Kiswahili (Swahili)', yo: 'Yorùbá, with its tone marks', ha: 'Hausa (Latin script)', hi: 'Hindi (Devanagari script)', bn: 'Bengali (Bengali script)',
 };
 
 const AI_BASE_URL = process.env.AI_BASE_URL || 'https://api.deepseek.com';
