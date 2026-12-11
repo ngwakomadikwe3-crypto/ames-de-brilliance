@@ -7,11 +7,11 @@ export default function Footer() {
   const isHome = pathname === "/";
   // the landing page carries its own footer
   if (isHome) return null;
-  const bg = isHome ? "#0E1013" : "#EAE8E4";
-  const text = isHome ? "#6E6C69" : "#6E6C69";
-  const strong = isHome ? "#A6A6AB" : "#171717";
-  const border = isHome ? "rgba(255,255,255,0.06)" : "rgba(23,23,23,0.08)";
-  const linkHover = isHome ? "#F5F5F2" : "#171717";
+  // the footer wears the chosen silk's surface and ink, like the bar above (Dec 2026 audit: a grey band, grey text)
+  const bg = "var(--site-surface, #0b2f26)";
+  const text = "color-mix(in srgb, var(--site-ink, #f5f5f5) 78%, transparent)";
+  const strong = "var(--site-ink, #f5f5f5)";
+  const border = "color-mix(in srgb, var(--site-ink, #f5f5f5) 12%, transparent)";
 
   return (
     <footer

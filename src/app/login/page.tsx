@@ -30,8 +30,8 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="px-4 md:px-6 py-16 max-w-sm mx-auto w-full" style={{ background: '#101214', minHeight: '100vh', color: '#EAE8E4' }}>
-      <div className="border p-6" style={{ borderColor: 'rgba(255,255,255,0.08)', background: '#1A1D21' }}>
+    <div className="px-4 md:px-6 py-16 max-w-sm mx-auto w-full" style={{ minHeight: '100vh' }}>
+      <div className="rounded-2xl border border-border p-6" style={{ background: 'color-mix(in srgb, var(--site-surface, #0b2f26) 80%, transparent)' }}>
         <h2 className="text-[13px] font-bold mb-1">Dealer Sign In</h2>
         <p className="text-[11px] text-muted mb-6">Enter the dealer password to access the dashboard.</p>
 
@@ -57,7 +57,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 min-h-[44px] bg-[#A6A6AB] text-[#EAE8E4] text-[13px] font-medium cursor-default disabled:opacity-50"
+            className="w-full min-h-12 rounded-full bg-white text-[#0c3b2e] border border-[#0c3b2e]/15 shadow-sm text-[13px] font-medium disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>

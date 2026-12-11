@@ -4,7 +4,8 @@ export const AMES_STUDIO_PIECES = new Set(['ames-pear-drop-earrings', 'ames-iced
 
 /** Earrings, necklaces and watches are read face-on; bracelets from above at three-quarter. */
 export function studioCameraPreset(category?: string): 'front' | 'three_quarter' {
-  return category === 'earrings' || category === 'watch' || category === 'necklace' ? 'front' : 'three_quarter';
+  // accessory: the watch roll faces you, its AMES lid square-on and whole in frame (Dec 2026 audit: three-quarter cropped it)
+  return category === 'earrings' || category === 'watch' || category === 'necklace' || category === 'accessory' ? 'front' : 'three_quarter';
 }
 
 export function showCustomerJewelry(assetId: string, surface: 'interactive' | 'media' = 'interactive'): boolean {

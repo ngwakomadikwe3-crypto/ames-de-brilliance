@@ -111,8 +111,10 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     return () => watch.disconnect();
   }, [mode]);
   useEffect(() => { if (design.glb && !canRun3D()) setMode('photos'); }, [design.glb]);
-  // A new choice (metal, stone, cut) is a new model: give the 3D another go rather than staying on the fallback.
-  useEffect(() => { if (design.glb && canRun3D()) setMode('3d'); }, [live, design.glb]);
+  // A new choice (metal, stone, cut) is a new model: give the 3D another go rather than staying on the fallback
+  // (adjusted while rendering, React's pattern for state that follows a prop).
+  const [shownFor, setShownFor] = useState(live);
+  if (live !== shownFor) { setShownFor(live); if (mode === 'photos' && design.glb && canRun3D()) setMode('3d'); }
   // Convertible pieces: the detachable element is a separate part of the model, hidden for the stud-only look.
   const detachable = design.convertible?.parts.detachable;
   useEffect(() => {
@@ -142,7 +144,9 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     );
   if (mode === 'photos' || !design.glb) return <DesignGallery design={design} wear={wear} eager={eager} />;
   return (
-    <div ref={host} className="relative h-full w-full">
+    // data-broad: the watch roll is as broad as it is tall; on a tall phone stage the camera (already at its farthest)
+    // cropped its sides, so its 3D is drawn a size smaller (globals.css). Every other piece keeps its framing.
+    <div ref={host} className="relative h-full w-full" data-broad={design.category === 'accessory' || undefined}>
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
       <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}

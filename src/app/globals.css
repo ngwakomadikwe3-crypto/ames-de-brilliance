@@ -1301,3 +1301,48 @@ html[data-silk=pink] body:not(:has(.ames-app-shell)){
  background-size:113% 114%,118% 118%,110% 114%; background-position:46% 42%,51% 48%,center; color:var(--site-ink);
  --color-background:transparent;--color-foreground:var(--site-ink);--color-surface:var(--site-surface);--color-muted:var(--site-ink)
 }
+
+/* The 3D viewer's ••• menu (Open the case, Pause showcase, Use hand gestures). Dark glass, white text on every silk;
+   on White silk it is light glass with dark ink, like the rest of White, and the hand-gesture control inside reads as
+   a menu item, not a pill (Dec 2026 audit: on White the text went dark on the dark glass and vanished). */
+.ames-app-shell [data-viewer-menu] [role=menuitem], .ames-app-shell [data-viewer-menu] [data-viewer-gestures] button { color: #ffffff !important; }
+.ames-app-shell[data-silk=white] [data-viewer-menu] { background: rgba(255,255,255,.96) !important; border: 1px solid rgba(20,20,20,.12); box-shadow: 0 10px 30px rgba(0,0,0,.18) !important; }
+.ames-app-shell[data-silk=white] [data-viewer-menu] [role=menuitem],
+.ames-app-shell[data-silk=white] [data-viewer-menu] [data-viewer-gestures] button { color: #141414 !important; }
+.ames-app-shell [data-viewer-menu] [data-viewer-gestures] .ames-pill.ames-pill.ames-pill.ames-pill { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }
+.ames-app-shell [data-viewer-menu] [role=menuitem] + [role=menuitem], .ames-app-shell [data-viewer-menu] [role=menuitem] + [data-viewer-gestures] { border-top: 1px solid rgba(255,255,255,.1); }
+.ames-app-shell[data-silk=white] [data-viewer-menu] [role=menuitem] + [role=menuitem], .ames-app-shell[data-silk=white] [data-viewer-menu] [role=menuitem] + [data-viewer-gestures] { border-top-color: rgba(20,20,20,.1); }
+
+/* White silk: the bevelled dark-glass buttons (Back to HOUSEofAMES, video interests, catalogue) turn light glass with
+   dark ink; their dark green under the White ink rule read dark on dark (Dec 2026 audit). */
+.ames-app-shell[data-silk=white] :is([aria-label='Video interests'], [data-catalogue-panel]) button,
+.ames-app-shell[data-silk=white] .ames-account-back,
+html[data-silk=white] .ames-account-back {
+  background-color: rgba(255,255,255,.9) !important; color: #141414 !important;
+  border-color: rgba(20,20,20,.16) !important; box-shadow: 0 2px 8px rgba(0,0,0,.1) !important;
+}
+
+/* Pages outside the app (the trading desk's request and success pages, partner sign-up, dealer sign-in) wear the
+   chosen silk on every silk, Emerald included: Emerald, the default, left them grey with a white bar (Dec 2026 audit). */
+html[data-silk=emerald]{--site-silk:
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #001d1ace 64%, #073d36e8 67%, #3f9b83c4 69%, #164e46d9 71%, transparent 75%),
+    radial-gradient(ellipse 97% 122% at 105% 114%, #082924 15%, #0c453c 30%, #1d7765 34%, #358a75 35%, #125549 37%, #042420 42%, transparent 52%),
+    radial-gradient(ellipse 96% 152% at -15% -22%, #041f1b 34%, #105248 48%, #287461 51%, #07392f 54%, #011f1b 60%, #0c463c 65%, #2e8270 68%, #104f43 71%, #031f1c 82%);
+  --site-ink:#f5f5f5; --site-surface:#0b2f26}
+html[data-silk=emerald] body:not(:has(.ames-app-shell)){
+ background:var(--site-surface); background-image:var(--site-silk); background-repeat:no-repeat; background-attachment:fixed; color:var(--site-ink);
+ --color-background:transparent;--color-foreground:var(--site-ink);--color-surface:var(--site-surface);--color-muted:var(--site-ink)}
+html[data-silk=emerald] header:has(.house-navigation){background:var(--site-surface)!important;color:var(--site-ink)!important}
+/* outlines and rules follow the silk's ink, never a grey that vanishes on it */
+html[data-silk] body:not(:has(.ames-app-shell)){--color-border:color-mix(in srgb, var(--site-ink) 26%, transparent)}
+html[data-silk] body:not(:has(.ames-app-shell)) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+ background-color:color-mix(in srgb, var(--site-surface) 70%, transparent); color:var(--site-ink); border:1px solid color-mix(in srgb, var(--site-ink) 30%, transparent); border-radius:10px}
+html[data-silk] body:not(:has(.ames-app-shell)) ::placeholder{color:color-mix(in srgb, var(--site-ink) 55%, transparent)}
+/* muted text is the silk's ink, softened: the fixed grey (#6e6c69) read faint on every silk */
+html[data-silk] body:not(:has(.ames-app-shell)) :is(.text-muted, .text-muted\/50){color:color-mix(in srgb, var(--site-ink) 76%, transparent)!important}
+html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:color-mix(in srgb, var(--site-ink) 30%, transparent)!important}
+/* The watch roll (data-broad): on a portrait stage its 3D is drawn at 80 %, seated low, so the whole roll shows with
+   room each side; the ••• and back bubbles stay where every piece has them (Dec 2026 audit). */
+@media (max-aspect-ratio: 1/1) {
+  .ames-app-shell [data-broad] [data-ames-engine-host] canvas { transform: scale(.8); transform-origin: 50% 70%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+}

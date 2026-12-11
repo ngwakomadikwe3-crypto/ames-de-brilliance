@@ -52,7 +52,7 @@ export default function PartnerPage() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center px-4">
+      <div className="min-h-screen flex items-center justify-center px-4">
         <div className="max-w-md w-full text-center space-y-6">
           <div className="text-[10px] tracking-[0.3em] uppercase text-muted">
             <HouseWordmark size={11} />
@@ -76,7 +76,7 @@ export default function PartnerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12">
       <div className="max-w-lg w-full space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
@@ -110,7 +110,7 @@ export default function PartnerPage() {
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                 placeholder="e.g. Thabo Molefe"
                 required
               />
@@ -125,7 +125,7 @@ export default function PartnerPage() {
                   type="text"
                   value={form.company}
                   onChange={(e) => setForm({ ...form, company: e.target.value })}
-                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                   placeholder="Optional"
                 />
               </div>
@@ -137,7 +137,7 @@ export default function PartnerPage() {
                   type="text"
                   value={form.country}
                   onChange={(e) => setForm({ ...form, country: e.target.value })}
-                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                   placeholder="e.g. Botswana"
                 />
               </div>
@@ -152,7 +152,7 @@ export default function PartnerPage() {
                   type="tel"
                   value={form.whatsapp}
                   onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                   placeholder="+267 71 234 567"
                   required
                 />
@@ -165,7 +165,7 @@ export default function PartnerPage() {
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                  className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                   placeholder="Optional"
                 />
               </div>
@@ -179,7 +179,7 @@ export default function PartnerPage() {
                 type="text"
                 value={form.licence}
                 onChange={(e) => setForm({ ...form, licence: e.target.value })}
-                className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-[#A6A6AB]"
+                className="w-full bg-transparent border border-border px-3 py-2 text-[12px] text-foreground placeholder:text-muted/50 focus:outline-none focus:border-current"
                 placeholder="e.g. BDMR-123"
               />
             </div>
@@ -217,7 +217,7 @@ export default function PartnerPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 bg-[#FCFCFB] text-[#171717] text-[12px] font-medium tracking-wide hover:bg-[#FCFCFB]/90 disabled:opacity-50 cursor-default"
+            className="w-full min-h-12 rounded-full bg-white text-[#0c3b2e] border border-[#0c3b2e]/15 shadow-sm text-[13px] font-medium tracking-wide disabled:opacity-50"
           >
             {submitting ? "Submitting..." : "Submit application"}
           </button>
