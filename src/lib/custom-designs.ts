@@ -5,6 +5,7 @@
 // scripts/build-design-images.mjs). They are each design's visual identity until its GLB exists, and the
 // permanent fallback after: if the GLB is missing, fails, or the device cannot run the viewer, these show.
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
+import { RING_STONES } from './design-live';
 import manifest from './custom-design-images.json';
 
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1';
@@ -45,9 +46,9 @@ const STONES: DesignOption = { key: 'stones', label: 'Stones', choices: ['Moissa
 const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] };
 const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
 /** The order templates' centre stone, shown live on the piece (the centre stone's node is named "... accent"). */
-const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choices: ['Diamond', 'Sapphire', 'Ruby', 'Emerald'] };
+const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choices: RING_STONES };
 /** The colour of the stones around the centre (halo, pavé, shoulders, a band's row), shown live on the piece. */
-const SIDE_STONES: DesignOption = { key: 'side', label: 'Side stone colour', choices: ['Diamond', 'Sapphire', 'Ruby', 'Emerald'] };
+const SIDE_STONES: DesignOption = { key: 'side', label: 'Side stone colour', choices: RING_STONES };
 const STONE_COLOUR: DesignOption = { ...SIDE_STONES, label: 'Stone colour' };
 const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] };
 const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald', 'Pear', 'Marquise'] };
