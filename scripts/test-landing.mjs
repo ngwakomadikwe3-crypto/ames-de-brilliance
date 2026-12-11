@@ -106,9 +106,11 @@ test('the background changes every 30 seconds through the app’s own silks, the
       assert.ok(existsSync(path), path);
       if (f.endsWith('.mp4')) assert.ok(statSync(path).size < 6_000_000, `${path} stays light`);
     }
-    assert.ok(id === 'emerald' || css.includes(`url('/satin-${id}.webp')`), `${id} backdrop`);
+    // drawn as the app draws its silks (crisp gradients); sapphire alone keeps its full-size satin photograph, since
+    // the small satin photos blurred when stretched across a screen (Dec 2026)
+    const rule = css.slice(css.indexOf(`.lp-backdrop i[data-bg=${id}]`)).split('}')[0];
+    assert.ok(id === 'sapphire' ? rule.includes(`url('/satin-sapphire.webp')`) : rule.includes('radial-gradient('), `${id} backdrop`);
     assert.ok(id === 'emerald' || css.includes(`.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=${id}]`), `${id} waits for the first paint`);
-    assert.ok(id === 'emerald' || existsSync(pub(`/satin-${id}.webp`)), `satin-${id}.webp`);
   }
   // the turn: a timer per silk, paused by a pick, never with reduced motion; a pick is saved for the app
   assert.ok(islands.includes('BACKGROUND_SECONDS * 1000') && islands.includes("prefers-reduced-motion: reduce"));

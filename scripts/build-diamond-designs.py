@@ -320,15 +320,46 @@ def round_case(doc, geometry, buffer_index):
         if crown: node.update(rotation=[0,math.sqrt(.5),0,math.sqrt(.5)],translation=[0,0,3.8])
         children.append(len(doc['nodes']));doc['nodes'].append(node)
     for side in [-1,1]:
-        outline=[(-10.6,13),(10.6,13),(10.6,20.8),(8.5,24.7),(-8.5,24.7),(-10.6,20.8)]
-        # down to the bracelet's links, which leave the case level with it (watch v10)
-        solid('Integrated bracelet end link '+str(side),[(x*side,y*side) for x,y in outline],-3.0,7.1)
+        # over the case the end link stops flush with the case back, so the back reads round; only its outer end
+        # drops to the bracelet's links, which leave the case level with it (watch v10)
+        inner=[(-10.6,13),(10.6,13),(10.6,19.4),(-10.6,19.4)]
+        outer=[(-10.6,19.4),(10.6,19.4),(10.6,20.8),(8.5,24.7),(-8.5,24.7),(-10.6,20.8)]
+        solid('Integrated bracelet end link '+str(side),[(x*side,y*side) for x,y in inner],.9,7.1)
+        solid('Integrated bracelet end link foot '+str(side),[(x*side,y*side) for x,y in outer],-3.0,7.1)
     rim=[(2.0*math.cos(k*math.tau/48),2.0*math.sin(k*math.tau/48)) for k in range(48)]
     solid('Winding crown',rim,17.6,20.7,True)
     parts['Crown diamond']['translation']=[20.9,0,3.8]
     # the back meets the case wall (r 18.3, from z 1.25): no open ring to see into the case
     disc=[(18.25*math.cos(k*math.tau/96),18.25*math.sin(k*math.tau/96)) for k in range(96)]
     solid('Circular caseback',disc,.9,1.5)
+    # A screw-down case back, not a flat plate (Dec 2026 audit): a satin centre standing proud of the polished rim,
+    # six notches for the case-back key, and three fine engraved rings across the centre.
+    # the satin steel: 'Brushed silver steel' in the shapes, 'Brushed white gold | ...' in the per-stone samples
+    satin = next(i for i, m in enumerate(doc['materials']) if 'brushed' in m.get('name', '').lower())
+    def annulus(name, r_in, r_out, lower, upper, material, steps=96):
+        positions, normals = [], []
+        for k in range(steps):
+            a, b = k*math.tau/steps, (k+1)*math.tau/steps
+            ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+            P = lambda r, c, s_, z: (r*c, r*s_, z)
+            quads = [  # bottom face (facing -z), outer wall, inner wall
+                ((P(r_in,ca,sa,lower), P(r_out,cb,sb,lower), P(r_out,ca,sa,lower), P(r_in,ca,sa,lower), P(r_in,cb,sb,lower), P(r_out,cb,sb,lower)), [(0,0,-1)]*6),
+                ((P(r_out,ca,sa,lower), P(r_out,cb,sb,lower), P(r_out,cb,sb,upper), P(r_out,ca,sa,lower), P(r_out,cb,sb,upper), P(r_out,ca,sa,upper)), [(ca,sa,0),(cb,sb,0),(cb,sb,0),(ca,sa,0),(cb,sb,0),(ca,sa,0)]),
+            ]
+            if r_in > 0:
+                quads.append(((P(r_in,ca,sa,lower), P(r_in,cb,sb,upper), P(r_in,cb,sb,lower), P(r_in,ca,sa,lower), P(r_in,ca,sa,upper), P(r_in,cb,sb,upper)), [(-ca,-sa,0),(-cb,-sb,0),(-cb,-sb,0),(-ca,-sa,0),(-ca,-sa,0),(-cb,-sb,0)]))
+            for pts, ns in quads: positions.extend(pts); normals.extend(ns)
+        mesh = len(doc['meshes'])
+        doc['meshes'].append(dict(primitives=[dict(material=material, attributes=dict(POSITION=accessor(positions,'VEC3'), NORMAL=accessor(normals,'VEC3')))]))
+        children.append(len(doc['nodes'])); doc['nodes'].append(dict(name=name, mesh=mesh))
+    annulus('Case back centre', 0, 14.6, .25, 1.0, satin)
+    for r in (5.2, 9.0, 12.4):
+        annulus(f'Case back engraving {r}', r - .12, r + .12, .17, .3, metal, 128)
+    for k in range(6):
+        a = k*math.tau/6 + math.tau/12
+        cx, cy, t = 15.55*math.cos(a), 15.55*math.sin(a), a + math.pi/2
+        notch = [(cx + dx*math.cos(t) - dy*math.sin(t), cy + dx*math.sin(t) + dy*math.cos(t)) for dx, dy in ((-1.1,-.45),(1.1,-.45),(1.1,.45),(-1.1,.45))]
+        solid(f'Case back notch {k}', notch, .55, 1.0)
     for k in range(64):
         a=k*math.tau/64
         gem=copy.deepcopy(parts['Dial diamond 12'])
