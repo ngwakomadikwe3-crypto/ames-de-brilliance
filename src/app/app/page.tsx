@@ -1,6 +1,7 @@
 "use client";
 
 import { LanguageSetting, readLanguage } from '@/components/AtelierLanguage';
+import { sameContext } from '@/lib/same-context';
 import {backgrounds,chooseBackground,useSilk,type Background} from '@/components/SilkPreference';
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { subscribeCustomerPreferences, readCustomerDisplayName, hapticTap } from '../../lib/customer-preferences';
@@ -418,7 +419,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       stored = true; setInput(''); setMessages(previous => [...previous, userMsg]);
       const response = await fetch('/api/ames', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage() }),
+        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage(), context: (() => { try { return sameContext(localStorage.getItem('ames-wishlist'), localStorage.getItem('ames-my-collections')); } catch { return ''; } })() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'SAME is temporarily unavailable');

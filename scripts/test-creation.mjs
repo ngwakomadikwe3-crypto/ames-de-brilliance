@@ -50,7 +50,7 @@ test('the creation opens as a collection: pieces in place order, set with the ch
   const set = L.resolveSet(L.pickedCodes(picks).map(c => cat.find(d => d.code === c)), { accent: 'Amethyst' }, {});
   assert.equal(set.find(p => p.code === 'demo-pave-solitaire').choice.accent, 'Amethyst');
   assert.ok(set.find(p => p.code === 'W1').unavailable.length > 0);
-  assert.equal(DESIGNS.length, 20);   // the eight designs, the eleven order templates (R1-R10, E3) and the watch roll A1
+  assert.equal(DESIGNS.length, 28);   // the eight designs, the eleven order templates (R1-R10, E3), the watch roll A1, and the eight for children and older wearers (K1-K4, S1-S4)
 });
 test('the app wires it: the carousel in Collections, the creation with its catalogue, rings tried on at the hand', () => {
   const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');

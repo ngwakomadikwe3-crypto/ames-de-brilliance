@@ -5,6 +5,7 @@ export const BOUTIQUE_CATEGORIES = [
   { label: 'Necklaces', key: 'necklace' }, { label: 'Bracelets', key: 'bracelet' },
   { label: 'Watches', key: 'watch' }, { label: 'Collections', key: 'collections' },
   { label: 'Accessories', key: 'accessory' },
+  { label: 'Kids', key: 'kids' }, { label: 'Seniors', key: 'seniors' },   // made for children and for older wearers (Dec 2026)
 ] as const;
 export type BoutiqueCategory = string;
 

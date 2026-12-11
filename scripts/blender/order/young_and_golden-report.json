@@ -1,0 +1,75 @@
+{
+ "K1": {
+  "glb": "/atelier/designs/K1/K1-little-star-studs.glb",
+  "weight_g": 0.49,
+  "stones": 1,
+  "notes": [
+   "screw-back post: 0.8 mm threaded hard wire, soldered to the pad"
+  ]
+ },
+ "K2": {
+  "glb": "/atelier/designs/K2/K2-first-bangle.glb",
+  "weight_g": 12.78,
+  "stones": 1,
+  "notes": [
+   "open bangle 44 mm inside, 20 mm gap: eases on, closes a little to fit",
+   "72 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K3": {
+  "glb": "/atelier/designs/K3/K3-little-heart.glb",
+  "weight_g": 2.93,
+  "stones": 1,
+  "notes": [
+   "bail opening 2.4 mm: for a fine chain up to about 1.8 mm"
+  ]
+ },
+ "K4": {
+  "glb": "/atelier/designs/K4/K4-growing-ring.glb",
+  "weight_g": 2.97,
+  "stones": 2,
+  "notes": [
+   "open bypass band: eases open about one size; not a sizing substitute for a growing child",
+   "139 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S1": {
+  "glb": "/atelier/designs/S1/S1-comfort-band.glb",
+  "weight_g": 9.65,
+  "stones": 3,
+  "notes": [
+   "Side stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Side stone 3 accent: flush set, table 0.08 mm under the surface",
+   "144 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S2": {
+  "glb": "/atelier/designs/S2/S2-easy-cuff.glb",
+  "weight_g": 32.51,
+  "stones": 5,
+  "notes": [
+   "Cuff stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Cuff stone 2 accent: flush set, table 0.08 mm under the surface",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Cuff stone 4 accent: flush set, table 0.08 mm under the surface",
+   "Cuff stone 5 accent: flush set, table 0.08 mm under the surface",
+   "open cuff, no clasp: slides on from the side; the ends are rounded",
+   "192 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S3": {
+  "glb": "/atelier/designs/S3/S3-leverback-drop.glb",
+  "weight_g": 2.32,
+  "stones": 1,
+  "notes": [
+   "lever-back: the lever is a separate spring part in production; shown closed"
+  ]
+ },
+ "S4": {
+  "glb": "/atelier/designs/S4/S4-family-ring.glb",
+  "weight_g": 8.45,
+  "stones": 5,
+  "notes": []
+ }
+}

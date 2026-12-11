@@ -1,0 +1,59 @@
+// Engraving (Dec 2026): rings inside the band, watches on the case back, the buyer's words, an added fee.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './ts-resolve.mjs';
+const E = await import('../src/lib/engraving.ts');
+test('what can be engraved: letters of any alphabet, digits and a few marks, to the piece\'s length', () => {
+  assert.equal(E.cleanEngraving('T & N · 2026!!', 'ring'), 'T & N 2026');
+  assert.equal(E.cleanEngraving('Thabo ♥ Naledi', 'ring'), 'Thabo ♥ Naledi');
+  assert.equal(E.cleanEngraving('Kgosi Mokoena 12/12/2026 forever', 'ring').length, E.ENGRAVING_MAX.ring);
+  assert.equal(E.cleanEngraving('Kgosi Mokoena 12/12/2026', 'watch'), 'Kgosi Mokoena 12/12/2026');
+  assert.equal(E.cleanEngraving('<script>', 'ring'), 'script');
+  assert.equal(E.cleanEngraving('   Zoë', 'ring'), 'Zoë');
+});
+test('the quote carries the words, the place, the lettering and the fee; nothing when empty or not a ring or watch', () => {
+  const line = E.engravingLine({ text: 'T & N', style: 'Script' }, 'ring');
+  assert.match(line, /^Engraving inside the band: “T & N” \(Script, \+P\s?350\)$/);
+  assert.match(E.engravingLine({ text: 'K.M.', style: 'Classic' }, 'watch'), /on the case back/);
+  assert.equal(E.engravingLine({ text: '   ', style: 'Classic' }, 'ring'), '');
+  assert.equal(E.engravingLine({ text: 'AB', style: 'Classic' }, 'necklace'), '');
+  assert.match(E.engravingLine({ text: 'Naledi', style: 'Script' }, 'bracelet'), /inside the bangle/);   // the bangle and cuff marked engravable
+  assert.equal(E.engravingLine(null, 'ring'), '');
+  assert.equal(E.withEngraving('R1 The Solitaire · Metal: 18k yellow gold', null, 'ring'), 'R1 The Solitaire · Metal: 18k yellow gold');
+  assert.match(E.withEngraving('R1 · x', { text: 'AB', style: 'Classic' }, 'ring'), /^R1 · x · Engraving inside the band/);
+});
+test('rings and watches offer it, on design pages and the Boutique ring and watch; the old two-word choices are gone', () => {
+  const designs = readFileSync('src/components/CustomDesigns.tsx', 'utf8'), panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8'), data = readFileSync('src/lib/custom-designs.ts', 'utf8');
+  assert.ok(designs.includes('<EngravingField category={design.category}') && designs.includes('configuration={withEngraving(configuration, engraving, design.category)}'));
+  assert.ok(panel.includes('<EngravingField category={piece.category!}') && panel.includes("configuration={withEngraving(options, engraving, piece.category ?? '')}"));
+  assert.ok(!data.includes("label: 'Inside engraving'"));
+  assert.deepEqual([...E.ENGRAVABLE].sort(), ['ring', 'watch']);
+});
+test('Kids and Seniors: eight designs built from scratch, each with its model and tile, under their own tabs', async () => {
+  const { existsSync } = await import('node:fs');
+  const src = readFileSync('src/lib/custom-designs.ts', 'utf8');
+  const entries = [...src.matchAll(/code: '([KS]\d)', name: '([^']+)', category: '(\w+)', audience: '(kids|seniors)'(, engravable: true)?, \.\.\.kids\('\1', '([a-z-]+)'\)/g)];
+  assert.deepEqual(entries.map(m => m[1]), ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4']);
+  for (const [, code, , , audience, , file] of entries) {
+    assert.equal(audience, code.startsWith('K') ? 'kids' : 'seniors');
+    assert.ok(existsSync(`public/atelier/designs/${code}/${code}-${file}.glb`), code + ' model');
+    assert.ok(existsSync(`public/atelier/designs/${code}/tile-v3.webp`), code + ' tile');
+  }
+  assert.deepEqual(entries.filter(m => m[5]).map(m => m[1]), ['K2', 'S2']);   // the bangle and the cuff can be engraved
+  assert.ok(src.includes("category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience"));
+  // every new piece passed the casting checks when it was built
+  const report = JSON.parse(readFileSync('scripts/blender/order/young_and_golden-report.json', 'utf8'));
+  for (const code of ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4']) assert.ok(report[code]?.glb && !report[code].errors, code);
+});
+test('SAME knows what the customer kept: the wishlist with its choices and the saved collections, short and clean', async () => {
+  const S = await import('../src/lib/same-context.ts');
+  const wish = JSON.stringify([{ kind: 'design', code: 'R7', name: 'The Trilogy', setting: 'ring', options: 'R7 The Trilogy · Metal: 18k rose gold · Centre cut: Oval', price: { currency: 'BWP', amount: 38500 } }]);
+  const saved = JSON.stringify([{ id: 'c1', name: 'Our <anniversary>', picks: ['N2', 'R7'], gem: 'Tanzanite' }]);
+  const ctx = S.sameContext(wish, saved);
+  assert.match(ctx, /Wishlist: The Trilogy \(18k rose gold · Oval\), BWP 38500/);
+  assert.match(ctx, /Saved collections: Our anniversary : N2, R7, in Tanzanite|Saved collections: Our anniversary: N2, R7, in Tanzanite/);
+  assert.ok(!/[<>{}[\]]/.test(ctx));
+  assert.equal(S.sameContext(null, null), ''); assert.equal(S.acceptContext({ x: 1 }), ''); assert.equal(S.acceptContext('a'.repeat(5000)).length, S.CONTEXT_MAX);
+  assert.ok(readFileSync('src/app/api/ames/route.ts', 'utf8').includes('customer_context: customerContext'));
+});

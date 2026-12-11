@@ -23,6 +23,9 @@ import EngineJewelryViewer from './EngineJewelryViewer';
 import { DesignDetail, DesignTile } from './CustomDesigns';
 import { WishHeart, WishlistNews, WishlistView, useWishlist, useWishlistPriceWatch } from './Wishlist';
 import ShareLook from './ShareLook';
+import { DropHint, PieceOfWeek } from './HouseMoments';
+import EngravingField from './EngravingField';
+import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, wishLink, type WishItem } from '../lib/wishlist';
 import { CUSTOM_DESIGNS, designsInCategory, type CustomDesign } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
@@ -80,6 +83,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
   const options=collection.active?collection.configuration:[design.metal,design.colour||'Original stones',(ring||piece.category==='necklace')&&design.cut,piece.category==='watch'&&design.shape,piece.category==='watch'&&design.strap,piece.category==='watch'&&design.strap==='leather'&&design.leather,!collection.active&&design.colour&&design.mixed&&'Colour on feature stones, with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const hasOptions=!piece.listing&&(customizable||collection.active);
   const stage = useRef<HTMLDivElement>(null);
+  const [engraving, setEngraving] = useState<Engraving | null>(null);   // the Boutique ring and watch can be engraved too
   const knownSpecs = Object.entries(piece.essentialSpecs).filter(([key, value]) => !['physicalScaleConfirmed', 'unitMeaning', 'manufacturingReady'].includes(key) && value !== null && value !== undefined && value !== 'unknown');
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain pt-20" data-boutique-detail={piece.assetId}>
@@ -102,10 +106,11 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
           {collection.controls}
           {customizable && !collection.active && <DiamondControls design={design} necklace={piece.assetId === "ames-pear-fringe-necklace"} ring={ring} watch={piece.assetId === "ames-iced-watch"}/>}
           <SizeChoices sizes={sizes}/>
+          {ENGRAVABLE.has(piece.category ?? '') && <EngravingField category={piece.category!} value={engraving} onChange={setEngraving} metal={design.metal} />}
           {["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
         </MakeItYours> : ["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
         {piece.assetId === 'dev-test-earring-001' && <p className="mt-2 text-xs text-white">Yellow-gold material preview · finish unverified</p>}
-          {hasOptions && <ConfigurationPrice key={piece.assetId+options} piece={piece.assetId} setting={piece.category} options={options}>{line => <SampleQuote key={options} heading={line} configuration={options} subject={collection.title||undefined} stone={piece.name} setting={piece.category} cut={collection.active?'':design.cut} metal={collection.active?collection.metal:design.metal}/>}</ConfigurationPrice>}
+          {hasOptions && <ConfigurationPrice key={piece.assetId+options} piece={piece.assetId} setting={piece.category} options={options}>{line => <SampleQuote key={options + (engraving?.text ?? '')} heading={line} configuration={withEngraving(options, engraving, piece.category ?? '')} subject={collection.title||undefined} stone={piece.name} setting={piece.category} cut={collection.active?'':design.cut} metal={collection.active?collection.metal:design.metal}/>}</ConfigurationPrice>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3" style={{ fontSize: 11, color: '#ffffff' }}>
           {/* Measurements only once the physical scale is confirmed. */}
           {piece.essentialSpecs.physicalScaleConfirmed !== false && knownSpecs.map(([key, value]) => <span key={key}>{key.replace(/([A-Z])/g, ' $1')}: {String(value)}</span>)}
@@ -117,7 +122,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
         {piece.availabilityState && <p style={{ marginTop: 4, fontSize: 11, color: '#ffffff' }}>{piece.availabilityState}</p>}
         <div className="mt-4 space-y-3">{piece.listing?.price && piece.listing.stock !== 0 && <PurchaseActions assetId={piece.assetId} />}{piece.listing&&<FollowJeweller target={'listing:'+piece.listing.id}/>}</div>
         {/* Save, comments and SAME together in one row instead of scattered links and pills. */}
-        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><ShareLook stage={stage} name={collection.title||t(piece.name)} configuration={hasOptions ? options : ''} link={() => wishLink(location.origin, { kind: 'piece', code: piece.assetId })} /><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><ShareLook stage={stage} name={collection.title||t(piece.name)} configuration={hasOptions ? options : ''} link={() => wishLink(location.origin, { kind: 'piece', code: piece.assetId })} /><DropHint name={collection.title||t(piece.name)} configuration={hasOptions ? options : ''} link={() => wishLink(location.origin, { kind: 'piece', code: piece.assetId })} /><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
         </PieceDetails>
       </div>
     </div>
@@ -198,8 +203,10 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
     const q = new URLSearchParams(location.search), askedDesign = CUSTOM_DESIGNS.find(d => d.code === q.get('design'));
     if (askedDesign) queueMicrotask(() => { setCategory(askedDesign.category); setDesignChoice(readChoice(q.get('choice'), askedDesign.options)); setDesign(askedDesign); });
     if (q.get('piece')) queueMicrotask(() => setAskedPiece(q.get('piece')));
-    if (!shared && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
-    const start = shared ?? saved; if (!start) return;
+    // (a stone link, /app?category=collections&creation=&stone=Tanzanite, lands in Collections with that stone chosen)
+    if ((!shared || !shared.picks.length) && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
+    // a stone link with no pieces keeps the pieces already chosen on this device and only sets the stone
+    const start = shared && !shared.picks.length && saved ? { ...saved, gem: shared.gem } : shared ?? saved; if (!start) return;
     queueMicrotask(() => {
       setCreationState(start);
       if (shared && shared.picks.length) { setCategory('collections'); setOpened(n => n + 1); setCollection(creationEntry(shared.picks, catalogue, shared.gem, shared.metal, shared)); }
@@ -242,7 +249,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   return (
     <div data-boutique-panel className="relative flex-1 min-h-0 flex flex-col" style={{ background: 'transparent' }}>
       {/* price news floats just above the categories, over the page, never in its flow (it would reflow a featured piece) */}
-      {category !== 'wishlist' && !design && !selected && !collection && <div className="pointer-events-none absolute inset-x-0 z-30" style={{ bottom: 60 }}><div className="pointer-events-auto"><WishlistNews onOpen={() => changeCategory('wishlist')} /></div></div>}
+      {category !== 'wishlist' && !design && !selected && !collection && <div className="pointer-events-none absolute inset-x-0 z-30" style={{ bottom: 60 }}><div className="pointer-events-auto">{wishNews ? <WishlistNews onOpen={() => changeCategory('wishlist')} />
+        : <PieceOfWeek designs={CUSTOM_DESIGNS} onOpen={d => { setCategory(d.category); setDesignChoice(undefined); setDesign(d); }} />}</div></div>}
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
       {collection ? <CollectionView key={collection.id === 'my-creation' ? `${collection.id}-${opened}` : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}

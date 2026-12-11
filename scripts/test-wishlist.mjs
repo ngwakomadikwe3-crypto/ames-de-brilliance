@@ -65,3 +65,15 @@ test('the short configuration a customer reads', () => {
   assert.equal(W.shortConfiguration('18k white gold · Original stones · Round'), '18k white gold · Original stones · Round');
   assert.equal(W.shortConfiguration(''), '');
 });
+test('the house calendar: one piece a week for everyone, the stone of the month, birthstones that are house stones', async () => {
+  const H = await import('../src/lib/house-week.ts'), S = await import('../src/lib/house-stones.ts'), Q = await import('../src/lib/stone-quiz.ts');
+  assert.equal(H.isoWeek(new Date(2026, 11, 12)), '2026-W50'); assert.equal(H.isoWeek(new Date(2021, 0, 1)), '2020-W53');
+  const list = ['a', 'b', 'c', 'd'];
+  assert.equal(H.pieceOfWeek(list, new Date(2026, 11, 7)), H.pieceOfWeek(list, new Date(2026, 11, 13)));   // Monday to Sunday: the same piece
+  assert.notEqual(H.pieceOfWeek(list, new Date(2026, 11, 13)), H.pieceOfWeek(list, new Date(2026, 11, 14)));  // a new week, the next piece
+  assert.equal(H.pieceOfWeek([], new Date()), null);
+  assert.equal(H.BIRTHSTONES.length, 12); assert.equal(H.stoneOfMonth(new Date(2026, 11, 12)).stone, 'Tanzanite');
+  for (const b of H.BIRTHSTONES) assert.ok(S.STONE_NAMES.includes(b.stone), b.stone);
+  for (const q of Q.QUIZ) assert.ok(q.answer >= 0 && q.answer < q.choices.length && q.why.length > 20);
+  assert.equal(Q.quizScore(Q.QUIZ.map(q => q.answer)), Q.QUIZ.length); assert.equal(Q.quizScore([]), 0);
+});

@@ -1,4 +1,5 @@
 import { checkChatOrigin, requireVisitor, ownedChat, readChatJson, consumeQuota, chatFailure, ChatError, privateHeaders } from '@/lib/chat-security';
+import { acceptContext } from '@/lib/same-context';
 import { getDb, DB_ID, nowISO, doc } from '@/lib/appwrite';
 import { ID } from 'node-appwrite';
 import { customerAnswer } from '@/lib/same-answer';
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
     const body = await readChatJson(req);
     const { query, chatId, assetId } = body;
     const lang = isLanguage(body.lang) ? body.lang : 'en';
+    const customerContext = acceptContext(body.context);
     if (typeof chatId !== 'string') throw new ChatError(400, 'Select a private conversation');
     const { chat, owner } = await ownedChat(req, chatId);
     await consumeQuota(`same:${owner}`, 20);
@@ -66,8 +68,10 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(45000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        inputs: { ames_asset_id: selectedAssetId ?? DEFAULT_CHAT_ASSET_ID },
-        query,
+        // customer_context: what the customer kept on their device (wishlist, saved collections), for SAME's prompt;
+        // also noted after the question, so it reaches SAME however the Dify app's inputs are set up
+        inputs: { ames_asset_id: selectedAssetId ?? DEFAULT_CHAT_ASSET_ID, ...(customerContext ? { customer_context: customerContext } : {}) },
+        query: customerContext ? `${query}\n\n(What this customer has kept in the app, for context: ${customerContext})` : query,
         response_mode: 'blocking',
         conversation_id: chat.provider_id || '',
         user: `ames-${owner}`,

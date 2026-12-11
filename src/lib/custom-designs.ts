@@ -9,7 +9,8 @@ import { RING_STONES } from './design-live';
 import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json';
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1';
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1'
+  | 'K1' | 'K2' | 'K3' | 'K4' | 'S1' | 'S2' | 'S3' | 'S4';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
 export type WearState = 'stud' | 'full';
@@ -28,6 +29,10 @@ export interface CustomDesign {
   /** The design's own 3D model, when built. Until then the renders are the design. */
   glb: string | null;
   options: DesignOption[];
+  /** Made for a particular wearer (Dec 2026): these appear under their own Boutique tab, Kids or Seniors. */
+  audience?: 'kids' | 'seniors';
+  /** Can be engraved even though its category usually is not (a child's bangle, a cuff). */
+  engravable?: boolean;
   /** Two-in-one earrings: a stud plus a detachable element that locks on. */
   convertible?: {
     detachable: 'drop' | 'jacket';
@@ -56,6 +61,8 @@ const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choic
 const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald', 'Pear', 'Marquise'] };
 /** The seven order-template pieces (scripts/blender/order): built on Blender + JewelCraft to casting rules and
  *  exported for the app by order_to_app.py. No studio renders yet: the 3D piece and its tile are the design. */
+/** The children's and older wearers' designs (built from scratch): the 3D piece and its tile are the design. */
+const kids = (code: DesignCode, file: string) => ({ images: { front: null, back: null }, glb: `/atelier/designs/${code}/${code}-${file}.glb` });
 const tmpl = (code: DesignCode, file: string) => ({ images: { front: img(code, 'front'), back: img(code, 'back') }, glb: `/atelier/designs/${code}/${code}-${file}.glb` });
 
 export const CUSTOM_DESIGNS: CustomDesign[] = [
@@ -160,13 +167,13 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     code: 'R4', name: 'The Wedding Band', category: 'ring', ...tmpl('R4', 'wedding-band'),
     summary: 'A classic polished band with a domed outside and a comfort-fit inside, plain or with a row of diamonds.',
     alt: { front: 'The Wedding Band — a polished domed band', back: 'The Wedding Band — the comfort-fit inside' },
-    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'count', label: 'Diamonds', choices: ['None', 'Five', 'Nine'] }, STONE_COLOUR, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A date'] }],
+    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'count', label: 'Diamonds', choices: ['None', 'Five', 'Nine'] }, STONE_COLOUR],
   },
   {
     code: 'R5', name: 'The Signet', category: 'ring', ...tmpl('R5', 'signet-ring'),
     summary: 'A diamond signet: a centre stone ringed by a halo of pavé, set into a polished face that flares into tapered shoulders.',
     alt: { front: 'The Signet ring — a centre diamond in a pavé halo on a polished oval face', back: 'The Signet ring — the shoulders and band' },
-    options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'count', label: 'Number of stones', choices: ['Centre and halo', 'Centre stone only'] }, { key: 'engrave', label: 'Inside engraving', choices: ['None', 'Initials', 'A crest'] }, STONES, CENTRE_STONE, SIDE_STONES],
+    options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'count', label: 'Number of stones', choices: ['Centre and halo', 'Centre stone only'] }, { key: 'crest', label: 'Crest on the face', choices: ['None', 'A crest (to agree with the house)'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
     code: 'R6', name: 'The Bezel', category: 'ring', ...tmpl('R6', 'bezel-ring'),
@@ -211,10 +218,63 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     alt: { front: 'The Solitaire Stud — a stone in four claws', back: 'The Solitaire Stud — the pad and post' },
     options: [METAL, { key: 'centre', label: 'Stone size', choices: ['0.25 ct each', '0.5 ct each', '0.75 ct each', '1 ct each'] }, { key: 'back', label: 'Earring back', choices: ['Push back', 'Screw back'] }, STONES, CENTRE_STONE],
   },
+  // --- For children (Dec 2026): built from scratch (scripts/blender/order/young_and_golden_to_app.py). Nothing to
+  // snag or scratch: bezels, not claws; rounded ends; small, light stones; pieces that grow with the child.
+  {
+    code: 'K1', name: 'The Little Star Studs', category: 'earrings', audience: 'kids', ...kids('K1', 'little-star-studs'),
+    summary: 'A pair of small studs for children: each stone held all round in a smooth bezel, nothing to catch on a jumper or a curl, on screw backs that stay put.',
+    alt: { front: 'The Little Star Studs: a small stone in a smooth bezel', back: 'The Little Star Studs: the pad and screw-back post' },
+    options: [METAL, { key: 'centre', label: 'Stone size', choices: ['3 mm', '2.5 mm', '3.5 mm'] }, { key: 'back', label: 'Earring back', choices: ['Screw back (recommended for children)', 'Push back with a safety stopper'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K2', name: 'The First Bangle', category: 'bracelet', audience: 'kids', engravable: true, ...kids('K2', 'first-bangle'),
+    summary: 'An open bangle for a baby or child: it eases over a small hand and closes a little to fit, with soft ball ends and one stone in a bezel. Engrave a name inside.',
+    alt: { front: 'The First Bangle: an open bangle with ball ends and a small bezel stone', back: 'The First Bangle: the inside, for a name' },
+    options: [METAL, { key: 'size', label: 'Size', choices: ['Toddler (44 mm inside)', 'Baby (38 mm inside)', 'Child (50 mm inside)', 'Older child (55 mm inside)'] }, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K3', name: 'The Little Heart', category: 'necklace', audience: 'kids', ...kids('K3', 'little-heart'),
+    summary: 'A small heart-shaped stone in a closed-back bezel (no claws, and the back protects the stone), on a fine chain with a secure clasp.',
+    alt: { front: 'The Little Heart: a heart stone in a bezel on a fine chain', back: 'The Little Heart: the closed back' },
+    options: [METAL, { key: 'length', label: 'Chain length', choices: ['35 cm', '40 cm', '45 cm'] }, { ...CENTRE_STONE, label: 'Heart stone' }],
+  },
+  {
+    code: 'K4', name: 'The Growing Ring', category: 'ring', audience: 'kids', ...kids('K4', 'growing-ring'),
+    summary: 'An open ring for a small finger: the band goes round once and its ends pass each other, each with a small stone in a bezel. It eases open about a size as the finger grows.',
+    alt: { front: 'The Growing Ring: an open bypass ring with a bezel stone on each end', back: 'The Growing Ring: the open band' },
+    options: [METAL, { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  // --- For older wearers (Dec 2026): easy to put on, comfortable, settings that lie low and never catch on knitwear.
+  {
+    code: 'S1', name: 'The Comfort Band', category: 'ring', audience: 'seniors', ...kids('S1', 'comfort-band'),
+    summary: 'A wide, softly domed comfort-fit band with three stones set flush into the metal: nothing stands proud to catch, and it slides easily over a knuckle.',
+    alt: { front: 'The Comfort Band: a wide band with three flush-set stones', back: 'The Comfort Band: the rounded comfort-fit inside' },
+    options: [METAL, RING_SIZE, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S2', name: 'The Easy Cuff', category: 'bracelet', audience: 'seniors', engravable: true, ...kids('S2', 'easy-cuff'),
+    summary: 'An open cuff with no clasp to work: it slides on from the side over the narrow of the wrist. Softly domed, rounded ends, five stones flush along the top.',
+    alt: { front: 'The Easy Cuff: an open cuff with five flush-set stones', back: 'The Easy Cuff: the open back, for sliding on' },
+    options: [METAL, WRIST, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S3', name: 'The Lever-back Drop', category: 'earrings', audience: 'seniors', ...kids('S3', 'leverback-drop'),
+    summary: 'A round stone in a bezel on a lever-back: the lever clicks shut over the wire, far easier to work than a butterfly back, and the earring cannot slip out.',
+    alt: { front: 'The Lever-back Drop: a bezel drop on a lever-back', back: 'The Lever-back Drop: the closed lever' },
+    options: [METAL, { key: 'centre', label: 'Stone size', choices: ['5.5 mm', '4.5 mm', '6.5 mm'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'S4', name: 'The Family Ring', category: 'ring', audience: 'seniors', ...kids('S4', 'family-ring'),
+    summary: 'Five small stones in low bezels across the top of a band, one for each child or grandchild. Choose one colour, or a birthstone for each and tell the house which.',
+    alt: { front: 'The Family Ring: five bezel stones in a row', back: 'The Family Ring: the band' },
+    options: [METAL, RING_SIZE, { key: 'count', label: 'Stones', choices: ['Five', 'Four', 'Three', 'Two', 'Six'] },
+      { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
+  },
 ];
 
 export const designByCode = (code: string) => CUSTOM_DESIGNS.find(d => d.code === code.toUpperCase());
-export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => d.category === category);
+/** A Boutique tab's designs: Kids and Seniors gather their own; the other tabs show the general designs. */
+export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience);
 
 /** Every render a design should have, and which are still to come (shown to staff, never faked for customers). */
 export function missingImages(design: CustomDesign) {

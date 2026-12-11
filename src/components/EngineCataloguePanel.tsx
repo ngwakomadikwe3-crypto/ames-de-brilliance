@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
+import StoneStories from './StoneStories';
 import Link from 'next/link';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import {HouseChoices,diamondCuts} from './HouseChoices';
@@ -119,6 +120,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
         {gallery.length === 0 ? <p className="py-6 text-sm text-white">No gallery stones match your search.</p> :
         <GemShowcase stones={gallery} onOpen={openGem} available={new Set(gemstonesAvailable(houseStones))}/>}
       </section>
+      {!term && !species && <StoneStories />}
     </div>
     {viewing && <div role="dialog" aria-modal="true" aria-label={`${viewing.title} in 3D`} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setViewing(null)}>
       <div className="w-full max-w-xl space-y-3 rounded-3xl border border-white/15 bg-[#04201b] p-4" onClick={e => e.stopPropagation()}>

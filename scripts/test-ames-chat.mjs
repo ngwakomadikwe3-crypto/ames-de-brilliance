@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { loadChatStageContent, supportedViewerAction } from '../src/lib/ames-chat-content.ts';
 import { actionFromSameResponse, parseViewerIntent } from '../src/lib/chat-viewer-actions.ts';
 import { createTurntable, turntableEnabled, turntablePointerDown, turntablePointerUp, turntableReady, turntableReset, turntableTick, RESUME_DELAY_MS } from '../src/lib/chat-turntable.ts';
+import './ts-resolve.mjs';   // app modules import each other without extensions
 
 const publicRoot = resolve('public');
 const fixtures = async path => JSON.parse(await readFile(resolve(publicRoot, 'ames-engine', path), 'utf8'));
@@ -123,6 +124,7 @@ async function amesRoute({ remote = {}, editContract } = {}) {
     '@/lib/chat-viewer-actions': actions,
     '@/lib/chat-asset-selection': await import('../src/lib/chat-asset-selection.ts'),
     '@/lib/same-answer': await import('../src/lib/same-answer.ts'),
+    '@/lib/same-context': await import('../src/lib/same-context.ts'),   // what the customer kept (wishlist, collections), for SAME
     '@/lib/house-language': { houseVoice: async answer => answer },   // the house-voice edit is tested in test-house-language
     '@/lib/languages': await import('../src/lib/languages.ts'),
     '@/lib/chat-security': { checkChatOrigin() {}, requireVisitor() { return 'test-owner'; }, readChatJson: req => req.json(), ownedChat: async () => ({ owner: 'test-owner', chat: { provider_id: '' } }), consumeQuota: async () => {}, privateHeaders: {}, chatFailure: error => { throw error; }, ChatError: class extends Error {} },

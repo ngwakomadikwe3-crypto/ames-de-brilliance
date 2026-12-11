@@ -1082,6 +1082,11 @@ TEMPLATES = {'solitaire': solitaire, 'bezel': bezel, 'three_stone': three_stone,
              'pendant': pendant, 'stud': stud}
 
 
+# the templates for children and older wearers (Dec 2026)
+from .young_and_golden import TEMPLATES as _YOUNG_AND_GOLDEN  # noqa: E402
+TEMPLATES.update(_YOUNG_AND_GOLDEN)
+
+
 def build(spec):
     geom.setup_scene_mm()
     jc.ensure()

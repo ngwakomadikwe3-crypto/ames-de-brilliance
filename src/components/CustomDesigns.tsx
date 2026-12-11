@@ -3,8 +3,11 @@
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
 import { TRY_ON_ENABLED } from '@/lib/try-on';
+import EngravingField from './EngravingField';
+import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { WishHeart, saveWishlist, useWishlist } from './Wishlist';
 import ShareLook from './ShareLook';
+import { DropHint } from './HouseMoments';
 import { updateWish, wishId, wishLink } from '../lib/wishlist';
 import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
@@ -190,6 +193,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   const [wear, setWear] = useState<WearState>('full');
   const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(design.options.map(o => [o.key, initialChoice?.[o.key] && o.choices.includes(initialChoice[o.key]) ? initialChoice[o.key] : o.choices[0]])));
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
+  const [engraving, setEngraving] = useState<Engraving | null>(null);   // rings and watches: the buyer's words, for the engraving fee
   const stage = useRef<HTMLDivElement>(null);
   const wishlist = useWishlist();
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
@@ -235,7 +239,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
                 </div>
               </fieldset>
             </div>}
-        <MakeItYours summary={design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v)).join(' · ')}>
+        <MakeItYours summary={[...design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v)), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
             {design.options.map(o => (
               <fieldset key={o.key}>
@@ -248,13 +252,15 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
               </fieldset>
             ))}
           </div>
+          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} />}
           <HouseStonesNote />
         </MakeItYours>
 
 
-        <SampleQuote key={configuration} configuration={configuration} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
+        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, design.category)} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <ShareLook stage={stage} name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
+          <DropHint name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
           {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}
         </div>
         </PieceDetails>
