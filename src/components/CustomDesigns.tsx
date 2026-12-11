@@ -3,6 +3,9 @@
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
 import { TRY_ON_ENABLED } from '@/lib/try-on';
+import { WishHeart, saveWishlist, useWishlist } from './Wishlist';
+import ShareLook from './ShareLook';
+import { updateWish, wishId, wishLink } from '../lib/wishlist';
 import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import PieceDetails from './PieceDetails';
@@ -159,7 +162,9 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
 export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: () => void }) {
   const { t } = useAtelierLanguage();
   return (
-    <button type="button" onClick={onOpen} data-design-tile={design.code} aria-label={`Open ${design.name}`} className="ames-piece-tile flex min-h-0 flex-col text-center" style={{ width: '100%', maxWidth: 480, alignSelf: 'start' }}>
+    // the heart sits on the tile's corner, outside the tile's own button
+    <div className="relative" style={{ width: '100%', maxWidth: 480, alignSelf: 'start' }}>
+    <button type="button" onClick={onOpen} data-design-tile={design.code} aria-label={`Open ${design.name}`} className="ames-piece-tile flex min-h-0 w-full flex-col text-center">
       {/* like every boutique tile: the piece itself, cut out on the silk (a still of its own 3D model, from the app's poster renderer: the live viewer's gem optics), no photo frame */}
       <div className="ames-piece-image flex w-full items-center justify-center overflow-hidden" style={{ aspectRatio: '4 / 5' }}>
         {design.glb ? <img src={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} width={900} height={900} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
@@ -170,23 +175,32 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
         <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}</span>
       </div>
     </button>
+    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category}
+      options={designConfiguration(design, Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])))} /></span>
+    </div>
   );
 }
 
 const TRY_ON_CATEGORIES = new Set(['watch', 'bracelet', 'earrings', 'necklace']);   // hand twin, portrait twin
 
 /** The design detail and custom-order configuration. */
-export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDesign; onClose?: () => void; onAskSame?: () => void }) {
+export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { design: CustomDesign; onClose?: () => void; onAskSame?: () => void;
+  /** the choices it opens with (a wishlist or shared link), checked against the design's options */ initialChoice?: Record<string, string> }) {
   const { t } = useAtelierLanguage();
   const [wear, setWear] = useState<WearState>('full');
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])));
+  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(design.options.map(o => [o.key, initialChoice?.[o.key] && o.choices.includes(initialChoice[o.key]) ? initialChoice[o.key] : o.choices[0]])));
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
+  const stage = useRef<HTMLDivElement>(null);
+  const wishlist = useWishlist();
+  // a hearted piece keeps the choices it is being configured in, so its price watch follows them
+  useEffect(() => { const id = wishId('design', design.code); if (wishlist.some(w => w.id === id && (w.options !== configuration || JSON.stringify(w.choice) !== JSON.stringify(choice)))) saveWishlist(updateWish(wishlist, id, { options: configuration, choice })); }, [configuration, choice, wishlist, design.code]);
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
   const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   const canLiveTryOn = !!design.glb && liveTryOnFor(design.category);   // watches and bracelets: the live camera try-on
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-design-detail={design.code}>
-      <div className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
+      <span hidden data-ring-photo />{/* keeps the 3D picture readable, for Share this look */}
+      <div ref={stage} className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
         {onClose && <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute left-5 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg>
         </button>}
@@ -198,7 +212,7 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
 
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
-        <PieceDetails title={t(design.name)}>
+        <PieceDetails title={t(design.name)} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
@@ -239,7 +253,10 @@ export function DesignDetail({ design, onClose, onAskSame }: { design: CustomDes
 
 
         <SampleQuote key={configuration} configuration={configuration} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
-        {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill mt-5 inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <ShareLook stage={stage} name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
+          {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}
+        </div>
         </PieceDetails>
       </div>
     </div>

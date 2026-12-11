@@ -1,0 +1,67 @@
+// The wishlist and Share this look (Dec 2026): hearts kept on the device, price news, links back to the look.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './ts-resolve.mjs';
+const W = await import('../src/lib/wishlist.ts');
+const ring = { id: 'design:R7', kind: 'design', code: 'R7', name: 'The Trilogy', setting: 'ring', options: '18k rose gold · Oval', choice: { metal: '18k rose gold', cut: 'Oval' } };
+
+test('heart and un-heart, newest first, capped', () => {
+  let list = W.toggleWish([], ring, new Date('2026-12-12T10:00:00Z'));
+  assert.equal(list.length, 1); assert.equal(list[0].price, null);
+  list = W.toggleWish(list, { ...ring, id: 'piece:ames-tennis-bracelet', kind: 'piece', code: 'ames-tennis-bracelet', name: 'Tennis bracelet', setting: 'bracelet', options: '' });
+  assert.deepEqual(list.map(w => w.code), ['ames-tennis-bracelet', 'R7']);
+  assert.deepEqual(W.toggleWish(list, ring).map(w => w.code), ['ames-tennis-bracelet']);
+  let many = []; for (let i = 0; i < 80; i++) many = W.toggleWish(many, { ...ring, id: 'design:X' + i, code: 'X' + i });
+  assert.equal(many.length, W.WISH_MAX);
+});
+test('price news: newly priced, lowered in the same currency; a rise or a vanished price is quiet', () => {
+  let list = W.toggleWish([], ring);
+  let r = W.foldPrices(list, { 'design:R7': { currency: 'BWP', amount: 42000 } });
+  assert.equal(r.news.length, 1); assert.equal(r.list[0].news, 'priced');
+  list = W.clearNews(r.list); assert.equal(list[0].news, undefined); assert.equal(list[0].price.amount, 42000);
+  r = W.foldPrices(list, { 'design:R7': { currency: 'BWP', amount: 39000 } }); assert.equal(r.list[0].news, 'lowered');
+  r = W.foldPrices(W.clearNews(r.list), { 'design:R7': { currency: 'BWP', amount: 45000 } }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price.amount, 45000);
+  r = W.foldPrices(r.list, { 'design:R7': { currency: 'USD', amount: 2000 } }); assert.equal(r.news.length, 0);   // another currency is not "down"
+  r = W.foldPrices(r.list, { 'design:R7': null }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price, null);
+  r = W.foldPrices(r.list, {}); assert.equal(r.list[0].price, null);   // nothing fetched: nothing changes
+});
+test('a hearted piece follows its configuration; a new configuration forgets the old price', () => {
+  let list = W.foldPrices(W.toggleWish([], ring), { 'design:R7': { currency: 'BWP', amount: 42000 } }).list;
+  list = W.updateWish(list, 'design:R7', { options: '18k white gold · Oval', choice: { metal: '18k white gold', cut: 'Oval' } });
+  assert.equal(list[0].options, '18k white gold · Oval'); assert.equal(list[0].price, null); assert.equal(list[0].news, undefined);
+});
+test('storage: only well-formed items survive', () => {
+  const ok = JSON.stringify([...W.toggleWish([], ring), { kind: 'nope', code: 'x', name: 'y' }, 'junk', { kind: 'piece', code: 'p', name: 'P', price: { currency: 'BWP', amount: -5 }, news: 'free' }]);
+  const back = W.readWishlist(ok);
+  assert.deepEqual(back.map(w => w.id), ['design:R7', 'piece:p']); assert.equal(back[1].price, null); assert.equal(back[1].news, undefined);
+  assert.deepEqual(W.readWishlist('not json'), []); assert.deepEqual(W.readWishlist(null), []);
+});
+test('links open the look as it was hearted; choices from a link are checked against the design', () => {
+  const url = new URL(W.wishLink('https://houseofames.com', ring));
+  assert.equal(url.searchParams.get('design'), 'R7');
+  const options = [{ key: 'metal', choices: ['925 silver', '18k rose gold'] }, { key: 'cut', choices: ['Round', 'Oval'] }];
+  assert.deepEqual(W.readChoice(url.searchParams.get('choice'), options), { metal: '18k rose gold', cut: 'Oval' });
+  assert.deepEqual(W.readChoice(JSON.stringify({ metal: 'Platinum', cut: 'Oval', x: 'y' }), options), { cut: 'Oval' });
+  assert.deepEqual(W.readChoice('{bad', options), {});
+  assert.equal(W.wishLink('https://x', { kind: 'piece', code: 'ames-iced-watch' }), 'https://x/app?piece=ames-iced-watch');
+});
+test('WhatsApp alerts: a message to the house for the customer to send, listing the pieces and their links', () => {
+  const link = W.whatsappAlertLink(W.toggleWish([], ring), 'https://houseofames.com');
+  assert.ok(link.startsWith('https://wa.me/26772839152?text='));
+  const text = decodeURIComponent(link.split('text=')[1]);
+  assert.match(text, /The Trilogy \(18k rose gold · Oval\): https:\/\/houseofames\.com\/app\?design=R7/);
+});
+test('the app wires hearts, the wishlist tab, the price watch, links and Share this look', () => {
+  const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8'), designs = readFileSync('src/components/CustomDesigns.tsx', 'utf8');
+  assert.ok(panel.includes('data-wishlist-tab') && panel.includes('<WishlistView onOpen={openWish}') && panel.includes('useWishlistPriceWatch()') && panel.includes('<WishlistNews'));
+  assert.ok(panel.includes("readChoice(q.get('choice'), askedDesign.options)") && panel.includes("setAskedPiece(q.get('piece'))"));
+  for (const src of [panel, designs]) { assert.ok(src.includes('<WishHeart size="tile"')); assert.ok(src.includes('<ShareLook stage={stage}')); assert.ok(src.includes('<span hidden data-ring-photo />')); }
+  // the engine keeps the 3D picture readable while a [data-ring-photo] is on the page
+  assert.match(readFileSync('node_modules/ames-engine/src/engine/renderer/JewelryViewer.tsx', 'utf8'), /preserveDrawingBuffer:[^,]*\[data-ring-photo\]/);
+});
+test('the short configuration a customer reads', () => {
+  assert.equal(W.shortConfiguration('R7 The Trilogy · Metal: 18k rose gold · Ring size (UK/SA): Not sure yet · Centre cut: Oval · Accent stones: None'), '18k rose gold · Oval');
+  assert.equal(W.shortConfiguration('18k white gold · Original stones · Round'), '18k white gold · Original stones · Round');
+  assert.equal(W.shortConfiguration(''), '');
+});

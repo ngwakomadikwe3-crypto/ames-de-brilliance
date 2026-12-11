@@ -21,6 +21,9 @@ import { loadPublishedBoutiqueContent, originLabel, stockLabel } from '@/lib/cat
 import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import { DesignDetail, DesignTile } from './CustomDesigns';
+import { WishHeart, WishlistNews, WishlistView, useWishlist, useWishlistPriceWatch } from './Wishlist';
+import ShareLook from './ShareLook';
+import { readChoice, wishLink, type WishItem } from '../lib/wishlist';
 import { CUSTOM_DESIGNS, designsInCategory, type CustomDesign } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
@@ -42,8 +45,9 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
   const {t}=useAtelierLanguage();
   const price = boutiquePrice(piece.price);
   return (
+    <div className="relative" style={{ width: '100%', maxWidth: single ? 480 : undefined, justifySelf: single ? 'center' : undefined, alignSelf: 'start', gridColumn: single ? '1 / -1' : undefined, gridRow: single ? '1 / -1' : undefined }}>
     <button type="button" onClick={onOpen} onPointerDown={() => warmModel(piece.interactiveGlb)} onPointerEnter={() => warmModel(piece.interactiveGlb)} data-boutique-tile={piece.assetId} aria-label={`Open ${piece.name}`}
-      className="ames-piece-tile text-center flex flex-col min-h-0" style={{ width: '100%', maxWidth: single ? 480 : undefined, justifySelf: single ? 'center' : undefined, alignSelf: 'start', gridColumn: single ? '1 / -1' : undefined, gridRow: single ? '1 / -1' : undefined }}>
+      className="ames-piece-tile text-center flex flex-col min-h-0 w-full">
       <div className="ames-piece-image w-full flex items-center justify-center overflow-hidden">
         <img src={['demo-pave-solitaire','ames-pear-drop-earrings','ames-tennis-bracelet'].includes(piece.assetId)
           ? '/ames-engine/'+piece.assetId+'/web/'+(piece.assetId==='ames-tennis-bracelet'?'poster-tile.webp':'poster-v2.webp') : piece.thumbnail || piece.heroImage}
@@ -60,6 +64,8 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
         {!price && piece.inquiryState && <span className="shrink-0" style={{ fontSize: 11, color: '#ffffff' }}>{piece.inquiryState}</span>}
       </div>
     </button>
+    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" kind="piece" code={piece.assetId} name={piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} /></span>
+    </div>
   );
 }
 
@@ -73,10 +79,12 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
   const price = boutiquePrice(piece.price);
   const options=collection.active?collection.configuration:[design.metal,design.colour||'Original stones',(ring||piece.category==='necklace')&&design.cut,piece.category==='watch'&&design.shape,piece.category==='watch'&&design.strap,piece.category==='watch'&&design.strap==='leather'&&design.leather,!collection.active&&design.colour&&design.mixed&&'Colour on feature stones, with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const hasOptions=!piece.listing&&(customizable||collection.active);
+  const stage = useRef<HTMLDivElement>(null);
   const knownSpecs = Object.entries(piece.essentialSpecs).filter(([key, value]) => !['physicalScaleConfirmed', 'unitMeaning', 'manufacturingReady'].includes(key) && value !== null && value !== undefined && value !== 'unknown');
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain pt-20" data-boutique-detail={piece.assetId}>
-      <div className="ames-jewelry-stage relative shrink-0 mx-auto w-full" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
+      <span hidden data-ring-photo />{/* keeps the 3D picture readable, for Share this look */}
+      <div ref={stage} className="ames-jewelry-stage relative shrink-0 mx-auto w-full" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
         <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute top-3 left-5 z-10 flex items-center justify-center w-11 h-11 rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
@@ -86,7 +94,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
             fallbackTitle={piece.name} fallbackSubtitle="3D preview unavailable" style={{ width: '100%', height: '100%' }} />}</FittingHand>
       </div>
       <div className="ames-piece-info shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
-        <PieceDetails title={collection.title||t(piece.name)}>
+        <PieceDetails title={collection.title||t(piece.name)} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} />}>
         {piece.category==='watch' && <WatchMovement/>}
         {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
             price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
@@ -109,7 +117,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
         {piece.availabilityState && <p style={{ marginTop: 4, fontSize: 11, color: '#ffffff' }}>{piece.availabilityState}</p>}
         <div className="mt-4 space-y-3">{piece.listing?.price && piece.listing.stock !== 0 && <PurchaseActions assetId={piece.assetId} />}{piece.listing&&<FollowJeweller target={'listing:'+piece.listing.id}/>}</div>
         {/* Save, comments and SAME together in one row instead of scattered links and pills. */}
-        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2" data-piece-actions><ShareLook stage={stage} name={collection.title||t(piece.name)} configuration={hasOptions ? options : ''} link={() => wishLink(location.origin, { kind: 'piece', code: piece.assetId })} /><SavePiece assetId={piece.assetId} /><button type="button" onClick={onAskSame} className="ames-pill inline-flex items-center min-h-11 rounded-full px-5 text-[12px]">Ask SAME</button></div>
         </PieceDetails>
       </div>
     </div>
@@ -153,6 +161,16 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   const [category, setCategory] = useState<BoutiqueCategory>('ring');
   const [selected, setSelected] = useState<BoutiquePiece | null>(null);
   const [design, setDesign] = useState<CustomDesign | null>(null);
+  const [designChoice, setDesignChoice] = useState<Record<string, string> | undefined>();   // a design opened from a wishlist or shared link, in its choices
+  const wishlist = useWishlist();
+  useWishlistPriceWatch();
+  const wishNews = wishlist.some(w => w.news);
+  // open a hearted piece as it was hearted: a design in its choices, a Boutique piece by its asset id
+  const openWish = (w: Pick<WishItem, 'kind' | 'code' | 'choice'>) => {
+    if (w.kind === 'design') { const d = CUSTOM_DESIGNS.find(x => x.code === w.code); if (d) { setCategory(d.category); setCollection(null); setSelected(null); setDesignChoice(w.choice); setDesign(d); } return; }
+    const p = pieces.find(x => x.assetId === w.code); if (p) { if (p.category) setCategory(p.category); setCollection(null); setDesign(null); setSelected(p); } else setAskedPiece(w.code);
+  };
+  const [askedPiece, setAskedPiece] = useState<string | null>(null);   // a piece link that arrived before the catalogue
   const [collection, setCollection] = useState<CollectionEntry | null>(null);
   // the customer's own collection, kept while they open it and come back to change it
   const [creation, setCreationState] = useState<Creation>({ picks: [], gem: 'Diamond' });
@@ -176,6 +194,10 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
     try { const list = readSaved(localStorage.getItem('ames-my-collections'), catalogue); if (list.length) queueMicrotask(() => setSavedState(list)); } catch {}
     // a link straight to a category (/app?category=watch), as the house landing page uses
     const asked = new URLSearchParams(location.search).get('category');
+    // a wishlist or shared look link: /app?design=R7&choice={…} or /app?piece=asset-id
+    const q = new URLSearchParams(location.search), askedDesign = CUSTOM_DESIGNS.find(d => d.code === q.get('design'));
+    if (askedDesign) queueMicrotask(() => { setCategory(askedDesign.category); setDesignChoice(readChoice(q.get('choice'), askedDesign.options)); setDesign(askedDesign); });
+    if (q.get('piece')) queueMicrotask(() => setAskedPiece(q.get('piece')));
     if (!shared && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
     const start = shared ?? saved; if (!start) return;
     queueMicrotask(() => {
@@ -201,6 +223,10 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   }, []);
 
   useEffect(() => {
+    const match = pieces.find(piece => piece.assetId === askedPiece);
+    if (match) queueMicrotask(() => { setSelected(match); if (match.category) setCategory(match.category); setAskedPiece(null); });
+  }, [askedPiece, pieces]);
+  useEffect(() => {
     const match = pieces.find(piece => piece.assetId === highlightAssetId);
     if (match) queueMicrotask(() => { setSelected(match); if (match.category) setCategory(match.category); });
   }, [highlightAssetId, pieces]);
@@ -214,13 +240,16 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   }
 
   return (
-    <div data-boutique-panel className="flex-1 min-h-0 flex flex-col" style={{ background: 'transparent' }}>
+    <div data-boutique-panel className="relative flex-1 min-h-0 flex flex-col" style={{ background: 'transparent' }}>
+      {/* price news floats just above the categories, over the page, never in its flow (it would reflow a featured piece) */}
+      {category !== 'wishlist' && !design && !selected && !collection && <div className="pointer-events-none absolute inset-x-0 z-30" style={{ bottom: 60 }}><div className="pointer-events-auto"><WishlistNews onOpen={() => changeCategory('wishlist')} /></div></div>}
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
       {collection ? <CollectionView key={collection.id === 'my-creation' ? `${collection.id}-${opened}` : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
         onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : undefined}
-        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code} design={design} onClose={() => setDesign(null)} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
+        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-featured-design={category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 1 || undefined} data-boutique-scroll>
+          {category === 'wishlist' && <WishlistView onOpen={openWish} />}
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
             <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
               onCreate={() => openCreation(creation)} />
@@ -229,7 +258,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
             <h3 className="mb-3 mt-6 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Or begin with a house collection')}</h3>
             <div className="grid gap-4 sm:grid-cols-2">{activeCollections().map(c => <CollectionCard key={c.id} entry={c} onOpen={() => setCollection(c)} />)}</div>
           </section>}
-          {category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 0 && <div className="h-full flex items-center justify-center px-8 text-center" style={{ color: '#ffffff', fontSize: 13 }}>No pieces in this category yet.</div>}
+          {category !== 'collections' && category !== 'wishlist' && groups.length === 0 && designsInCategory(category).length === 0 && <div className="h-full flex items-center justify-center px-8 text-center" style={{ color: '#ffffff', fontSize: 13 }}>No pieces in this category yet.</div>}
           {groups.map((group, index) => <section key={`${category}-${index}`} data-boutique-group={index}
             className="ames-compact-collection px-4 sm:px-8 mx-auto"
             style={{ maxWidth: 760 }}>
@@ -249,6 +278,14 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
       <nav className="shrink-0 flex items-center justify-start sm:justify-center gap-4 sm:gap-7 px-3 overflow-x-auto" style={{ minHeight: 52, borderTop: '1px solid rgba(238,247,244,0.12)', scrollbarWidth: 'none' }} aria-label="Boutique categories">
         {boutiqueCategories(pieces).map(item => <button key={item.key} type="button" onClick={() => changeCategory(item.key)} aria-current={category === item.key ? 'page' : undefined}
           className="shrink-0" style={{ fontFamily: "var(--font-satoshi)", lineHeight: 1.4, borderBottom: category === item.key ? '1px solid rgba(238,247,244,0.7)' : '1px solid transparent', paddingBottom: 1 }}>{t(item.label)}</button>)}
+        {/* the wishlist, with its count and a dot while a price change is unseen */}
+        <button type="button" onClick={() => changeCategory('wishlist')} aria-current={category === 'wishlist' ? 'page' : undefined} data-wishlist-tab
+          aria-label={`${t('Wishlist')}${wishlist.length ? `, ${wishlist.length}` : ''}${wishNews ? `, ${t('new prices')}` : ''}`}
+          className="relative inline-flex shrink-0 items-center gap-1" style={{ fontFamily: "var(--font-satoshi)", lineHeight: 1.4, borderBottom: category === 'wishlist' ? '1px solid rgba(238,247,244,0.7)' : '1px solid transparent', paddingBottom: 1 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={wishlist.length ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 3 1.3-1.9 2.9-3 4.9-3 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" /></svg>
+          {t('Wishlist')}{wishlist.length > 0 && <span className="text-[11px] opacity-80">{wishlist.length}</span>}
+          {wishNews && <span aria-hidden className="absolute -right-2 -top-0.5 h-2 w-2 rounded-full" style={{ background: '#ffffff', boxShadow: '0 0 0 2px rgba(0,0,0,.25)' }} />}
+        </button>
       </nav>
     </div>
   );
