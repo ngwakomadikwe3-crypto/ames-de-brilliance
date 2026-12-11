@@ -12,7 +12,7 @@ import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import { HouseChoices } from './HouseChoices';
 import { wornUrl } from '../lib/ar/jewel-dress';
-import { gemOfChoice } from '../lib/creation';
+import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
 import CollectionScene from './CollectionScene';
 import SampleQuote from './SampleQuote';
 import { DesignThumb } from './CustomDesigns';
@@ -23,7 +23,7 @@ import { SET_PLACES, applyShared, bundlePrice, packageRequest, pickedCodes, reso
 
 const FullSetTryOn = dynamic(() => import('./FullSetTryOn'), { ssr: false });
 
-const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch' };
+const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch', accessory: 'Watch roll' };
 const SAME = '__set', MIXED = '__mixed', NONE = '__none';
 const MIXED_LABEL: Record<string, string> = { metal: 'Mixed metals', stones: 'Mixed stones', accent: 'Mixed accents' };
 const METAL_SHORT = (m: string) => m.replace(/^925 silver.*/, 'Silver').replace(/^18k /, '').replace(/^./, c => c.toUpperCase());
@@ -38,13 +38,17 @@ const canRun3D = () => webglAnswer ??= probeWebgl();
 const probeWebgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
 /** catalogue: the designs the set can hold. A customer's own creation passes the Boutique pieces with the designs. */
-export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS, onShare }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[];
-  /** a customer's own creation: share it as it stands now (pieces swapped in, stone chosen) */
-  onShare?: (picks: string[], gem: string, metal?: string) => Promise<string> }) {
+export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS, onShare, onSave }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[];
+  /** a customer's own creation: share it as it stands now (pieces swapped in, stone chosen, its name and each piece's choices) */
+  onShare?: (c: CreationData) => Promise<string>;
+  /** a customer's own creation: keep it in My collections (returns the name it was saved under) */
+  onSave?: (c: CreationData) => string }) {
   const { t } = useAtelierLanguage();
   const [picks, setPicks] = useState<Picks>(() => startingPicks(entry, catalogue));
   const designs = useMemo(() => pickedCodes(picks).map(code => catalogue.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks, catalogue]);
-  const [state, setState] = useState<{ shared: Choice; overrides: Record<string, Choice> }>(() => ({ shared: { ...(entry.defaults ?? {}) }, overrides: {} }));
+  const [state, setState] = useState<{ shared: Choice; overrides: Record<string, Choice> }>(() => ({ shared: { ...(entry.defaults ?? {}) }, overrides: { ...(entry.overrides ?? {}) } }));
+  const [name, setName] = useState(entry.id === 'my-creation' && entry.name !== 'My creation' ? entry.name : '');
+  const [saveNote, setSaveNote] = useState('');
   const [sheet, setSheet] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const [discount, setDiscount] = useState<number | null>(null), [staff, setStaff] = useState(false);
@@ -58,9 +62,12 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const resolved = useMemo(() => resolveSet(designs, state.shared, state.overrides), [designs, state]);
   const configs = useMemo(() => Object.fromEntries(resolved.map(p => [p.code, designConfiguration(designs.find(d => d.code === p.code)!, p.choice)])), [resolved, designs]);
 
+  // The jewellery is laid out in 3D; an accessory (the AMES watch roll, ten times a ring's size) is in the set, its
+  // price and its quote, and shows in the strip of pieces, but not in the still life or the try-on.
+  const worn = designs.filter(d => d.category !== 'accessory');
   // 3D when every piece has its model and the device runs WebGL; otherwise the stills
-  const missing = designs.filter(d => !d.glb).map(d => d.code);
-  const why = missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
+  const missing = worn.filter(d => !d.glb).map(d => d.code);
+  const why = !worn.length ? 'Add a piece of jewellery to see the set on the silk' : missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
   const view3d: 'pending' | 'on' | 'off' = why ? 'off' : webgl === null ? 'pending' : 'on';
   // the house's set discount (owner setting, default 10 %)
   useEffect(() => {
@@ -89,11 +96,16 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
 
   const price = bundlePrice(resolved.map(p => prices[p.code + '|' + configs[p.code]] ?? null), discount ?? 10);
   const request = packageRequest(entry, resolved.map(p => ({ code: p.code, name: p.design.name, configuration: configs[p.code] })), price);
-  const scenePieces = designs.filter(d => d.glb).map(d => {
+  const scenePieces = worn.filter(d => d.glb).map(d => {
     const r = resolved.find(p => p.code === d.code)!;
     return { code: d.code, category: d.category, glb: d.glb!, metal: r.choice.metal, accent: r.choice.accent ?? 'None', included: true, allStones: !!d.poster };
   });
-  const canTry = TRY_ON_ENABLED && designs.length > 0 && designs.every(d => d.glb);
+  // the customer's own collection as it stands now: pieces, stone, metal, name, and each piece's own choices
+  const current = (): CreationData => {
+    const codes = pickedCodes(picks), choices = Object.fromEntries(Object.entries(state.overrides).filter(([code]) => codes.includes(code)));
+    return { picks: codes, gem: gemOfChoice(state.shared.accent), ...(state.shared.metal ? { metal: state.shared.metal } : {}), ...(name.trim() ? { name: name.trim() } : {}), ...(Object.keys(choices).length ? { choices } : {}) };
+  };
+  const canTry = TRY_ON_ENABLED && worn.length > 0 && worn.every(d => d.glb);
   const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code));
 
   // the value a whole-set row shows: the choice every piece shares, or "Mixed" when pieces differ
@@ -118,7 +130,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
           ? (trySet ? <div className="h-full" aria-hidden /> /* one scene at a time: the still life rests while the set is tried on */
             : <CollectionScene pieces={scenePieces} onFallback={w => setSceneFailed(w || 'The 3D set could not load')} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
-              {designs.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
+              {worn.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
         {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
       </div>
@@ -127,7 +139,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 720 }}>
         <PieceDetails
           eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {t('Made to order')}{customised ? ` · ${t('your set')}` : ''}</p>}
-          title={t(entry.name)}
+          title={entry.id === 'my-creation' ? (name.trim() || t('My creation')) : t(entry.name)}
           always={<>
             {/* the pieces in the set, floating; tap one to make it yours */}
             <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this set')} data-set-strip>
@@ -136,14 +148,21 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
                   className="flex w-[22%] min-w-[72px] shrink-0 flex-col items-center text-center" aria-label={`${t(d.name)}: ${t('make it yours')}`} data-set-piece={d.code}>
                   <span className="block h-20 w-full"><DesignThumb design={d} sizes="96px" /></span>
                   <span className="mt-1 text-[11px] leading-tight text-white">{t(d.name)}</span>
-                  <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t(METAL_SHORT(resolved.find(p => p.code === d.code)?.choice.metal ?? ''))}</span>
+                  <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t((c => c?.metal ? METAL_SHORT(c.metal) : c?.leather ?? c?.colour ?? '')(resolved.find(p => p.code === d.code)?.choice))}</span>
                 </button>
               ))}
             </div>
-            {onShare && <div className="mt-2 flex items-center gap-3">
-              <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
-                onClick={async () => { const r = await onShare(pickedCodes(picks), gemOfChoice(state.shared.accent), state.shared.metal); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>
-              <span className="text-[11px] text-white/80" role="status" aria-live="polite">{shareNote}</span>
+            {(onShare || onSave) && <div className="mt-3" data-creation-own>
+              <label className="block text-[11px] text-white/80" htmlFor="ames-collection-name">{t('Name your collection')}</label>
+              <input id="ames-collection-name" value={name} maxLength={NAME_MAX} onChange={e => { setName(e.target.value); setSaveNote(''); }} placeholder={t('My creation')}
+                className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} data-collection-name />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {onSave && <button type="button" disabled={!designs.length} className="min-h-10 rounded-full px-4 text-[13px] font-medium disabled:opacity-40" style={bubble} data-collection-save
+                  onClick={() => { const saved = onSave(current()); setSaveNote(`${t('Saved to My collections as')} “${saved}”`); }}>{t('Save to My collections')}</button>}
+                {onShare && <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
+                  onClick={async () => { const r = await onShare(current()); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>}
+                <span className="text-[11px] text-white/80" role="status" aria-live="polite">{saveNote || shareNote}</span>
+              </div>
             </div>}
             <MakeItYours summary={summary} open={sheet} onOpenChange={setSheet}>
               <section className="pt-1" aria-label={t('For the whole set')} data-set-choices>
@@ -207,7 +226,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
       </div>
 
       {trySet && <FullSetTryOn title={entry.name} onClose={() => setTrySet(false)}
-        pieces={designs.map(d => ({ code: d.code, name: d.name, category: d.category,
+        pieces={worn.map(d => ({ code: d.code, name: d.name, category: d.category,
           // worn as chosen: the set's metal and stone (every stone of a Boutique piece, the accents of a design)
           glb: wornUrl(d.glb!, { metal: scenePieces.find(p => p.code === d.code)?.metal, stone: scenePieces.find(p => p.code === d.code)?.accent, all: !!d.poster }), detachable: d.convertible?.parts.detachable, wearLabels: d.convertible?.stateLabels }))} />}
     </div>

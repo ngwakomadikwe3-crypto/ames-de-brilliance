@@ -16,6 +16,8 @@ export interface CollectionEntry {
   pieces: string[];
   /** Shared choices the set opens with, e.g. { accent: 'Sapphire' } for an all-sapphire set. */
   defaults?: Choice;
+  /** Each piece's own choices the set opens with (a customer's saved or shared collection). */
+  overrides?: Record<string, Choice>;
   /** Seasonal window (ISO dates, inclusive). Outside it the collection is not listed. */
   season?: { from?: string; until?: string; label?: string };
   /** Hero still-life arrangement in the 3D scene (optional; a standard layout is used otherwise). */
@@ -23,7 +25,7 @@ export interface CollectionEntry {
 }
 
 /** The places in a set, in the order they are shown; each holds one design or is left empty. */
-export const SET_PLACES = ['necklace', 'earrings', 'ring', 'bracelet', 'watch'] as const;
+export const SET_PLACES = ['necklace', 'earrings', 'ring', 'bracelet', 'watch', 'accessory'] as const;   // accessory: the AMES watch roll to keep the set in
 export type Picks = Record<string, string | null>;
 
 /** The set as the collection presents it: each place holds the collection's design for it, other places empty. */

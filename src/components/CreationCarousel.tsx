@@ -6,9 +6,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useAtelierLanguage } from './AtelierLanguage';
 import type { CustomDesign } from '../lib/custom-designs';
-import { CREATION_GEMS, gemPoster, pickInto, placeName } from '../lib/creation';
+import { CREATION_GEMS, gemPoster, pickInto, placeName, type CreationData } from '../lib/creation';
+import { STONE_TINT } from '../lib/house-stones';
 
-export type Creation = { picks: string[]; gem: string; metal?: string };
+export type Creation = CreationData;
 type Card = { id: string; name: string; label: string; image: string; tile?: string };
 
 /** Every card sits on one full ring seen from a little above, as in a showroom carousel: the front arc large and
@@ -29,7 +30,7 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
   const cards: Card[] = useMemo(() => source === 'pieces'
     ? catalogue.map(d => ({ id: d.code, name: d.name, label: placeName(d.category) + (d.poster ? '' : ' · ' + 'Made to order'),
         image: d.poster ?? `/atelier/designs/${d.code}/tile-v3.webp` }))
-    : CREATION_GEMS.map(g => ({ id: g.name, name: g.name, label: g.note, image: gemPoster(g.id) })), [catalogue, source]);
+    : CREATION_GEMS.filter(g => g.card).map(g => ({ id: g.name, name: g.name, label: g.note, image: gemPoster(g.id) })), [catalogue, source]);
   const n = cards.length;
 
   // the ring's turn: `pos` eases toward `target`; dragging moves both together
@@ -194,7 +195,8 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
           ))}
           <div role="listitem" className="w-16 shrink-0 text-center" data-creation-gem={gem.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={gemPoster(gem.id)} alt="" className="h-16 w-16 rounded-full object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
+            {gem.card ? <img src={gemPoster(gem.id)} alt="" className="h-16 w-16 rounded-full object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
+              : <span aria-hidden className="block h-16 w-16 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #ffffff, ${STONE_TINT[gem.name] ?? '#ffffff'} 55%)`, border: '1px solid rgba(255,255,255,0.2)' }} />}
             <span className="mt-1 block text-[10px] leading-tight">{t(gem.name)}</span>
           </div>
           {!picked.length && <p className="self-center text-[11px] text-white/75">{t('Add a piece from the ring above to begin.')}</p>}

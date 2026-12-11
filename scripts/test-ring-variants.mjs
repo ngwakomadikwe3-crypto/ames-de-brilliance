@@ -68,7 +68,10 @@ test('the app picks the variant, then adds the live metal, centre stone and side
   assert.match(live, /if \(side\) q\.set\('side', side\);/);
   // the stone codes must be ones the engine knows (an unknown code silently shows as diamond)
   const engine = read('node_modules/ames-engine/src/engine/materials/PhysicalStudioGem.ts');
-  for (const id of live.match(/ACCENT_GEM[^;]*/)[0].match(/stone-[a-z-]+/g)) assert.ok(engine.includes(`'${id}'`), id);
+  assert.match(live, /ACCENT_GEM: Record<string, string> = STONE_ID;/);   // the 36 stones live in src/lib/house-stones.ts
+  const ids = read('src/lib/house-stones.ts').match(/id: 'stone-[a-z-]+'/g).map(m => m.slice(5, -1));
+  assert.equal(ids.length, 36);
+  for (const id of ids) assert.ok(engine.includes(`'${id}'`), id);
   assert.match(read('scripts/prepare-gem-side.mjs'), /!\/accent\/i\.test\(o\.name\)\)o\.userData\.ames_gemstone_id=amesGemSide/);
   assert.match(read('package.json'), /prepare-gem-accent\.mjs && node scripts\/prepare-gem-side\.mjs/);
   for (const code of ['R1', 'R2', 'R5', 'R6', 'R7', 'R8', 'R9']) assert.match(designs.slice(designs.indexOf(`code: '${code}'`)).split('\n  },')[0], /METAL, RING_SIZE[\s\S]*CENTRE_STONE, SIDE_STONES\]/, code);

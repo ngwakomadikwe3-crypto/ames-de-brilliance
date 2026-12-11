@@ -1,5 +1,6 @@
 import { Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, Quaternion, Vector3, type Material, type MeshStandardMaterial, type Object3D } from 'three';
 import { brilliantGeometry } from './brilliant';
+import { STONE_TINT } from '../house-stones';
 // Jewellery materials for live views: stones refract with fire, polished metal, see-through watch glass, and the
 // pavé the models store as a layout set as instanced stones.
 /** The house metals as worn (colour, and the least roughness the finish keeps). */
@@ -8,8 +9,7 @@ const METALS: Record<string, { color: string; rough: number }> = {
   platinum: { color: '#e6e6e4', rough: 0.06 }, palladium: { color: '#dddcd8', rough: 0.07 }, 'black-zirconium': { color: '#3c3d41', rough: 0.2 },
 };
 /** The house stones as worn and on the silk ('None' = as designed). */
-export const STONE_COLOURS: Record<string, string | null> = { None: null, Sapphire: '#2a52d8', Ruby: '#c8143c', Emerald: '#0f9d5f',
-  Amethyst: '#8b4fd0', Aquamarine: '#72c6e0', Morganite: '#f2a7b4' };
+export const STONE_COLOURS: Record<string, string | null> = STONE_TINT;
 /** A set's metal names (custom designs) as the metals pieces are worn in. */
 const SET_METAL: [RegExp, string][] = [[/rose gold/i, 'rose-gold'], [/yellow gold/i, 'gold'], [/white gold/i, 'white-gold'], [/platinum/i, 'platinum'],
   [/palladium/i, 'palladium'], [/zirconium/i, 'black-zirconium'], [/silver/i, 'platinum']];

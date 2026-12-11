@@ -6,6 +6,7 @@
 // permanent fallback after: if the GLB is missing, fails, or the device cannot run the viewer, these show.
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import { RING_STONES } from './design-live';
+import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json';
 
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1';
@@ -44,7 +45,8 @@ const img = (code: DesignCode, view: string) => ((manifest as Record<string, Rec
 export const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
 const STONES: DesignOption = { key: 'stones', label: 'Stones', choices: ['Moissanite', 'Natural diamond'] };
 const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] };
-const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', 'Sapphire', 'Ruby', 'Emerald'] };
+// Accents: any house stone (Dec 2026, so a set can be all one stone); 'None' keeps the diamonds as designed.
+const ACCENT: DesignOption = { key: 'accent', label: 'Accent stones', choices: ['None', ...STONE_NAMES.filter(n => n !== 'Diamond')] };
 /** The order templates' centre stone, shown live on the piece (the centre stone's node is named "... accent"). */
 const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choices: RING_STONES };
 /** The colour of the stones around the centre (halo, pavé, shoulders, a band's row), shown live on the piece. */

@@ -3,6 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+// the app's modules import each other without extensions (Next resolves them); let the test runner do the same
+import { register } from 'node:module';
+register('data:text/javascript,' + encodeURIComponent("export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c); throw e; } }"));
 const C = await import('../src/lib/creation.ts');
 const L = await import('../src/lib/collection-logic.ts');
 // the designs, as data (custom-designs.ts imports JSON the test runner does not load): codes, places and options
@@ -18,14 +21,16 @@ const house = [
 const cat = C.creationCatalogue(house, DESIGNS);
 
 test('the places agree with the collections', () => assert.deepEqual(C.PLACES, [...L.SET_PLACES]));
-test('the carousel offers every Boutique piece of a set place and every made-to-order design, no accessories', () => {
+test('the carousel offers every Boutique piece of a set place and every made-to-order design; the watch roll as the made-to-order A1 only', () => {
   const codes = cat.map(d => d.code);
   assert.ok(codes.includes('demo-pave-solitaire') && codes.includes('ames-tennis-bracelet') && codes.includes('W1') && codes.includes('E2'));
-  assert.ok(!codes.includes('ames-watch-roll'));
+  assert.ok(!codes.includes('ames-watch-roll') && codes.includes('A1'));
   assert.equal(new Set(codes).size, codes.length);
   const ring = cat.find(d => d.code === 'demo-pave-solitaire');
   assert.equal(ring.poster, '/ames-engine/demo-pave-solitaire/web/poster-v2.webp');
-  assert.deepEqual(ring.options.find(o => o.key === 'accent').choices, ['None', 'Sapphire', 'Ruby', 'Emerald', 'Amethyst', 'Aquamarine', 'Morganite']);
+  const stones = ring.options.find(o => o.key === 'accent').choices;
+  assert.equal(stones[0], 'None'); assert.equal(stones.length, 36);   // every house stone but plain diamond (None keeps them as designed)
+  assert.ok(stones.includes('Champagne diamond') && stones.includes('Paraíba tourmaline') && !stones.includes('Diamond'));
 });
 test('one piece per place: a second bracelet replaces the first; tapping again takes it out', () => {
   let r = C.pickInto([], cat, 'ames-tennis-bracelet');
@@ -54,4 +59,50 @@ test('the app wires it: the carousel in Collections, the creation with its catal
   assert.ok(panel.includes('<CreationCarousel') && panel.includes("catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}"));
   assert.match(readFileSync('src/components/FullSetTryOn.tsx', 'utf8'), /WRIST = \['watch', 'bracelet', 'ring'\]/);
   assert.ok(readFileSync('src/components/CollectionScene.tsx', 'utf8').includes('ring: { x:'));
+});
+
+test('every house stone can set a creation; the carousel shows the ones with a studio card', () => {
+  assert.equal(C.CREATION_GEMS.length, 36); assert.equal(C.CREATION_GEMS[0].name, 'Diamond');
+  assert.ok(C.CREATION_GEMS.filter(g => g.card).length >= 26);
+  assert.equal(C.readCreation('?creation=W1&stone=Tanzanite', cat).gem, 'Tanzanite');
+  assert.match(C.creationEntry(['W1'], cat, 'Smoky quartz').description, /set with smoky quartz\./);
+});
+test('the watch roll joins a set in its own place, one per set', () => {
+  const entry = C.creationEntry(['A1', 'W1', 'N2'], cat, 'Ruby');
+  assert.deepEqual(entry.pieces, ['N2', 'W1', 'A1']);
+  assert.equal(L.startingPicks(entry, cat).accessory, 'A1');
+  assert.deepEqual(L.pickedCodes(L.startingPicks(entry, cat)), ['N2', 'W1', 'A1']);
+});
+test('a creation keeps its name and each piece\'s own choices, through a link and back', () => {
+  const choices = { W1: { metal: '18k rose gold' }, N2: { length: '45 cm' } };
+  const url = C.creationLink('https://x', ['W1', 'N2'], 'Sapphire', '18k white gold', { name: '  Our   anniversary ', choices });
+  const back = C.readCreation(new URL(url).search, cat);
+  assert.equal(back.name, 'Our anniversary'); assert.deepEqual(back.choices, choices); assert.equal(back.metal, '18k white gold');
+  const entry = C.creationEntry(back.picks, cat, back.gem, back.metal, back);
+  assert.equal(entry.name, 'Our anniversary'); assert.deepEqual(entry.overrides, choices);
+  // a link cannot carry choices for pieces not in it, or anything but short text
+  const bad = C.readCreation('?creation=W1&choices=' + encodeURIComponent(JSON.stringify({ W1: { metal: 5, a: 'b' }, ZZ: { x: 'y' } })), cat);
+  assert.deepEqual(bad.choices, { W1: { a: 'b' } });
+  assert.equal(C.readCreation('?creation=W1&choices=%7Bnot-json', cat).choices, undefined);
+  assert.equal(C.creationEntry(['W1'], cat, 'Diamond').name, 'My creation');
+});
+test('My collections: save, update by id, name the unnamed, remove, read back from storage', () => {
+  let { list, saved } = C.saveCollection([], { picks: ['W1'], gem: 'Ruby', name: 'Evening' }, new Date('2026-12-11T10:00:00Z'));
+  assert.equal(saved.name, 'Evening'); assert.equal(list.length, 1);
+  ({ list } = C.saveCollection(list, { picks: ['W1', 'N2'], gem: 'Ruby', name: 'Evening, two', id: saved.id }));
+  assert.equal(list.length, 1); assert.deepEqual(list[0].picks, ['W1', 'N2']); assert.equal(list[0].name, 'Evening, two');
+  const second = C.saveCollection(list, { picks: ['B1'], gem: 'Diamond' }, new Date('2026-12-11T11:00:00Z'));
+  assert.equal(second.saved.name, 'My collection 2'); assert.equal(second.list[0].id, second.saved.id);
+  const back = C.readSaved(JSON.stringify([...second.list, { id: 'gone', picks: ['NOPE'] }, 'junk']), cat);
+  assert.deepEqual(back.map(c => c.name), ['My collection 2', 'Evening, two']);
+  assert.deepEqual(C.removeCollection(back, second.saved.id).map(c => c.name), ['Evening, two']);
+  assert.deepEqual(C.readSaved('not json', cat), []);
+  let many = []; for (let i = 0; i < 20; i++) many = C.saveCollection(many, { picks: ['W1'], gem: 'Diamond', id: 'x' + i }).list;
+  assert.equal(many.length, C.SAVED_MAX);
+});
+test('the app wires My collections: save and share carry the whole creation, saved ones reopen', () => {
+  const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8'), view = readFileSync('src/components/CollectionView.tsx', 'utf8');
+  assert.ok(panel.includes('<MyCollections') && panel.includes("'ames-my-collections'") && panel.includes('saveCollection(saved, { ...c, id: openSaved'));
+  assert.ok(view.includes('data-collection-name') && view.includes('data-collection-save') && view.includes('overrides: { ...(entry.overrides'));
+  assert.ok(view.includes("const worn = designs.filter(d => d.category !== 'accessory')"));
 });
