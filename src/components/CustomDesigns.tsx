@@ -111,6 +111,8 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     return () => watch.disconnect();
   }, [mode]);
   useEffect(() => { if (design.glb && !canRun3D()) setMode('photos'); }, [design.glb]);
+  // A new choice (metal, stone, cut) is a new model: give the 3D another go rather than staying on the fallback.
+  useEffect(() => { if (design.glb && canRun3D()) setMode('3d'); }, [live, design.glb]);
   // Convertible pieces: the detachable element is a separate part of the model, hidden for the stud-only look.
   const detachable = design.convertible?.parts.detachable;
   useEffect(() => {
@@ -128,6 +130,16 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     const watch = new MutationObserver(check); watch.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-viewer-state'] });
     check(); return () => watch.disconnect();
   }, [mode]);
+  // No renders to fall back to (the order-template rings and most new pieces): the piece's own cut-out, with a way
+  // back to 3D, never a dead "on its way" placeholder (Dec 2026 ring audit).
+  if ((mode === 'photos' || !design.glb) && design.glb && !design.images.front)
+    return (
+      <div className="relative flex h-full w-full flex-col items-center justify-center" data-design-fallback={design.code}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} className="min-h-0 w-full flex-1 object-contain" />
+        {canRun3D() && <button type="button" className="ames-pill mt-2 min-h-9 shrink-0 rounded-full px-4 text-[12px]" onClick={() => setMode('3d')}>Show in 3D again</button>}
+      </div>
+    );
   if (mode === 'photos' || !design.glb) return <DesignGallery design={design} wear={wear} eager={eager} />;
   return (
     <div ref={host} className="relative h-full w-full">
