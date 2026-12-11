@@ -3,7 +3,7 @@ export const LANDING_BACKGROUNDS = [
   { id: 'emerald', name: 'Emerald', swatch: '#1d7765' },
   { id: 'sapphire', name: 'Sapphire', swatch: '#1d4f8f' },
   { id: 'burgundy', name: 'Burgundy', swatch: '#6e2a3d' },
-  { id: 'pink', name: 'Pink', swatch: '#e0609f' },
+  { id: 'pink', name: 'Pink', swatch: '#ec2f8f' },
   { id: 'dark', name: 'Dark', swatch: '#2b2c30' },
   { id: 'white', name: 'White', swatch: '#f1efec' },
 ] as const;

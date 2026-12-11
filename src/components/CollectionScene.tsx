@@ -38,7 +38,7 @@ const SPOT: Record<string, { x: number; z: number; turn: number }> = {
 const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
   Emerald: { backdrop: '#062a21', cloth: '#063526', sheen: '#2f9e76', sky: '#e9fff6', ground: '#0b3328' },
   Burgundy: { backdrop: '#2a0b15', cloth: '#3d1322', sheen: '#a3405f', sky: '#fff0f3', ground: '#33101c' },
-  Pink: { backdrop: '#823a60', cloth: '#a94576', sheen: '#f27ab4', sky: '#fff0f6', ground: '#94406a' },
+  Pink: { backdrop: '#7d0b4a', cloth: '#a8106a', sheen: '#ff6fb8', sky: '#fff0f6', ground: '#9b0f5c' },
   Sapphire: { backdrop: '#04112e', cloth: '#07204f', sheen: '#4a86d4', sky: '#eef4ff', ground: '#0a1f45' },
   Dark: { backdrop: '#141517', cloth: '#1e2023', sheen: '#6d7178', sky: '#f2f2f2', ground: '#1a1b1e' },
   White: { backdrop: '#cbc9c5', cloth: '#dcdad6', sheen: '#ffffff', sky: '#ffffff', ground: '#b9b6b1' },

@@ -1289,17 +1289,13 @@ html:is([data-silk=white],[data-silk=dark],[data-silk=burgundy],[data-silk=sapph
 .ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile .ames-piece-image { height:clamp(220px, calc(100dvh - 330px), 640px); }
 .ames-app-shell [data-featured-design] [data-custom-designs] .ames-piece-tile img { object-position:center bottom; }
 
-/* Pink silk (Dec 2026): the burgundy satin's folds turned to a clear pink (the same tone as the pink landing film), light enough to read as pink, deep enough that
+/* Pink silk (Dec 2026): the burgundy satin's folds turned to a vivid fuchsia pink with crisp folds (a muted pink read as fog) (the same tone as the pink landing film), light enough to read as pink, deep enough that
    the House's white text and white bubbles stay legible. */
 .ames-app-shell[data-silk=pink] { --ames-fabric-photo:
-    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #76294fce 64%, #a7336de8 67%, #eba2c7c4 69%, #c73a80d9 71%, transparent 75%),
-    radial-gradient(ellipse 97% 122% at 105% 114%, #902f5f 15%, #b43675 30%, #d8649e 34%, #e58ab7 35%, #c83c82 37%, #842c58 42%, transparent 52%),
-    radial-gradient(ellipse 96% 152% at -15% -22%, #7e2a54 34%, #c5387f 48%, #da6aa2 51%, #a3326b 54%, #7a2952 60%, #b53676 65%, #e07bae 68%, #c2387d 71%, #7c2a53 82%); --silk-surface:#94406a; --silk-ink:#f5f5f5; color-scheme:dark; }
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #940953ce 64%, #ee0f86e8 67%, #fbbcddc4 69%, #f348a4d9 71%, transparent 75%),     radial-gradient(ellipse 97% 122% at 105% 114%, #c40d6f 15%, #f12692 30%, #f9a3d1 34%, #fbbcdd 35%, #f44da6 37%, #ae0b62 42%, transparent 52%),     radial-gradient(ellipse 96% 152% at -15% -22%, #a20a5b 34%, #f343a1 48%, #faafd7 51%, #e70f82 54%, #9b0a57 60%, #f12894 65%, #fbbcdd 68%, #f33e9f 71%, #a00a5a 82%); --silk-surface:#9b0f5c; --silk-ink:#f5f5f5; color-scheme:dark; }
 html[data-silk=pink] { --site-silk:
-    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #76294fce 64%, #a7336de8 67%, #eba2c7c4 69%, #c73a80d9 71%, transparent 75%),
-    radial-gradient(ellipse 97% 122% at 105% 114%, #902f5f 15%, #b43675 30%, #d8649e 34%, #e58ab7 35%, #c83c82 37%, #842c58 42%, transparent 52%),
-    radial-gradient(ellipse 96% 152% at -15% -22%, #7e2a54 34%, #c5387f 48%, #da6aa2 51%, #a3326b 54%, #7a2952 60%, #b53676 65%, #e07bae 68%, #c2387d 71%, #7c2a53 82%); --site-ink:#f5f5f5; --site-surface:#94406a; }
-html[data-silk=pink],html[data-silk=pink] body:has(.ames-app-shell){background-color:#94406a !important}
+    radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #940953ce 64%, #ee0f86e8 67%, #fbbcddc4 69%, #f348a4d9 71%, transparent 75%),     radial-gradient(ellipse 97% 122% at 105% 114%, #c40d6f 15%, #f12692 30%, #f9a3d1 34%, #fbbcdd 35%, #f44da6 37%, #ae0b62 42%, transparent 52%),     radial-gradient(ellipse 96% 152% at -15% -22%, #a20a5b 34%, #f343a1 48%, #faafd7 51%, #e70f82 54%, #9b0a57 60%, #f12894 65%, #fbbcdd 68%, #f33e9f 71%, #a00a5a 82%); --site-ink:#f5f5f5; --site-surface:#9b0f5c; }
+html[data-silk=pink],html[data-silk=pink] body:has(.ames-app-shell){background-color:#9b0f5c !important}
 html[data-silk=pink] body:not(:has(.ames-app-shell)){
  background:var(--site-surface); background-image:var(--site-silk); background-repeat:no-repeat; background-attachment:fixed;
  background-size:113% 114%,118% 118%,110% 114%; background-position:46% 42%,51% 48%,center; color:var(--site-ink);
