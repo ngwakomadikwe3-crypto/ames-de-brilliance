@@ -252,7 +252,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
               </fieldset>
             ))}
           </div>
-          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} />}
+          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />}
           <HouseStonesNote />
         </MakeItYours>
 

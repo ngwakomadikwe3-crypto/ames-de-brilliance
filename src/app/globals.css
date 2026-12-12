@@ -1346,3 +1346,12 @@ html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:colo
 @media (max-aspect-ratio: 1/1) {
   .ames-app-shell [data-broad] [data-ames-engine-host] canvas { transform: scale(.8); transform-origin: 50% 70%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
 }
+/* The accessory's stage (data-broad, the Watch Roll): a soft spotlight behind the piece, so every leather stands out
+   from every silk: a light glow on the dark silks (a black roll on Dark), a gentle shade on White (a cream roll). */
+.ames-app-shell [data-broad] { isolation: isolate; }
+.ames-app-shell [data-broad]::before {
+  content: ''; position: absolute; inset: 6% 2% 12%; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,255,255,.16), rgba(255,255,255,.07) 55%, transparent 100%);
+}
+.ames-app-shell[data-silk=white] [data-broad]::before { background: radial-gradient(closest-side, rgba(20,20,20,.10), rgba(20,20,20,.04) 55%, transparent 100%); }
+.ames-app-shell[data-silk=pink] [data-broad]::before { background: radial-gradient(closest-side, rgba(255,235,245,.22), rgba(255,235,245,.08) 55%, transparent 100%); }

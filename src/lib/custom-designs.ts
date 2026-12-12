@@ -206,7 +206,7 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     options: [METAL, RING_SIZE, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Cushion'] }, { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct'] }, STONES, CENTRE_STONE],
   },
   {
-    code: 'A1', name: 'The Watch Roll', category: 'accessory', ...tmpl('A1', 'watch-roll-cognac-1'),
+    code: 'A1', name: 'The Watch Roll', category: 'accessory', engravable: true, ...tmpl('A1', 'watch-roll-cognac-1'),
     summary: 'A cylindrical leather travel roll for your watches: saddle-stitched by hand, a snap tab, a suede lining and a soft pillow for each watch. Tap it to open the lid.',
     alt: { front: 'The Watch Roll — a leather watch roll with saddle stitching and a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
     options: [{ key: 'colour', label: 'Leather', choices: ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream'] }, { key: 'watches', label: 'Watches it holds', choices: ['One watch', 'Two watches', 'Three watches', 'Four watches'] }],
