@@ -128,8 +128,10 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const gems = dress(piece, metalStudio.texture);
         const stones = gems.map(m => ({ m, own: '#' + m.color.getHexString() }));
         for (const g of gems) {
-          g.transmission = 0; g.metalness = 0.55; g.roughness = 0.02; g.envMap = metalStudio.texture; g.envMapIntensity = 2.4;
-          g.clearcoat = 1; g.clearcoatRoughness = 0; g.dispersion = 0; g.needsUpdate = true;
+          // Mirror facets (Dec 2026: the half-metal, clear-coated stones read flat and milky, with the facets washed
+          // out): each facet mirrors the studio, so a stone shows bright and dark facets as a cut stone does.
+          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = metalStudio.texture; g.envMapIntensity = 1.6;
+          g.clearcoat = 0; g.dispersion = 0; g.flatShading = true; g.needsUpdate = true;
         }
         const metals: MeshStandardMaterial[] = [], accents: MeshStandardMaterial[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
         piece.traverse(o => {

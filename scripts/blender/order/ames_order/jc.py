@@ -101,8 +101,17 @@ def prongs(gem_ob, rules, number=4, diameter=None, z1=None, z2=None, position_de
     cut = gem_ob['gem']['cut']
     ns = SimpleNamespace()
     presets.init_presets(ns, dims.copy(), cut, _shape(cut))
-    if number is not None:
-        ns.number = number                      # None: keep JewelCraft's layout for this cut
+    if number is not None:                      # None: keep JewelCraft's layout for this cut
+        # a mirrored layout (JewelCraft's presets for pear, marquise, oval...) places `number` claws on each side:
+        # the order's count is the whole stone's (Dec 2026: six claws on a marquise came out as twelve)
+        if getattr(ns, 'use_symmetry', False):
+            if number % 2:
+                ns.use_symmetry = False
+                ns.number = number
+            else:
+                ns.number = number // 2
+        else:
+            ns.number = number
     ns.diameter = max(diameter or ns.diameter, rules.prong_diameter(min(dims.x, dims.y))) * diameter_scale
     ns.z1 = max(z1 if z1 is not None else ns.z1, rules.prong_tip_min)
     if z2 is not None:

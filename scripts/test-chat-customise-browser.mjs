@@ -18,7 +18,7 @@ await press(page.locator('[data-page-tab="1"]'));
 const box = page.locator('[data-panel="1"]:not([hidden]) [data-chat-input]').first();
 const send = async text => { await box.fill(text); await box.press('Enter'); };
 
-await send('I would like a halo ring in rose gold with an oval ruby, size 7');
+await send('I would like a halo ring in rose gold with a ruby, size 7');
 const card = page.locator('[data-chat-design]').last();
 await card.waitFor();
 assert.equal(await card.getAttribute('data-chat-design'), 'R2');
@@ -56,6 +56,17 @@ assert.equal(await pressed('Ring size'), 'N');
 // the hearted version shows as saved on the piece's own page
 assert.equal(await page.locator('[data-design-detail="R2"] [data-wish-heart^="design:R2#"]').first().getAttribute('aria-pressed'), 'true');
 
+// a ring the app does not have: a bespoke order, the closest house ring on the stage, and a message to the house
+await press(page.locator('[data-page-tab="1"]'));
+await send('I want a marquise ruby ring on a knife edge band with six claws, rose gold, size 7');
+const bespoke = page.locator('[data-chat-bespoke]').last();
+await bespoke.waitFor();
+const words = await bespoke.locator('[data-chat-bespoke-words]').textContent();
+assert.match(words, /marquise cut/); assert.match(words, /6 claws/); assert.match(words, /knife-edge band/);
+assert.match(await bespoke.locator('[data-chat-bespoke-beyond]').textContent(), /The bench makes yours exactly as written, with the marquise cut, 6 claws, the knife-edge band/);
+assert.match(decodeURIComponent(await bespoke.locator('[data-chat-bespoke-send]').getAttribute('href')), /"cut":"MARQUISE","stone":"RUBY"/);
+await page.locator('[data-chat-design-stage="R1"]').waitFor();
+assert.match(await page.locator('[data-chat-design-stage]').textContent(), /closest house ring/);
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('PASS: a piece described in the chat appears as a house design with those choices, a follow-up changes it, the heart saves it, and it opens in the Boutique exactly so');

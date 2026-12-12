@@ -12,6 +12,7 @@ import EngineBoutiquePanel from "../../components/EngineBoutiquePanel";
 import EngineMediaPanel from "../../components/EngineMediaPanel";
 import ChatDesignCard, { ChatDesignStage } from '../../components/ChatDesignCard';
 import { customiseFromChat, customisationLine, type ChatCustomisation } from '../../lib/chat-customise';
+import { bespokeRingFromChat, bespokeLine, type BespokeRing } from '../../lib/bespoke-ring';
 import PageCurl, { usePageCurl, curlPageStyle } from '../../components/PageCurl';
 import EngineCataloguePanel from "../../components/EngineCataloguePanel";
 import PullToRefresh from "../../components/PullToRefresh";
@@ -258,6 +259,8 @@ interface ChatMessage {
   id: string; chat_id: string; role: "user" | "assistant"; text: string; thinking: string; created_at: string;
   /** a piece the customer is designing in the chat, shown as a card (kept on this device, not in the conversation store) */
   custom?: ChatCustomisation;
+  /** ...or a ring beyond the house's own, written as an order for the house's order kit */
+  bespoke?: BespokeRing;
 }
 
 
@@ -283,7 +286,9 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
   const fileRef = useRef<HTMLInputElement>(null);
   const [attachments, setAttachments] = useState<{ id: string; name: string; url: string; file: File }[]>([]);
   const designing = useRef<ChatCustomisation | null>(null);   // the piece being designed, so "make it platinum" changes it
+  const bespokeRing = useRef<BespokeRing | null>(null);   // a ring beyond the house's ten, so "six claws instead" changes it
   const [designShown, setDesignShown] = useState<ChatCustomisation | null>(null);   // ...and shown on the stage, live
+  const [shownIsClosest, setShownIsClosest] = useState(false);   // a bespoke ring: the stage shows the closest house ring
 
   function addAttachments(list: FileList | null) {
     if (!list?.length) return;
@@ -397,14 +402,34 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
 
   async function handleSend(text?: string) {
     const rawMsg = (text || input).trim();
-    if (!rawMsg || sending.current) return;
+    // While SAME is still answering, a design change ("make it platinum") still shows at once; anything else waits.
+    const busy = sending.current;
+    if (!rawMsg || (busy && !customiseFromChat(rawMsg, designing.current) && !bespokeRingFromChat(rawMsg, bespokeRing.current))) return;
     const query = deepThink ? `Consider this carefully and give a concise answer: ${rawMsg}` : rawMsg;
     if (query.length > 4000) { setSendError('Please shorten your message before sending.'); return; }
 
+    // Designing a piece in words is local too: the card appears at once, whether or not SAME is reachable.
+    // a ring beyond the house's ten (a marquise on a knife-edge band, six claws, an opal...) is a bespoke order
+    const asked = customiseFromChat(rawMsg, designing.current);
+    const ring = (!asked || asked.category === 'ring') && !(asked && /^(K|S)\d/.test(asked.code)) ? bespokeRingFromChat(rawMsg, bespokeRing.current) : null;
+    const bespoke = ring && (ring.beyond.length || ring.notes.length) ? ring : null;
+    bespokeRing.current = ring ?? (asked ? null : bespokeRing.current);
+    const custom = bespoke ? bespoke.closest : asked;
+    const shownLocally = !!custom;
+    if (custom) {
+      designing.current = custom; setDesignShown(custom); setShownIsClosest(!!bespoke);
+      const stamp = Date.now();
+      setInput(''); setSendError('');
+      setMessages(previous => [...previous,
+        { id: `local-user-${stamp}`, chat_id: activeChatId ?? 'local', role: 'user', text: rawMsg, thinking: '', created_at: new Date(stamp).toISOString() },
+        { id: `local-design-${stamp}`, chat_id: activeChatId ?? 'local', role: 'assistant', text: '', thinking: '', created_at: new Date(stamp + 1).toISOString(), custom, ...(bespoke ? { bespoke } : {}) },
+      ]);
+    }
     // Visual intent is local and independent of Appwrite/Dify availability.
     const intent = parseAssetSelection(rawMsg, selectedAssetId);
     const catalogueId=stoneDraft.current?.question===rawMsg?stoneDraft.current.id:null;
-    const clarification = catalogueId?null:assetSelectionMessage(intent);
+    // a piece described in words is a design, not a request to see a stone ("rose gold… a ruby" is not a rose-coloured ruby)
+    const clarification = catalogueId || custom ? null : assetSelectionMessage(intent);
     if (clarification) {
       const stamp = Date.now();
       setInput('');
@@ -415,18 +440,6 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       ]);
       return;
     }
-    // Designing a piece in words is local too: the card appears at once, whether or not SAME is reachable.
-    const custom = customiseFromChat(rawMsg, designing.current);
-    const shownLocally = !!custom;
-    if (custom) {
-      designing.current = custom; setDesignShown(custom);
-      const stamp = Date.now();
-      setInput(''); setSendError('');
-      setMessages(previous => [...previous,
-        { id: `local-user-${stamp}`, chat_id: activeChatId ?? 'local', role: 'user', text: rawMsg, thinking: '', created_at: new Date(stamp).toISOString() },
-        { id: `local-design-${stamp}`, chat_id: activeChatId ?? 'local', role: 'assistant', text: '', thinking: '', created_at: new Date(stamp + 1).toISOString(), custom },
-      ]);
-    }
     // asking to see a stone or the house ring (and not designing a piece) brings the stone stage back
     if (!custom && (catalogueId || intent.kind === 'select' || intent.kind === 'ring')) setDesignShown(null);
     const requestedAssetId = catalogueId ?? (intent.kind === 'select' || intent.kind === 'ring' ? intent.assetId : selectedAssetId);
@@ -434,6 +447,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
     const localViewerAction = parseViewerIntent(rawMsg);
     if (localViewerAction) setStageCommand({ id: Date.now(), value: localViewerAction });
     const requestSelectionVersion = selectionVersion.current;
+    // the design is on screen; SAME hears about it once the earlier answer is in (one conversation, one question at a time)
+    if (busy) return;
 
     sending.current = true; setTyping(true); setSendError('');
     let stored = false;
@@ -448,7 +463,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       stored = true; setInput(''); if (!shownLocally) setMessages(previous => [...previous, userMsg]);
       const response = await fetch('/api/ames', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage(), context: (() => { try { return [designing.current ? `Designing now in this chat: ${customisationLine(designing.current)}` : '', sameContext(localStorage.getItem('ames-wishlist'), localStorage.getItem('ames-my-collections'))].filter(Boolean).join('. '); } catch { return ''; } })() }),
+        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage(), context: (() => { try { return [bespokeRing.current && (bespokeRing.current.beyond.length || bespokeRing.current.notes.length) ? `Designing now in this chat: ${bespokeLine(bespokeRing.current)} (closest house ring: ${bespokeRing.current.closest.name})` : designing.current ? `Designing now in this chat: ${customisationLine(designing.current)}` : '', sameContext(localStorage.getItem('ames-wishlist'), localStorage.getItem('ames-my-collections'))].filter(Boolean).join('. '); } catch { return ''; } })() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'SAME is temporarily unavailable');
@@ -475,19 +490,17 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
 
       {chatStarted ? (
         /* === CHAT MODE === */
-        <div className="flex-1 flex flex-col min-h-0">
-          {/* Mini header */}
-          <div data-chat-surface className="shrink-0 flex items-center gap-3 px-4 pt-12 pb-3" style={{ borderBottom: '1px solid rgba(238,247,244,0.12)', background: 'rgba(3,24,21,0.42)', backdropFilter: 'blur(12px)' }}>
-            <div style={{ width: 36, height: 36, flexShrink: 0, borderRadius: 10, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FCFCFB', border: '1px solid rgba(23,23,23,0.08)' }}>
-              <svg viewBox="0 0 24 24" fill="none" style={{ width: 18, height: 18 }}><path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" strokeLinejoin="round" fill="none" /></svg>
-            </div>
-            <div className="flex gap-1.5 ml-auto" role="group" aria-label="Answer mode">
+        <div className="relative flex-1 flex flex-col min-h-0" style={{ paddingTop: 88 }}>
+          {/* The answer mode floats over the stage's top-left corner, just below the page tabs (Dec 2026: as a header
+              row it sat under the tabs, where it could not be seen or tapped); the stage's ••• menu has the top right. */}
+          <div className="absolute left-4 z-20 flex items-center" style={{ top: 92 }}>
+            <div className="flex gap-1.5" role="group" aria-label="Answer mode">
               <button onClick={() => setMode("instant")} aria-pressed={mode === "instant"} className="ames-pill px-3 min-h-8 rounded-full text-[11px]">Instant</button>
               <button onClick={() => setMode("expert")} aria-pressed={mode === "expert"} className="ames-pill px-3 min-h-8 rounded-full text-[11px]">Expert</button>
             </div>
           </div>
 
-          {designShown ? <ChatDesignStage custom={designShown} />
+          {designShown ? <ChatDesignStage custom={designShown} closest={shownIsClosest} />
             : <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={selectedAssetId} active={stageActive} compact />}
 
           {/* Messages */}
@@ -501,7 +514,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
                         <svg viewBox="0 0 24 24" fill="none" style={{ width: 12, height: 12 }}><path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" fill="none" /></svg>
                       </div>
                     )}
-                    {m.custom ? <ChatDesignCard custom={m.custom} onOpen={onOpenDesign} /> :
+                    {m.custom ? <ChatDesignCard custom={m.custom} bespoke={m.bespoke} onOpen={onOpenDesign} /> :
                     <div data-chat-message={m.role} data-no-translate className="max-w-[85%]" style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.45, fontWeight: 400, ...(m.role === 'user' ? { background: 'rgba(236,246,242,0.92)', color: '#08231e', borderRadius: '18px 18px 4px 18px' } : { background: 'rgba(4,31,27,0.58)', border: '1px solid rgba(235,247,243,0.14)', color: '#ffffff', borderRadius: '18px 18px 18px 4px' }) }}>
                       {m.role === 'assistant' ? customerAnswer(m.text) : m.text}
                     </div>}

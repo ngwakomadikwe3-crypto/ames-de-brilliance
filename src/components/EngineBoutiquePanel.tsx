@@ -23,7 +23,7 @@ import EngineJewelryViewer from './EngineJewelryViewer';
 import { DesignDetail, DesignTile } from './CustomDesigns';
 import { WishHeart, WishlistNews, WishlistView, useWishlist, useWishlistPriceWatch } from './Wishlist';
 import ShareLook from './ShareLook';
-import { DropHint, PieceOfWeek } from './HouseMoments';
+import { DropHint } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
@@ -274,8 +274,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   return (
     <div data-boutique-panel className="relative flex-1 min-h-0 flex flex-col" style={{ background: 'transparent' }}>
       {/* price news floats just above the categories, over the page, never in its flow (it would reflow a featured piece) */}
-      {category !== 'wishlist' && !design && !selected && !collection && <div className="pointer-events-none absolute inset-x-0 z-30" style={{ bottom: 60 }}><div className="pointer-events-auto">{wishNews ? <WishlistNews onOpen={() => changeCategory('wishlist')} />
-        : <PieceOfWeek designs={CUSTOM_DESIGNS} onOpen={d => { setCategory(d.category); setDesignChoice(undefined); setDesign(d); }} />}</div></div>}
+      {/* the piece of the week is off for now (Dec 2026, the owner); its place shows only wishlist price news */}
+      {category !== 'wishlist' && !design && !selected && !collection && wishNews && <div className="pointer-events-none absolute inset-x-0 z-30" style={{ bottom: 60 }}><div className="pointer-events-auto"><WishlistNews onOpen={() => changeCategory('wishlist')} /></div></div>}
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
       {collection ? <CollectionView key={collection.id === 'my-creation' ? `${collection.id}-${opened}` : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
