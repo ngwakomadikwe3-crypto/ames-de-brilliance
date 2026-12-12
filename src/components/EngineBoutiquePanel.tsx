@@ -27,7 +27,7 @@ import { DropHint, PieceOfWeek } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, wishLink, type WishItem } from '../lib/wishlist';
-import { CUSTOM_DESIGNS, designsInCategory, type CustomDesign } from '../lib/custom-designs';
+import { CUSTOM_DESIGNS, WEARERS, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
 import CreationCarousel, { type Creation } from './CreationCarousel';
@@ -166,6 +166,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   const [category, setCategory] = useState<BoutiqueCategory>('ring');
   const [selected, setSelected] = useState<BoutiquePiece | null>(null);
   const [design, setDesign] = useState<CustomDesign | null>(null);
+  // Kids and Seniors each split in two (girls and boys, women and men): the half being browsed, per tab
+  const [wearer, setWearer] = useState<Record<'kids' | 'seniors', Wearer>>({ kids: 'girls', seniors: 'women' });
   const [designChoice, setDesignChoice] = useState<Record<string, string> | undefined>();   // a design opened from a wishlist or shared link, in its choices
   const wishlist = useWishlist();
   useWishlistPriceWatch();
@@ -274,7 +276,20 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
             {group.map(piece => <PieceTile key={piece.assetId} piece={piece} single onOpen={() => setSelected(piece)} />)}
             </div>
           </section>)}
-          {designsInCategory(category).length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
+          {(category === 'kids' || category === 'seniors') && <section data-custom-designs={category} data-wearer={wearer[category]} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
+            <div role="radiogroup" aria-label={t(category === 'kids' ? 'Girls or boys' : 'Women or men')} className="mx-auto mb-5 flex w-max rounded-full p-1" style={{ border: '1px solid rgba(255,255,255,0.35)' }}>
+              {WEARERS[category].map(w => { const on = wearer[category] === w.key;
+                return <button key={w.key} type="button" role="radio" aria-checked={on} data-wearer-option={w.key} onClick={() => setWearer(cur => ({ ...cur, [category]: w.key }))}
+                  className="rounded-full px-5 py-1.5" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 14, minWidth: 96, background: on ? '#ffffff' : 'transparent', color: on ? '#0c3b2e' : '#ffffff' }}>{t(w.label)}</button>; })}
+            </div>
+            {designsForWearer(wearer[category]).map(kind => <div key={kind.key} data-wearer-kind={kind.key} className="mb-8">
+              <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t(kind.label)}</h3>
+              <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
+                {kind.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
+              </div>
+            </div>)}
+          </section>}
+          {category !== 'kids' && category !== 'seniors' && designsInCategory(category).length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
             <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Made to order')}</h3>
             <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
               {designsInCategory(category).map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}

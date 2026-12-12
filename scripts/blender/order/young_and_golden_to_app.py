@@ -23,6 +23,24 @@ DESIGNS = {   # code: (slug, title, spec, how the piece faces the viewer in the 
     'S2': ('easy-cuff', 'The Easy Cuff', D(piece='easy_cuff', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.0}), 'bangle'),
     'S3': ('leverback-drop', 'The Lever-back Drop', D(piece='leverback', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 5.5}), 'drop'),
     'S4': ('family-ring', 'The Family Ring', D(piece='family_ring', size='N', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.6}), 'ring'),
+    # boys and men, and the women's pendant (Dec 2026: every kind of jewellery for girls and boys, women and men)
+    'K5': ('first-signet', 'The First Signet', D(piece='signet', size='E', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.5},
+                                               signet={'face': 'oval', 'length': 9.0, 'width': 7.5, 'height': 1.5, 'hollow': False, 'flare': 0.6, 'engrave': '', 'stones': {'centre': 2.5, 'halo': 0}},
+                                               shank={'style': 'comfort', 'width': [2.2, 5.0], 'thickness': [1.5, 1.9]}), 'ring'),
+    'K6': ('explorer-bangle', 'The Explorer Bangle', D(piece='kids_bangle', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.5}, bangle={'inner': 46.0, 'gap': 20.0, 'profile': 'flat'}), 'bangle'),
+    'K7': ('little-shield', 'The Little Shield', D(piece='disc_pendant', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.5},
+                                                 disc={'shape': 'shield', 'w': 11.0, 'h': 13.0, 't': 2.0, 'dome': 0.3, 'bail_inner': 2.4, 'wire': 1.0}), 'stud'),
+    'K8': ('little-dome-studs', 'The Little Dome Studs', D(piece='dome_stud', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.2}, dome={'d': 5.0, 't': 1.3, 'dome': 0.9}), 'stud'),
+    'S5': ('gentlemans-signet', "The Gentleman's Signet", D(piece='signet', size='T', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 3.5},
+                                                          signet={'face': 'cushion', 'length': 14.0, 'width': 13.0, 'height': 2.4, 'hollow': False, 'flare': 1.0, 'engrave': '', 'stones': {'centre': 3.5, 'halo': 0}},
+                                                          shank={'style': 'comfort', 'width': [3.5, 8.0], 'thickness': [2.0, 2.4]}), 'ring'),
+    'S6': ('gentlemans-cuff', "The Gentleman's Cuff", D(piece='easy_cuff', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 3.0},
+                                                      cuff={'inner_w': 68.0, 'inner_h': 54.0, 'gap': 28.0, 'width': 10.0, 'thickness': 2.1, 'stones': 1}), 'bangle'),
+    'S7': ('medallion', 'The Medallion', D(piece='disc_pendant', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 3.5},
+                                         disc={'d': 20.0, 't': 2.8, 'dome': 0.5, 'bail_inner': 3.2, 'wire': 1.3}), 'stud'),
+    'S8': ('cufflinks', 'The Cufflinks', D(piece='cufflink', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 3.0}, cufflink={'w': 15.0, 'h': 12.0, 'shape': 'cushion'}), 'stud'),
+    'S9': ('family-pendant', 'The Family Pendant', D(piece='disc_pendant', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 2.6},
+                                                   disc={'d': 16.0, 't': 2.4, 'dome': 0.35, 'stones': 3, 'pitch': 3.6, 'bail_inner': 2.6, 'wire': 1.1}), 'stud'),
 }
 FINISHING = ('sampled spots under',)
 

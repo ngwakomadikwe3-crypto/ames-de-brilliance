@@ -30,21 +30,28 @@ test('rings and watches offer it, on design pages and the Boutique ring and watc
   assert.ok(!data.includes("label: 'Inside engraving'"));
   assert.deepEqual([...E.ENGRAVABLE].sort(), ['ring', 'watch']);
 });
-test('Kids and Seniors: eight designs built from scratch, each with its model and tile, under their own tabs', async () => {
+test('Kids and Seniors: built from scratch, split into girls and boys, women and men, each with every kind of jewellery', async () => {
   const { existsSync } = await import('node:fs');
   const src = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  const entries = [...src.matchAll(/code: '([KS]\d)', name: '([^']+)', category: '(\w+)', audience: '(kids|seniors)'(, engravable: true)?, \.\.\.kids\('\1', '([a-z-]+)'\)/g)];
-  assert.deepEqual(entries.map(m => m[1]), ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4']);
-  for (const [, code, , , audience, , file] of entries) {
+  const entries = [...src.matchAll(/code: '([KS]\d)', name: (?:'[^']+'|"[^"]+"), category: '(\w+)', audience: '(kids|seniors)', wearer: '(\w+)'(, engravable: true)?, \.\.\.kids\('\1', '([a-z-]+)'\)/g)];
+  assert.deepEqual(entries.map(m => m[1]), ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4', 'K5', 'K6', 'K7', 'K8', 'S5', 'S6', 'S7', 'S8', 'S9']);
+  const kinds = {};
+  for (const [, code, category, audience, wearer, , file] of entries) {
     assert.equal(audience, code.startsWith('K') ? 'kids' : 'seniors');
+    assert.ok(audience === 'kids' ? ['girls', 'boys'].includes(wearer) : ['women', 'men'].includes(wearer), code + ' wearer');
+    (kinds[wearer] ??= new Set()).add(category);
     assert.ok(existsSync(`public/atelier/designs/${code}/${code}-${file}.glb`), code + ' model');
     assert.ok(existsSync(`public/atelier/designs/${code}/tile-v3.webp`), code + ' tile');
   }
-  assert.deepEqual(entries.filter(m => m[5]).map(m => m[1]), ['K2', 'S2']);   // the bangle and the cuff can be engraved
+  // every wearer has a ring, a necklace and a bracelet, and earrings (or, for men, cufflinks)
+  for (const w of ['girls', 'boys', 'women', 'men'])
+    for (const k of ['ring', 'necklace', 'bracelet', w === 'men' ? 'cufflinks' : 'earrings']) assert.ok(kinds[w].has(k), `${w}: ${k}`);
   assert.ok(src.includes("category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience"));
+  const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
+  assert.ok(panel.includes('designsForWearer(wearer[category])') && panel.includes('data-wearer-option'));
   // every new piece passed the casting checks when it was built
   const report = JSON.parse(readFileSync('scripts/blender/order/young_and_golden-report.json', 'utf8'));
-  for (const code of ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4']) assert.ok(report[code]?.glb && !report[code].errors, code);
+  for (const [, code] of entries) assert.ok(report[code]?.glb && !report[code].errors, code);
 });
 test('SAME knows what the customer kept: the wishlist with its choices and the saved collections, short and clean', async () => {
   const S = await import('../src/lib/same-context.ts');

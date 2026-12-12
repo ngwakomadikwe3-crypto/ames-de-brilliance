@@ -71,5 +71,92 @@
   "weight_g": 8.45,
   "stones": 5,
   "notes": []
+ },
+ "K5": {
+  "glb": "/atelier/designs/K5/K5-first-signet.glb",
+  "weight_g": 9.05,
+  "stones": 1,
+  "notes": [
+   "centre 2.5 mm diamond seated with its girdle at the face; the setter burnishes the edge over it"
+  ]
+ },
+ "K6": {
+  "glb": "/atelier/designs/K6/K6-explorer-bangle.glb",
+  "weight_g": 15.76,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "open bangle 46 mm inside, 20 mm gap: eases on, closes a little to fit",
+   "80 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K7": {
+  "glb": "/atelier/designs/K7/K7-little-shield.glb",
+  "weight_g": 3.2,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length; the bail takes a chain up to 2.2 mm",
+   "198 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K8": {
+  "glb": "/atelier/designs/K8/K8-little-dome-studs.glb",
+  "weight_g": 0.36,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "screw-back post: 0.8 mm threaded hard wire, soldered to the back",
+   "516 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S5": {
+  "glb": "/atelier/designs/S5/S5-gentlemans-signet.glb",
+  "weight_g": 25.92,
+  "stones": 1,
+  "notes": [
+   "centre 3.5 mm diamond seated with its girdle at the face; the setter burnishes the edge over it"
+  ]
+ },
+ "S6": {
+  "glb": "/atelier/designs/S6/S6-gentlemans-cuff.glb",
+  "weight_g": 42.44,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "open cuff, no clasp: slides on from the side; the ends are rounded",
+   "24 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)"
+  ]
+ },
+ "S7": {
+  "glb": "/atelier/designs/S7/S7-medallion.glb",
+  "weight_g": 13.81,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length; the bail takes a chain up to 2.2 mm"
+  ]
+ },
+ "S8": {
+  "glb": "/atelier/designs/S8/S8-cufflinks.glb",
+  "weight_g": 7.69,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "whale-back toggle: swivels on a pin in production; shown closed",
+   "96 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)"
+  ]
+ },
+ "S9": {
+  "glb": "/atelier/designs/S9/S9-family-pendant.glb",
+  "weight_g": 7.19,
+  "stones": 3,
+  "notes": [
+   "Pendant stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Pendant stone 3 accent: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length; the bail takes a chain up to 2.2 mm",
+   "144 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)"
+  ]
  }
 }

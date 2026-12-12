@@ -11,6 +11,12 @@ Older wearers: easy to put on, comfortable, settings that lie low and never catc
   easy_cuff      The Easy Cuff           an open cuff, no clasp to work: it slides on from the side; five flush stones
   leverback      The Lever-back Drop     a bezel drop on a lever-back that clicks shut (easier than a butterfly back)
   family_ring    The Family Ring         five bezel stones in a row, one for each child or grandchild
+Then (Dec 2026) each audience split, every kind of jewellery for each: girls and boys, women and men.
+  disc_pendant   a round or shield disc on a bail, softly domed, its stones flush (a boy's tag, a man's medallion,
+                 a woman's family pendant with three stones)
+  dome_stud      a small polished dome on a screw-back post, one stone flush at its crown (a boy's stud)
+  cufflink       a domed face with a flush stone on a post and a whale-back toggle (a man's pair)
+  kids_bangle and easy_cuff take a flat profile, a flush stone and a stone count, for the boys' and men's versions.
 
 Same conventions as pieces.py: millimetres, ring centre at the origin with the finger along Y and the head up +Z;
 parts in b.c_parts are united, b.c_cut subtracted, every build goes through the casting checks.
@@ -63,7 +69,7 @@ def bezel_at(b, st, M, name, foot=1.0, wall=None):
     return R_out
 
 
-def flush_at(b, st, M, name):
+def flush_at(b, st, M, name, hole_depth=6.0):
     """A flush (gypsy) setting: the stone sunk into the metal, its table just below the surface (local z 0, surface
     normal +Z), the metal burnished round the girdle. Nothing stands proud to catch on clothes."""
     r = b.rules
@@ -72,11 +78,18 @@ def flush_at(b, st, M, name):
     g = jc.gem(st.get('cut', 'ROUND'), st.get('stone', 'DIAMOND'), float(st.get('size', 2.0)), st.get('width'),
                matrix=M @ Matrix.Translation((0, 0, girdle_z)), collection=b.c_gems, name=name)
     b.gems.append(g)
-    jc.cutters([g], r, hole=True, collection=b.c_cut, hole_depth=6.0)
+    jc.cutters([g], r, hole=True, collection=b.c_cut, hole_depth=hole_depth)
     # the opening: a little smaller than the girdle (the burnished lip holds the stone), widening in a bright-cut cone
     rr = dims.y / 2
-    cone = geom.sweep(f'{name} burnish', b.c_cut, [Vector((0, 0, girdle_z + 0.05)), Vector((0, 0, 0.6))], rr * 0.9, sides=48)
+    z0, z1 = girdle_z + 0.05, 0.6
+    path = [Vector((0, 0, z0 + (z1 - z0) * i / 8)) for i in range(9)]
+    flare = lambda u: rr * 0.9 + 0.75 * (z1 - z0) * u               # a true cone: the lip thickens away from the stone
+    cone = sweep_var(f'{name} burnish', b.c_cut, path, flare, flare, lambda p: Vector((1, 0, 0)), sides=48)
     _moved(cone, M)
+    # the lip over the girdle is a knife edge by design: the setter cuts the seat and burnishes the lip down after
+    # casting (as melee seat edges are, which the checks already treat so for stones up to 2.5 mm)
+    c = (M @ Matrix.Translation((0, 0, girdle_z))).translation.copy()
+    b.soft_zones.append((lambda q, c=c, rad=rr + 0.5: (q - c).length < rad, 'the flush settings\' lips (seat cut and burnished by the setter after casting)'))
     b.notes.append(f'{name}: flush set, table {0.08:.2f} mm under the surface')
 
 
@@ -111,6 +124,52 @@ def sweep_var(name, coll, path, rw, rt, up_fn, sides=40):
         j2 = (j + 1) % sides
         faces.append((j2, j, c0)); faces.append(((n - 1) * sides + j, (n - 1) * sides + j2, c1))
     return geom.mesh_object(name, verts, faces, coll)
+
+
+def plate(name, coll, outline, t, dome=0.0, n=160, m=10, rings=8):
+    """A plate lying on z=0 with its face at z=t: an outline(a, inset) -> (x, y) closed shape, every edge rolled round
+    (a half-round of radius t/2: nothing to catch), the face rising in a soft dome of `dome` mm to its centre."""
+    e = t / 2; verts, faces, loops = [], [], []
+    def ring(inset, z):
+        loops.append(len(verts)); verts.extend(Vector((*outline(TAU * i / n, inset), z)) for i in range(n))
+    for k in range(m + 1):                                   # the rolled edge, from the back round to the face
+        ph = -math.pi / 2 + math.pi * k / m
+        ring(e - e * math.cos(ph), e + e * math.sin(ph))
+    x0, y0 = outline(0, 0); x1, y1 = outline(math.pi / 2, 0)
+    reach = min(math.hypot(x0, y0), math.hypot(x1, y1)) - e      # how far the face runs in to its centre
+    for j in range(1, rings):
+        f = j / rings; ring(e + reach * f * 0.98, t + dome * (1 - (1 - f) ** 2))
+    for a, b2 in zip(loops, loops[1:]):
+        for i in range(n):
+            i2 = (i + 1) % n; faces.append((a + i, a + i2, b2 + i2, b2 + i))
+    verts.append(Vector((0, 0, t + dome))); top = len(verts) - 1
+    verts.append(Vector((0, 0, 0))); bot = len(verts) - 1
+    last, first = loops[-1], loops[0]
+    for i in range(n):
+        i2 = (i + 1) % n; faces.append((last + i, last + i2, top)); faces.append((first + i2, first + i, bot))
+    return geom.mesh_object(name, verts, faces, coll)
+
+
+def _oval(rx, ry, e=2.0):
+    """An oval (e=2) or a softened square (e>2, a superellipse) outline for plate()."""
+    def outline(a, inset):
+        c, s_ = math.cos(a), math.sin(a)
+        k = 2.0 / e
+        return (rx - inset) * math.copysign(abs(c) ** k, c), (ry - inset) * math.copysign(abs(s_) ** k, s_)
+    return outline
+
+
+def _shield(w, h):
+    """A shield: square shoulders, sides curving to a rounded point at the bottom (-Y)."""
+    def outline(a, inset):
+        c, s_ = math.cos(a), math.sin(a)
+        if s_ >= 0:                                   # the top half: a softened square
+            x, y = (w / 2) * math.copysign(abs(c) ** 0.5, c), (h * 0.42) * s_ ** 0.5
+        else:                                         # the bottom half narrows to its point
+            x, y = (w / 2) * math.copysign(abs(c) ** 0.8, c) * (0.35 + 0.65 * (1 - abs(s_))), -(h * 0.58) * abs(s_)
+        L = math.hypot(x, y) or 1
+        return x * (1 - inset / L), y * (1 - inset / L)
+    return outline
 
 
 def smooth(points, per=10):
@@ -149,16 +208,21 @@ def kids_bangle(b):
     """The First Bangle: an open bangle (a 20 mm gap) that eases over a small hand and closes a little to fit, ball
     ends so nothing scratches, and one stone in a bezel at the front. Its plane is XZ, the wrist along Y."""
     kb = b.spec.get('bangle', {})
-    inner = float(kb.get('inner', 44.0)); w, t = 3.2, 2.4
+    flat = kb.get('profile') == 'flat'                   # the boys' bangle: a flat, wider band, the stone flush
+    inner = float(kb.get('inner', 44.0)); w, t = (4.6, 2.2) if flat else (3.2, 2.4)
     R = inner / 2 + t / 2
     gap = float(kb.get('gap', 20.0)); half = math.asin(min(.95, gap / 2 / R))
     a0, a1 = math.pi + half, TAU + math.pi - half        # from beside the gap (bottom), round over the top, back
     path = [Vector((R * math.sin(a0 + (a1 - a0) * i / 240), 0, R * math.cos(a0 + (a1 - a0) * i / 240))) for i in range(241)]
-    sweep_var('Bangle', b.c_parts, path, lambda u: w / 2, lambda u: t / 2, lambda p: Vector((p.x, 0, p.z)))
-    for end in (path[0], path[-1]):                      # ball ends
-        sphere('Ball end', b.c_parts, end, 2.0)
-    top = Vector((0, 0, R + t / 2 - 0.35))
-    bezel_at(b, b.spec['stone'], Matrix.Translation(top), 'Centre stone', foot=1.2)
+    if flat:                                             # rounded tips instead of balls: smooth to a small hand
+        sweep_var('Bangle', b.c_parts, path, lambda u: w / 2 * _ease(u, .04), lambda u: t / 2 * _ease(u, .04), lambda p: Vector((p.x, 0, p.z)))
+        flush_at(b, b.spec['stone'], Matrix.Translation(Vector((0, 0, R + t / 2))), 'Centre stone')
+    else:
+        sweep_var('Bangle', b.c_parts, path, lambda u: w / 2, lambda u: t / 2, lambda p: Vector((p.x, 0, p.z)))
+        for end in (path[0], path[-1]):                  # ball ends
+            sphere('Ball end', b.c_parts, end, 2.0)
+        top = Vector((0, 0, R + t / 2 - 0.35))
+        bezel_at(b, b.spec['stone'], Matrix.Translation(top), 'Centre stone', foot=1.2)
     b.inner_d = None
     b.sprue_at = Vector((0, 0, -R))
     b.notes.append(f'open bangle {inner:.0f} mm inside, {gap:.0f} mm gap: eases on, closes a little to fit')
@@ -320,15 +384,17 @@ def easy_cuff(b):
     8 mm wide, softly domed, the ends rounded; five stones flush-set along the top."""
     cf = b.spec.get('cuff', {})
     rx, rz = float(cf.get('inner_w', 62.0)) / 2 + 1.1, float(cf.get('inner_h', 50.0)) / 2 + 1.1   # an oval wrist
-    gap = float(cf.get('gap', 26.0))
+    gap = float(cf.get('gap', 26.0)); hw, ht = float(cf.get('width', 8.0)) / 2, float(cf.get('thickness', 2.2)) / 2
+    count, pitch = int(cf.get('stones', 5)), float(cf.get('pitch', 4.2))
     half = math.asin(min(.95, gap / 2 / rx))
     a0, a1 = math.pi + half, TAU + math.pi - half
     path = [Vector((rx * math.sin(a0 + (a1 - a0) * i / 300), 0, rz * math.cos(a0 + (a1 - a0) * i / 300))) for i in range(301)]
-    sweep_var('Cuff', b.c_parts, path, lambda u: 4.0 * _ease(u, .05), lambda u: 1.1 * _ease(u, .05), lambda p: Vector((p.x / rx ** 2, 0, p.z / rz ** 2)))
-    for k, dx in enumerate((-8.4, -4.2, 0, 4.2, 8.4)):
-        x = dx; z = rz * math.sqrt(max(0.0, 1 - (x / rx) ** 2))
+    sweep_var('Cuff', b.c_parts, path, lambda u: hw * _ease(u, .05), lambda u: ht * _ease(u, .05), lambda p: Vector((p.x / rx ** 2, 0, p.z / rz ** 2)))
+    mid = (count - 1) / 2
+    for k in range(count):
+        x = (k - mid) * pitch; z = rz * math.sqrt(max(0.0, 1 - (x / rx) ** 2))
         n = Vector((x / rx ** 2, 0, z / rz ** 2)).normalized()
-        flush_at(b, b.spec['stone'], geom.frame_from(Vector((x, 0, z)) + n * 1.1, n), 'Centre stone' if k == 2 else f'Cuff stone {k + 1} accent')
+        flush_at(b, b.spec['stone'], geom.frame_from(Vector((x, 0, z)) + n * ht, n), 'Centre stone' if k == int(mid) else f'Cuff stone {k + 1} accent')
     b.inner_d = None
     b.sprue_at = Vector((0, 0, -rz))
     b.notes.append('open cuff, no clasp: slides on from the side; the ends are rounded')
@@ -371,5 +437,55 @@ def family_ring(b):
     return b.combine()
 
 
+# ---- boys and men ------------------------------------------------------------------------------------------------
+def disc_pendant(b):
+    """A disc on a bail: round (a medallion) or a shield (a boy's tag), its edge rolled, its face softly domed, its
+    stones flush (one at the centre, or a row across it). Built face up (+Z), the bail at +Y; the app stands it up."""
+    d = b.spec.get('disc', {})
+    t, dome = float(d.get('t', 2.2)), float(d.get('dome', 0.35))
+    outline = _shield(float(d.get('w', 12.0)), float(d.get('h', 14.0))) if d.get('shape') == 'shield' else _oval(float(d.get('d', 14.0)) / 2, float(d.get('d', 14.0)) / 2)
+    plate('Disc', b.c_parts, outline, t, dome)
+    st = b.spec['stone']; count, pitch = int(d.get('stones', 1)), float(d.get('pitch', 3.4))
+    mid = (count - 1) / 2
+    for k in range(count):
+        x = (k - mid) * pitch; f = 1 - min(1.0, abs(x) / max(outline(0, 0)[0] - t / 2, 1))
+        z = t + dome * (1 - (1 - f) ** 2)
+        flush_at(b, st, Matrix.Translation(Vector((x, 0, z))), 'Centre stone' if k == int(mid) else f'Pendant stone {k + 1} accent')
+    top_y = outline(math.pi / 2, 0)[1]
+    bi, wire = float(d.get('bail_inner', 2.6)), float(d.get('wire', 1.1))
+    geom.ring_wire('Bail', b.c_parts, Vector((0, top_y + bi / 2 + wire / 2 - 0.5, t / 2)), bi / 2 + wire / 2, wire, normal=Vector((1, 0, 0)))
+    b.sprue_at = Vector((0, -top_y * 0.8, 0))
+    b.notes.append('sold on a chain of the customer\'s length; the bail takes a chain up to 2.2 mm')
+    return b.combine()
+
+
+def dome_stud(b):
+    """A small polished dome on a screw-back post, one stone flush at its crown: smooth all over, nothing to catch."""
+    d = b.spec.get('dome', {}); dia, t, dome = float(d.get('d', 5.5)), float(d.get('t', 1.4)), float(d.get('dome', 0.9))
+    plate('Dome', b.c_parts, _oval(dia / 2, dia / 2), t, dome)
+    flush_at(b, b.spec['stone'], Matrix.Translation(Vector((0, 0, t + dome))), 'Centre stone')
+    post = bpy.data.collections.get('Post') or geom.collection('Post', b.root)
+    geom.cylinder('Post (solder, do not cast)', post, Vector((0, 0, 0.3)), Vector((0, 0, -10.0)), 0.8)
+    b.notes.append('screw-back post: 0.8 mm threaded hard wire, soldered to the back')
+    b.sprue_at = Vector((0, 0, 0))
+    return b.combine()
+
+
+def cufflink(b):
+    """A cufflink: a softly domed face (an oval or a cushion) with a flush stone, on a post with a whale-back toggle
+    that turns to pass through the cuff. Built face up (+Z); the toggle's swivel is a separate part in production."""
+    c = b.spec.get('cufflink', {}); w, h, t, dome = float(c.get('w', 15.0)), float(c.get('h', 12.0)), float(c.get('t', 2.4)), float(c.get('dome', 0.5))
+    plate('Face', b.c_parts, _oval(w / 2, h / 2, 3.2 if c.get('shape') == 'cushion' else 2.0), t, dome)
+    # the light hole stops just past the culet: a drilled-through hole would hollow the post into a thin tube
+    flush_at(b, b.spec['stone'], Matrix.Translation(Vector((0, 0, t + dome))), 'Centre stone', hole_depth=_probe(b.spec['stone'])[1] + 0.4)
+    geom.cylinder('Post', b.c_parts, Vector((0, 0, 0.6)), Vector((0, 0, -9.0)), 2.6)
+    bar = smooth([Vector((-6.5, 0, -9.4)), Vector((-3, 0, -9.9)), Vector((0, 0, -10.0)), Vector((3, 0, -9.9)), Vector((6.5, 0, -9.4))], 10)
+    sweep_var('Whale-back toggle', b.c_parts, bar, lambda u: 1.5 * _ease(u, .12), lambda u: 1.2 * _ease(u, .12), lambda p: Vector((0, 0, 1)))
+    b.sprue_at = Vector((0, 0, -11.0))
+    b.notes.append('whale-back toggle: swivels on a pin in production; shown closed')
+    return b.combine()
+
+
 TEMPLATES = {'kids_stud': kids_stud, 'kids_bangle': kids_bangle, 'kids_heart': kids_heart, 'kids_ring': kids_ring,
-             'comfort_band': comfort_band, 'easy_cuff': easy_cuff, 'leverback': leverback, 'family_ring': family_ring}
+             'comfort_band': comfort_band, 'easy_cuff': easy_cuff, 'leverback': leverback, 'family_ring': family_ring,
+             'disc_pendant': disc_pendant, 'dome_stud': dome_stud, 'cufflink': cufflink}

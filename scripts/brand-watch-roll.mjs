@@ -14,7 +14,7 @@ await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const MARK = 'AMES appliqué (padded leather letters)';
 const OLD = ['AMES mark (applied letters)', 'AMES mark on the tab (applied letters)', 'AMES appliqué (stitched leather letters)'];
-const CY = -0.3, CAP = 13.0, CENTRE = -45 * Math.PI / 180;   // on the flap's top, behind its front edge
+const CY = -0.3, CAP = 8.0, CENTRE = -45 * Math.PI / 180;    // on the flap's top, behind its front edge
 // the appliqué's leather for each roll: a deeper shade of the roll's own, a cognac brown on the cream (linear RGB)
 const APPLIQUE = { cognac: [0.05, 0.02, 0.008], black: [0.006, 0.006, 0.006], burgundy: [0.024, 0.003, 0.008],
   navy: [0.006, 0.01, 0.03], emerald: [0.004, 0.024, 0.014], cream: [0.16, 0.07, 0.026] };

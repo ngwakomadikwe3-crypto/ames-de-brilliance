@@ -18,6 +18,7 @@ import { STITCH, cordMaterial, holeMaterial, saddleStitch, slanted } from './lib
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const BURGUNDY = [0.072, 0.008, 0.02, 1];          // linear: about #4b1828, a deep wine
+const LEATHER = 'Genuine leather | full grain';
 const EDGE = 3.0;                                  // the stitch line's distance in from every edge, mm (1/8")
 const R0 = 49.5;                                   // radius for unrolling the flap (arc = angle × R0)
 const CY = -0.3;                                   // the roll's axis runs along X through (y -0.3, z 0)
@@ -89,7 +90,9 @@ const bag = () => ({ P: [], N: [], I: [], H: { P: [], N: [], I: [] } });
 async function fix(file) {
   const doc = await io.read(file), root = doc.getRoot(), nodes = root.listNodes();
   const find = n => nodes.find(x => x.getName() === n);
-  if (/burgundy/.test(file)) for (const m of root.listMaterials()) if (/ostrich/i.test(m.getName())) m.setBaseColorFactor(BURGUNDY);
+  // genuine full-grain leather, not ostrich (the owner, Dec 2026): the engine gives "leather" its fine pebbled grain
+  for (const m of root.listMaterials()) if (/ostrich/i.test(m.getName())) m.setName(LEATHER);
+  if (/burgundy/.test(file)) for (const m of root.listMaterials()) if (m.getName() === LEATHER) m.setBaseColorFactor(BURGUNDY);
   const lid = find('Case lid'), body = find('Case body'), hinge = find('Case lid (hinged)'), pieceRoot = find('AMES piece (authored in mm)');
   const snap = find('Snap cap') ?? find('Snap stud');
   const L = world(lid), B = world(body), lidSkin = skinTable(L.W), bodySkin = skinTable(B.W);
