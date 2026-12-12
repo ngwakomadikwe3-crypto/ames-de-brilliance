@@ -7,7 +7,7 @@
 // A render that has not been delivered yet is null and the page says so; it is never cropped or faked.
 import { RING_STONES } from './design-live';
 import { STONE_NAMES } from './house-stones';
-import manifest from './custom-design-images.json';
+import manifest from './custom-design-images.json' with { type: 'json' };
 
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1'
   | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';

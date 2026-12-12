@@ -23,7 +23,7 @@ export function PieceOfWeek({ designs, onOpen }: { designs: CustomDesign[]; onOp
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/atelier/designs/${piece.code}/tile-v3.webp`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-contain" style={{ background: 'rgba(0,0,0,0.2)' }} />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] uppercase tracking-[0.16em] opacity-80">{t('Piece of the week')}</p>
+        <p className="whitespace-nowrap text-[10px] uppercase tracking-[0.1em] opacity-80 sm:tracking-[0.16em]">{t('Piece of the week')}</p>
         <p className="truncate text-[15px]">{t(piece.name)}</p>
       </div>
       <button type="button" onClick={() => { done(); onOpen(piece); }} className="min-h-9 shrink-0 rounded-full px-4 text-[12px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('See it')}</button>

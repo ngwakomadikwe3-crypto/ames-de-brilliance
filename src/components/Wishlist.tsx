@@ -3,7 +3,7 @@
 // news banner, and the Wishlist page (with alerts on WhatsApp, sent by the customer). Logic: src/lib/wishlist.ts.
 import { useEffect, useSyncExternalStore } from 'react';
 import { useAtelierLanguage } from './AtelierLanguage';
-import { clearNews, foldPrices, readWishlist, shortConfiguration, toggleWish, whatsappAlertLink, wishId, type Price, type WishItem, type WishKind } from '../lib/wishlist';
+import { clearNews, foldPrices, readWishlist, removePiece, shortConfiguration, toggleWish, versionsOf, whatsappAlertLink, wishId, type Price, type WishItem, type WishKind } from '../lib/wishlist';
 
 const KEY = 'ames-wishlist', EVENT = 'ames-wishlist';
 let cachedRaw: string | null = null, cached: WishItem[] = [];
@@ -30,16 +30,19 @@ const heart = (filled: boolean, size: number) => (
     <path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 3 1.3-1.9 2.9-3 4.9-3 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" />
   </svg>
 );
-/** The heart: a white bubble with a dark-green heart, filled once the piece is on the wishlist. */
-export function WishHeart({ kind, code, name, image, setting, options = '', choice, size = 'title' }: {
-  kind: WishKind; code: string; name: string; image?: string; setting: string; options?: string; choice?: Record<string, string>; size?: 'tile' | 'title';
+/** The heart: a white bubble with a dark-green heart, filled once the piece is on the wishlist. On a piece's page it
+ *  saves the piece exactly as customised (each version its own item); on a tile (`whole`) it is filled while any version
+ *  is saved, and un-hearting it there removes every version. */
+export function WishHeart({ kind, code, name, image, setting, options = '', choice, size = 'title', whole = false }: {
+  kind: WishKind; code: string; name: string; image?: string; setting: string; options?: string; choice?: Record<string, string>; size?: 'tile' | 'title'; whole?: boolean;
 }) {
   const { t } = useAtelierLanguage();
-  const list = useWishlist(), id = wishId(kind, code), on = list.some(w => w.id === id);
+  const list = useWishlist(), id = wishId(kind, code, options);
+  const on = whole ? versionsOf(list, kind, code).length > 0 : list.some(w => w.id === id);
   const px = size === 'tile' ? 36 : 44;
   return (
     <button type="button" aria-pressed={on} aria-label={on ? `${t('Remove from wishlist')}: ${name}` : `${t('Add to wishlist')}: ${name}`} data-wish-heart={id}
-      onClick={e => { e.stopPropagation(); saveWishlist(toggleWish(list, { id, kind, code, name, image, setting, options, choice })); }}
+      onClick={e => { e.stopPropagation(); saveWishlist(whole && on ? removePiece(list, kind, code) : toggleWish(list, { id, kind, code, name, image, setting, options, choice })); }}
       className="flex shrink-0 items-center justify-center rounded-full shadow-lg transition-transform active:scale-90" style={{ width: px, height: px, background: '#ffffff', color: '#0c3b2e' }}>
       {heart(on, size === 'tile' ? 16 : 19)}
     </button>
@@ -117,7 +120,7 @@ export function WishlistView({ onOpen }: { onOpen: (w: WishItem) => void }) {
                 </span>
               </span>
             </button>
-            <WishHeart kind={w.kind} code={w.code} name={w.name} setting={w.setting} size="tile" />
+            <WishHeart kind={w.kind} code={w.code} name={w.name} setting={w.setting} options={w.options} choice={w.choice} size="tile" />
           </div>
         ))}
       </div>

@@ -781,8 +781,13 @@ body:has(.ames-account-shell) > footer { display: none; }
 .ames-app-shell .ames-collection-heading { color: #ffffff; font-weight: 400; text-shadow: 0 1px 14px rgba(0,0,0,.35); }
 .ames-app-shell .ames-piece-name { font-weight: 500; }
 .ames-page-number { opacity: .85; }
-.ames-app-shell [aria-label='Boutique categories'] button { color: #ffffff !important; font-size: 12px !important; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
-.ames-app-shell [aria-label='Boutique categories'] button[aria-current] { font-weight: 700 !important; border-bottom-color: #ffffff !important; }
+/* the Category button and the wishlist heart are white house bubbles with dark-green ink; the list's choices are white
+   text on the silk, the open category a white bubble */
+.ames-app-shell [aria-label='Boutique categories'] :is([data-category-menu],[data-wishlist-tab]) { color: #0c3b2e !important; text-shadow: none !important; }
+.ames-app-shell [aria-label='Boutique categories'] [data-category-list] button { color: #ffffff !important; font-size: 15px !important; letter-spacing: .02em; text-shadow: none; }
+.ames-app-shell [aria-label='Boutique categories'] [data-category-list] button[aria-current] { color: #0c3b2e !important; font-weight: 600 !important; }
+.ames-app-shell[data-silk=white] [aria-label='Boutique categories'] [data-category-list] button:not([aria-current]) { color: #141414 !important; }
+.ames-app-shell[data-silk=white] [aria-label='Boutique categories'] [data-category-list] button[aria-current] { box-shadow: 0 0 0 1px rgb(20 20 20 / .2); }
 
 /* Bubbles: solid glossy white, emerald icon, a lit top and a soft cast shadow. */
 /* Floating bubbles (absolute / fixed) keep their placement; only in-flow ones become the sheen's anchor. */
@@ -1060,7 +1065,10 @@ body:has(.ames-account-shell) > footer { display: none; }
 .ames-app-shell [data-featured-piece] .ames-compact-collection > .grid > .relative:has(> .ames-piece-tile) { height:100%; min-height:0; }
 /* its heart sits clear of the page tabs, and its name clear of the piece-of-the-week bar floating over the page */
 .ames-app-shell [data-featured-piece] .ames-compact-collection > .grid > .relative > span.absolute { top:40px; }
-.ames-app-shell [data-boutique-panel]:has([data-piece-of-week]) [data-featured-piece] .ames-compact-collection { padding-bottom:88px; }
+/* while the piece-of-the-week bar floats over the page, every list (a featured piece or a column of tiles) ends above it */
+.ames-app-shell [data-boutique-panel]:has([data-piece-of-week]) [data-boutique-scroll] { padding-bottom:88px; }
+/* Kids and Seniors open on their wearer switch (Girls/Boys, Women/Men): it sits below the page tabs, not under them */
+.ames-app-shell .ames-compact-collection:first-child:has([data-wearer-option]) { padding-top:clamp(92px,13dvh,112px); }
 /* on a phone the bar stops short of the page-turn corner, so its × is never under the corner */
 @media (max-width:640px) { [data-piece-of-week] { width:auto; margin-left:1rem; margin-right:3.75rem; } }
 .ames-app-shell [data-featured-piece] .ames-piece-tile .ames-piece-image { flex:1 1 auto; height:auto; min-height:80px; }
@@ -1131,7 +1139,6 @@ body:has(.ames-account-shell) > footer { display: none; }
   color:#141414 !important; background-color:#f5f4f1 !important;
 }
 .ames-app-shell[data-silk=white] [data-app-bar] button[aria-label=Menu] span {background:#141414 !important;}
-.ames-app-shell[data-silk=white] [aria-label='Boutique categories'] button[aria-current] {border-color:currentColor !important;}
 .ames-app-shell[data-silk=white] :is(.ames-page-index,[class*="border-white"]) {border-color:rgb(20 20 20 / .25) !important;}
 
 /* The page's base colour follows the silk too: browsers paint their top bar and overscroll with it (SILK_CHROME). */

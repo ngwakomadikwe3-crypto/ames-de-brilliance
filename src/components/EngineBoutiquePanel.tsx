@@ -26,7 +26,7 @@ import ShareLook from './ShareLook';
 import { DropHint, PieceOfWeek } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
-import { readChoice, wishLink, type WishItem } from '../lib/wishlist';
+import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
 import { CUSTOM_DESIGNS, WEARERS, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
@@ -67,21 +67,25 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
         {!price && piece.inquiryState && <span className="shrink-0" style={{ fontSize: 11, color: '#ffffff' }}>{piece.inquiryState}</span>}
       </div>
     </button>
-    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" kind="piece" code={piece.assetId} name={piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} /></span>
+    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" whole kind="piece" code={piece.assetId} name={piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} /></span>
     </div>
   );
 }
 
-function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onClose: () => void; onAskSame: () => void }) {
+function PieceDetail({ piece, onClose, onAskSame, initialChoice }: { piece: BoutiquePiece; onClose: () => void; onAskSame: () => void;
+  /** the choices it opens with: a wishlist version, a shared link, or SAME's suggestion in the chat */ initialChoice?: Record<string, string> }) {
   const collection=useCollectionStyles(piece.assetId);
   const ring = piece.assetId === 'demo-pave-solitaire';
   const customizable = ring || ['ames-iced-watch','ames-pear-drop-earrings','ames-pear-fringe-necklace','ames-tennis-bracelet'].includes(piece.assetId);
-  const design = useDiamondDesign(piece.interactiveGlb, ring, piece.assetId === "ames-pear-fringe-necklace");
+  const design = useDiamondDesign(piece.interactiveGlb, ring, piece.assetId === "ames-pear-fringe-necklace", initialChoice);
   const {t}=useAtelierLanguage();
-  const sizes = useSizes(piece.category ?? '', ring);
+  const sizes = useSizes(piece.category ?? '', ring, initialChoice);
   const price = boutiquePrice(piece.price);
   const options=collection.active?collection.configuration:[design.metal,design.colour||'Original stones',(ring||piece.category==='necklace')&&design.cut,piece.category==='watch'&&design.shape,piece.category==='watch'&&design.strap,piece.category==='watch'&&design.strap==='leather'&&design.leather,!collection.active&&design.colour&&design.mixed&&'Colour on feature stones, with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const hasOptions=!piece.listing&&(customizable||collection.active);
+  // the choices behind this version, so the wishlist and a shared link reopen it exactly as customised
+  const choice:Record<string,string>=hasOptions&&!collection.active?{metal:design.metal,cut:design.cut,colour:design.colour,mixed:design.mixed,shape:design.shape,strap:design.strap,leather:design.leather,
+    ...Object.fromEntries(Object.entries(sizes.chosen).map(([k,v])=>['size:'+k,v]))}:{};
   const stage = useRef<HTMLDivElement>(null);
   const [engraving, setEngraving] = useState<Engraving | null>(null);   // the Boutique ring and watch can be engraved too
   const knownSpecs = Object.entries(piece.essentialSpecs).filter(([key, value]) => !['physicalScaleConfirmed', 'unitMeaning', 'manufacturingReady'].includes(key) && value !== null && value !== undefined && value !== 'unknown');
@@ -98,7 +102,7 @@ function PieceDetail({ piece, onClose, onAskSame }: { piece: BoutiquePiece; onCl
             fallbackTitle={piece.name} fallbackSubtitle="3D preview unavailable" style={{ width: '100%', height: '100%' }} />}</FittingHand>
       </div>
       <div className="ames-piece-info shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
-        <PieceDetails title={collection.title||t(piece.name)} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} />}>
+        <PieceDetails title={collection.title||t(piece.name)} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} choice={Object.keys(choice).length ? choice : undefined} />}>
         {piece.category==='watch' && <WatchMovement/>}
         {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
             price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
@@ -160,11 +164,12 @@ function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedColle
   );
 }
 
-export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAskDesign }: { highlightAssetId: string | null; onAskSame: (piece: BoutiquePiece) => void; onAskDesign?: (design: { code: string; name: string }) => void }) {
+export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAskSame, onAskDesign }: { highlightAssetId: string | null; openDesign?: { id: number; code: string; choice: Record<string, string> } | null; onAskSame: (piece: BoutiquePiece) => void; onAskDesign?: (design: { code: string; name: string }) => void }) {
   const {t}=useAtelierLanguage();
   const [pieces, setPieces] = useState<BoutiquePiece[]>(() => (housePieces as BoutiquePiece[]).filter(piece => showCustomerJewelry(piece.assetId)));
   const [category, setCategory] = useState<BoutiqueCategory>('ring');
   const [selected, setSelected] = useState<BoutiquePiece | null>(null);
+  const [pieceChoice, setPieceChoice] = useState<Record<string, string> | undefined>();   // a saved version's choices
   const [design, setDesign] = useState<CustomDesign | null>(null);
   // Kids and Seniors each split in two (girls and boys, women and men): the half being browsed, per tab
   const [wearer, setWearer] = useState<Record<'kids' | 'seniors', Wearer>>({ kids: 'girls', seniors: 'women' });
@@ -175,6 +180,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
   // open a hearted piece as it was hearted: a design in its choices, a Boutique piece by its asset id
   const openWish = (w: Pick<WishItem, 'kind' | 'code' | 'choice'>) => {
     if (w.kind === 'design') { const d = CUSTOM_DESIGNS.find(x => x.code === w.code); if (d) { setCategory(d.category); setCollection(null); setSelected(null); setDesignChoice(w.choice); setDesign(d); } return; }
+    setPieceChoice(w.choice);
     const p = pieces.find(x => x.assetId === w.code); if (p) { if (p.category) setCategory(p.category); setCollection(null); setDesign(null); setSelected(p); } else setAskedPiece(w.code);
   };
   const [askedPiece, setAskedPiece] = useState<string | null>(null);   // a piece link that arrived before the catalogue
@@ -204,7 +210,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
     // a wishlist or shared look link: /app?design=R7&choice={…} or /app?piece=asset-id
     const q = new URLSearchParams(location.search), askedDesign = CUSTOM_DESIGNS.find(d => d.code === q.get('design'));
     if (askedDesign) queueMicrotask(() => { setCategory(askedDesign.category); setDesignChoice(readChoice(q.get('choice'), askedDesign.options)); setDesign(askedDesign); });
-    if (q.get('piece')) queueMicrotask(() => setAskedPiece(q.get('piece')));
+    if (q.get('piece')) queueMicrotask(() => { setPieceChoice(readPieceChoice(q.get('choice'))); setAskedPiece(q.get('piece')); });
     // (a stone link, /app?category=collections&creation=&stone=Tanzanite, lands in Collections with that stone chosen)
     if ((!shared || !shared.picks.length) && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
     // a stone link with no pieces keeps the pieces already chosen on this device and only sets the stone
@@ -240,9 +246,26 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
     if (match) queueMicrotask(() => { setSelected(match); if (match.category) setCategory(match.category); });
   }, [highlightAssetId, pieces]);
 
+  // a piece designed in the chat opens here with the customer's choices
+  useEffect(() => {
+    const d = openDesign && CUSTOM_DESIGNS.find(x => x.code === openDesign.code);
+    if (d && openDesign) queueMicrotask(() => { setMenu(false); setCategory(d.audience ?? d.category); setCollection(null); setSelected(null); setDesignChoice(readChoice(JSON.stringify(openDesign.choice), d.options)); setDesign(d); });
+  }, [openDesign]);
   const filtered = boutiqueByCategory(pieces, category);
   const groups = boutiqueGroups(filtered);
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null);
+  // a tap anywhere outside the category list closes it
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    // Escape closes it wherever the focus is, and hands the focus back to the Category button
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); menuButton.current?.focus(); } };
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key, true); };
+  }, [menu]);
   function changeCategory(next: BoutiqueCategory) {
+    setMenu(false);
     setCategory(next);
     setSelected(null); setDesign(null); setCollection(null);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
@@ -257,7 +280,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
       {collection ? <CollectionView key={collection.id === 'my-creation' ? `${collection.id}-${opened}` : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
         onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : undefined}
-        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId} piece={selected} onClose={() => setSelected(null)} onAskSame={() => onAskSame(selected)} /> : <>
+        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-featured-design={category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 1 || undefined} data-boutique-scroll>
           {category === 'wishlist' && <WishlistView onOpen={openWish} />}
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
@@ -273,7 +296,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
             className="ames-compact-collection px-4 sm:px-8 mx-auto"
             style={{ maxWidth: 760 }}>
             <div className="grid grid-cols-1 items-start gap-y-6" data-one-per-row>
-            {group.map(piece => <PieceTile key={piece.assetId} piece={piece} single onOpen={() => setSelected(piece)} />)}
+            {group.map(piece => <PieceTile key={piece.assetId} piece={piece} single onOpen={() => { setPieceChoice(undefined); setSelected(piece); }} />)}
             </div>
           </section>)}
           {(category === 'kids' || category === 'seniors') && <section data-custom-designs={category} data-wearer={wearer[category]} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
@@ -297,18 +320,29 @@ export default function EngineBoutiquePanel({ highlightAssetId, onAskSame, onAsk
           </section>}
         </div>
       </>}
-      {/* The categories stay at hand while a piece is open: tapping one goes straight there, no back button needed. */}
-      <nav className="shrink-0 flex items-center justify-start sm:justify-center gap-4 sm:gap-7 px-3 overflow-x-auto" style={{ minHeight: 52, borderTop: '1px solid rgba(238,247,244,0.12)', scrollbarWidth: 'none' }} aria-label="Boutique categories">
-        {boutiqueCategories(pieces).map(item => <button key={item.key} type="button" onClick={() => changeCategory(item.key)} aria-current={category === item.key ? 'page' : undefined}
-          className="shrink-0" style={{ fontFamily: "var(--font-satoshi)", lineHeight: 1.4, borderBottom: category === item.key ? '1px solid rgba(238,247,244,0.7)' : '1px solid transparent', paddingBottom: 1 }}>{t(item.label)}</button>)}
+      {/* The categories stay at hand while a piece is open, in one Category button that opens a list (Dec 2026: the row of
+          ten was too many); the wishlist keeps its own heart beside it. Escape or a tap outside closes the list. */}
+      <nav ref={menuRef} className="relative shrink-0 flex items-center justify-center gap-3 px-3" style={{ minHeight: 60, borderTop: '1px solid rgba(238,247,244,0.12)' }} aria-label="Boutique categories"
+>
+        <button ref={menuButton} type="button" data-category-menu aria-expanded={menu} aria-controls="boutique-category-list" onClick={() => setMenu(m => !m)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full pl-5 pr-4 shadow-lg" style={{ background: '#ffffff', color: '#0c3b2e', fontFamily: 'var(--font-satoshi)' }}>
+          <span className="text-[10px] uppercase tracking-[0.16em] opacity-70">{t('Category')}</span>
+          <span className="text-[15px] font-medium" data-category-current>{category === 'wishlist' ? t('Wishlist') : t(BOUTIQUE_CATEGORIES.find(c => c.key === category)?.label ?? 'Rings')}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{ transform: menu ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}><path d="M6 15l6-6 6 6" /></svg>
+        </button>
         {/* the wishlist, with its count and a dot while a price change is unseen */}
         <button type="button" onClick={() => changeCategory('wishlist')} aria-current={category === 'wishlist' ? 'page' : undefined} data-wishlist-tab
           aria-label={`${t('Wishlist')}${wishlist.length ? `, ${wishlist.length}` : ''}${wishNews ? `, ${t('new prices')}` : ''}`}
-          className="relative inline-flex shrink-0 items-center gap-1" style={{ fontFamily: "var(--font-satoshi)", lineHeight: 1.4, borderBottom: category === 'wishlist' ? '1px solid rgba(238,247,244,0.7)' : '1px solid transparent', paddingBottom: 1 }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill={wishlist.length ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 3 1.3-1.9 2.9-3 4.9-3 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" /></svg>
-          {t('Wishlist')}{wishlist.length > 0 && <span className="text-[11px] opacity-80">{wishlist.length}</span>}
-          {wishNews && <span aria-hidden className="absolute -right-2 -top-0.5 h-2 w-2 rounded-full" style={{ background: '#ffffff', boxShadow: '0 0 0 2px rgba(0,0,0,.25)' }} />}
+          className="relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-3 shadow-lg" style={{ background: '#ffffff', color: '#0c3b2e', fontFamily: 'var(--font-satoshi)' }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill={wishlist.length ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 3 1.3-1.9 2.9-3 4.9-3 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" /></svg>
+          {wishlist.length > 0 && <span className="text-[13px] font-medium">{wishlist.length}</span>}
+          {wishNews && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full" style={{ background: '#0c3b2e', boxShadow: '0 0 0 2px #ffffff' }} />}
         </button>
+        <div id="boutique-category-list" hidden={!menu} data-category-list className="absolute bottom-full left-1/2 z-40 mb-2 w-[min(320px,calc(100%-2rem))] -translate-x-1/2 rounded-2xl p-2 shadow-2xl backdrop-blur-md"
+          style={{ background: 'color-mix(in srgb, var(--silk-surface, #0b2f26) 94%, transparent)', border: '1px solid rgba(255,255,255,0.28)', color: '#ffffff', maxHeight: 'min(70dvh, 520px)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+          {boutiqueCategories(pieces).map(item => <button key={item.key} type="button" onClick={() => changeCategory(item.key)} aria-current={category === item.key ? 'page' : undefined}
+            className="flex min-h-11 w-full items-center rounded-xl px-4 text-left text-[15px]" style={{ fontFamily: 'var(--font-satoshi)', ...(category === item.key ? { background: '#ffffff', color: '#0c3b2e' } : {}) }}>{t(item.label)}</button>)}
+        </div>
       </nav>
     </div>
   );

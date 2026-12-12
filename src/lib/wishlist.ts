@@ -5,7 +5,7 @@
 export type Price = { currency: string; amount: number };
 export type WishKind = 'design' | 'piece';
 export interface WishItem {
-  id: string;                        // 'design:R7' or 'piece:ames-tennis-bracelet'
+  id: string;                        // 'design:R7' as shown, 'design:R7#1a2b3c4d' for one configuration of it
   kind: WishKind;
   code: string;                      // the design code or the Boutique piece's asset id
   name: string;
@@ -18,9 +18,17 @@ export interface WishItem {
   savedAt: string;
 }
 export const WISH_MAX = 60;
-export const wishId = (kind: WishKind, code: string) => `${kind}:${code}`;
+/** A short, stable tag for a configuration line (FNV-1a), so each customised version is its own wishlist item. */
+const tag = (options: string) => { let h = 0x811c9dc5; for (let i = 0; i < options.length; i++) { h ^= options.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
+/** The id of a piece as shown ('design:R7'), or of one configuration of it ('design:R7#…'): every customised version a
+ *  customer hearts is kept on its own, and changing the choices afterwards never rewrites a saved one. */
+export const wishId = (kind: WishKind, code: string, options = '') => `${kind}:${code}${options ? '#' + tag(options) : ''}`;
+/** Every saved version of one piece. */
+export const versionsOf = (list: WishItem[], kind: WishKind, code: string) => list.filter(w => w.kind === kind && w.code === code);
+/** Un-heart a piece altogether (the heart on its tile): every saved version goes. */
+export const removePiece = (list: WishItem[], kind: WishKind, code: string) => list.filter(w => !(w.kind === kind && w.code === code));
 
-/** Heart or un-heart; hearting again from another configuration updates it (newest first). */
+/** Heart or un-heart one version (newest first). */
 export function toggleWish(list: WishItem[], item: Omit<WishItem, 'savedAt' | 'price'> & { price?: Price | null }, now = new Date()): WishItem[] {
   if (list.some(w => w.id === item.id)) return list.filter(w => w.id !== item.id);
   return [{ ...item, price: item.price ?? null, savedAt: now.toISOString() }, ...list].slice(0, WISH_MAX);
@@ -39,10 +47,11 @@ export function readWishlist(json: string | null): WishItem[] {
     return raw.flatMap((w): WishItem[] => {
       if (!w || typeof w !== 'object' || (w.kind !== 'design' && w.kind !== 'piece') || typeof w.code !== 'string' || typeof w.name !== 'string') return [];
       const choice = w.choice && typeof w.choice === 'object' ? Object.fromEntries(Object.entries(w.choice).filter(([, v]) => typeof v === 'string')) as Record<string, string> : undefined;
-      return [{ id: wishId(w.kind, w.code), kind: w.kind, code: w.code.slice(0, 80), name: w.name.slice(0, 120), image: typeof w.image === 'string' ? w.image : undefined,
-        setting: typeof w.setting === 'string' ? w.setting : '', options: typeof w.options === 'string' ? w.options.slice(0, 600) : '',
+      const options = typeof w.options === 'string' ? w.options.slice(0, 600) : '';
+      return [{ id: wishId(w.kind, w.code, options), kind: w.kind, code: w.code.slice(0, 80), name: w.name.slice(0, 120), image: typeof w.image === 'string' ? w.image : undefined,
+        setting: typeof w.setting === 'string' ? w.setting : '', options,
         ...(choice ? { choice } : {}), price: isPrice(w.price) ? w.price : null, ...(w.news === 'priced' || w.news === 'lowered' ? { news: w.news } : {}), savedAt: String(w.savedAt ?? '') }];
-    }).slice(0, WISH_MAX);
+    }).filter((w, i, all) => all.findIndex(x => x.id === w.id) === i).slice(0, WISH_MAX);
   } catch { return []; }
 }
 
@@ -65,9 +74,10 @@ export function foldPrices(list: WishItem[], fresh: Record<string, Price | null>
 /** The customer has looked: clear the news. */
 export const clearNews = (list: WishItem[]): WishItem[] => list.map(w => { const rest = { ...w }; delete rest.news; return rest; });
 
-/** A link that opens the piece as it was hearted: /app?design=R7&choice={…} or /app?piece=asset-id. */
+/** A link that opens the piece as it was hearted: /app?design=R7&choice={…} or /app?piece=asset-id&choice={…}. */
 export function wishLink(origin: string, w: Pick<WishItem, 'kind' | 'code' | 'choice'>): string {
-  const q = new URLSearchParams(w.kind === 'design' ? { design: w.code, ...(w.choice && Object.keys(w.choice).length ? { choice: JSON.stringify(w.choice) } : {}) } : { piece: w.code });
+  const choice: Record<string, string> = w.choice && Object.keys(w.choice).length ? { choice: JSON.stringify(w.choice) } : {};
+  const q = new URLSearchParams(w.kind === 'design' ? { design: w.code, ...choice } : { piece: w.code, ...choice });
   return `${origin}/app?${q.toString()}`;
 }
 /** A design's choices from a link, kept only where the design offers that choice. */
@@ -77,6 +87,13 @@ export function readChoice(raw: string | null, options: { key: string; choices: 
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     return Object.fromEntries(options.flatMap(o => typeof parsed?.[o.key] === 'string' && o.choices.includes(parsed[o.key] as string) ? [[o.key, parsed[o.key] as string]] : []));
   } catch { return {}; }
+}
+
+/** A Boutique piece's choices from a link or the wishlist: short strings only (the piece checks each one itself). */
+export function readPieceChoice(raw: string | null): Record<string, string> {
+  if (!raw || raw.length > 2000) return {};
+  try { const parsed = JSON.parse(raw) as Record<string, unknown>; return Object.fromEntries(Object.entries(parsed ?? {}).filter(([k, v]) => typeof v === 'string' && k.length <= 40 && v.length <= 80).slice(0, 20)) as Record<string, string>; }
+  catch { return {}; }
 }
 
 /** The choices a customer reads, from a configuration line: "R7 The Trilogy · Metal: 18k rose gold · Ring size: Not sure

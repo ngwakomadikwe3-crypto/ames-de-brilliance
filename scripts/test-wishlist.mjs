@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './ts-resolve.mjs';
 const W = await import('../src/lib/wishlist.ts');
-const ring = { id: 'design:R7', kind: 'design', code: 'R7', name: 'The Trilogy', setting: 'ring', options: '18k rose gold · Oval', choice: { metal: '18k rose gold', cut: 'Oval' } };
+const ring = { kind: 'design', code: 'R7', name: 'The Trilogy', setting: 'ring', options: '18k rose gold · Oval', choice: { metal: '18k rose gold', cut: 'Oval' } };
+ring.id = W.wishId('design', 'R7', ring.options);
+const RID = ring.id;
 
 test('heart and un-heart, newest first, capped', () => {
   let list = W.toggleWish([], ring, new Date('2026-12-12T10:00:00Z'));
@@ -17,24 +19,37 @@ test('heart and un-heart, newest first, capped', () => {
 });
 test('price news: newly priced, lowered in the same currency; a rise or a vanished price is quiet', () => {
   let list = W.toggleWish([], ring);
-  let r = W.foldPrices(list, { 'design:R7': { currency: 'BWP', amount: 42000 } });
+  let r = W.foldPrices(list, { [RID]: { currency: 'BWP', amount: 42000 } });
   assert.equal(r.news.length, 1); assert.equal(r.list[0].news, 'priced');
   list = W.clearNews(r.list); assert.equal(list[0].news, undefined); assert.equal(list[0].price.amount, 42000);
-  r = W.foldPrices(list, { 'design:R7': { currency: 'BWP', amount: 39000 } }); assert.equal(r.list[0].news, 'lowered');
-  r = W.foldPrices(W.clearNews(r.list), { 'design:R7': { currency: 'BWP', amount: 45000 } }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price.amount, 45000);
-  r = W.foldPrices(r.list, { 'design:R7': { currency: 'USD', amount: 2000 } }); assert.equal(r.news.length, 0);   // another currency is not "down"
-  r = W.foldPrices(r.list, { 'design:R7': null }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price, null);
+  r = W.foldPrices(list, { [RID]: { currency: 'BWP', amount: 39000 } }); assert.equal(r.list[0].news, 'lowered');
+  r = W.foldPrices(W.clearNews(r.list), { [RID]: { currency: 'BWP', amount: 45000 } }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price.amount, 45000);
+  r = W.foldPrices(r.list, { [RID]: { currency: 'USD', amount: 2000 } }); assert.equal(r.news.length, 0);   // another currency is not "down"
+  r = W.foldPrices(r.list, { [RID]: null }); assert.equal(r.news.length, 0); assert.equal(r.list[0].price, null);
   r = W.foldPrices(r.list, {}); assert.equal(r.list[0].price, null);   // nothing fetched: nothing changes
 });
-test('a hearted piece follows its configuration; a new configuration forgets the old price', () => {
-  let list = W.foldPrices(W.toggleWish([], ring), { 'design:R7': { currency: 'BWP', amount: 42000 } }).list;
-  list = W.updateWish(list, 'design:R7', { options: '18k white gold · Oval', choice: { metal: '18k white gold', cut: 'Oval' } });
-  assert.equal(list[0].options, '18k white gold · Oval'); assert.equal(list[0].price, null); assert.equal(list[0].news, undefined);
+test('every customised version is its own item; changing choices never rewrites a saved one; the tile heart removes them all', () => {
+  const white = { ...ring, options: '18k white gold · Oval', choice: { metal: '18k white gold', cut: 'Oval' } }; white.id = W.wishId('design', 'R7', white.options);
+  assert.notEqual(white.id, RID); assert.equal(W.wishId('design', 'R7'), 'design:R7'); assert.match(RID, /^design:R7#[0-9a-f]{8}$/);
+  assert.equal(W.wishId('design', 'R7', ring.options), RID);   // stable
+  let list = W.toggleWish(W.toggleWish([], ring), white);
+  assert.deepEqual(list.map(w => w.options), ['18k white gold · Oval', '18k rose gold · Oval']);
+  assert.equal(W.versionsOf(list, 'design', 'R7').length, 2);
+  assert.deepEqual(W.toggleWish(list, white).map(w => w.id), [RID]);   // un-heart one version
+  const piece = { id: W.wishId('piece', 'demo-pave-solitaire', 'Gold · Oval cut'), kind: 'piece', code: 'demo-pave-solitaire', name: 'Pavé solitaire', setting: 'ring', options: 'Gold · Oval cut', choice: { metal: 'gold', cut: 'Oval' } };
+  list = W.toggleWish(list, piece);
+  assert.deepEqual(W.removePiece(list, 'design', 'R7').map(w => w.code), ['demo-pave-solitaire']);
+  // a Boutique piece keeps its choices through storage and links
+  const back = W.readWishlist(JSON.stringify(list)); assert.deepEqual(back.find(w => w.kind === 'piece').choice, { metal: 'gold', cut: 'Oval' });
+  assert.equal(back.find(w => w.kind === 'piece').id, piece.id);
+  const url = new URL(W.wishLink('https://x', piece)); assert.equal(url.searchParams.get('piece'), 'demo-pave-solitaire');
+  assert.deepEqual(W.readPieceChoice(url.searchParams.get('choice')), { metal: 'gold', cut: 'Oval' });
+  assert.deepEqual(W.readPieceChoice('{"metal":7,"cut":"Oval"}'), { cut: 'Oval' }); assert.deepEqual(W.readPieceChoice('{bad'), {});
 });
 test('storage: only well-formed items survive', () => {
   const ok = JSON.stringify([...W.toggleWish([], ring), { kind: 'nope', code: 'x', name: 'y' }, 'junk', { kind: 'piece', code: 'p', name: 'P', price: { currency: 'BWP', amount: -5 }, news: 'free' }]);
   const back = W.readWishlist(ok);
-  assert.deepEqual(back.map(w => w.id), ['design:R7', 'piece:p']); assert.equal(back[1].price, null); assert.equal(back[1].news, undefined);
+  assert.deepEqual(back.map(w => w.id), [RID, 'piece:p']); assert.equal(back[1].price, null); assert.equal(back[1].news, undefined);
   assert.deepEqual(W.readWishlist('not json'), []); assert.deepEqual(W.readWishlist(null), []);
 });
 test('links open the look as it was hearted; choices from a link are checked against the design', () => {

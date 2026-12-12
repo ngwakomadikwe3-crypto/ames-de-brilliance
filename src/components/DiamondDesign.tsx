@@ -1,16 +1,24 @@
 'use client';
-import {WatchStrap} from './WatchStrap';
+import {WatchStrap,leatherColours} from './WatchStrap';
 import {useEffect,useState} from 'react';
 import {colourDiamondModel} from '../lib/diamond-colour';
 import {useAtelierLanguage} from './AtelierLanguage';
 import {diamondCuts,HouseChoices} from './HouseChoices';
-export function useDiamondDesign(source:string, ring:boolean, necklace:boolean) {
-  const [cut,setCut]=useState('Original'),[colour,setColour]=useState(''),[mixed,setMixed]=useState('');
-  const [shape,setShape]=useState(source.includes('/ames-iced-watch/')?'Square':'Original');
+/** The choices a Boutique piece can be opened with (a wishlist version, a shared link, SAME in the chat), each checked. */
+export type DesignChoice = Partial<Record<'cut'|'colour'|'mixed'|'shape'|'metal'|'strap'|'leather',string>>;
+const VALID:Record<keyof DesignChoice,(v:string)=>boolean>={cut:v=>v==='Original'||diamondCuts.includes(v),colour:v=>v===''||v in diamondColourNames,mixed:v=>v===''||v==='mixed',
+  shape:v=>['Original','Square','Slim','Round'].includes(v),metal:v=>['silver','gold','rose-gold'].includes(v),strap:v=>v==='metal'||v==='leather',leather:v=>v in leatherColours};
+export function checkedChoice(raw?:Record<string,string>):DesignChoice{
+  return Object.fromEntries(Object.entries(raw??{}).filter(([k,v])=>k in VALID&&VALID[k as keyof DesignChoice](v))) as DesignChoice;
+}
+export function useDiamondDesign(source:string, ring:boolean, necklace:boolean, initial?:Record<string,string>) {
+  const start=checkedChoice(initial);
+  const [cut,setCut]=useState(start.cut??'Original'),[colour,setColour]=useState(start.colour??''),[mixed,setMixed]=useState(start.mixed??'');
+  const [shape,setShape]=useState(start.shape??(source.includes('/ames-iced-watch/')?'Square':'Original'));
   const model=shape!=='Original' ? source.replace(/[^/]+\.glb.*$/,'watch-'+shape.toLowerCase()+'.glb?v=6') /* v=6: satin clasp links, the round case's screw-down back (Dec 2026 audit); v=5 solid link backs and satin flank; bump when the shapes are rebuilt so cached copies refresh */ : necklace && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'fringe-'+cut.toLowerCase()+'.glb') : ring && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'solitaire-'+cut.toLowerCase()+'.glb') : source;
   const [variant,setVariant]=useState({key:'',url:''}),[error,setError]=useState('');
-  const [metal,setMetal]=useState('silver');
-  const [strap,setStrap]=useState('metal'),[leather,setLeather]=useState('cognac');
+  const [metal,setMetal]=useState(start.metal??'silver');
+  const [strap,setStrap]=useState(start.strap??'metal'),[leather,setLeather]=useState(start.leather??'cognac');
   const strapQuery=strap==='leather'?'leather='+leather:'';
   const modelUrl=model+([metal!=='silver'?'metal='+metal:'',strapQuery].filter(Boolean).length?(model.includes('?')?'&':'?')+[metal!=='silver'?'metal='+metal:'',strapQuery].filter(Boolean).join('&'):'');
   const customised=!!colour;

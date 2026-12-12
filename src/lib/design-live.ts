@@ -4,7 +4,7 @@
 // order; the piece on screen keeps the proportions it was designed in.
 import type { CustomDesign } from './custom-designs';
 import { STONE_ID } from './house-stones';
-import VARIANTS from './design-variants.json';
+import VARIANTS from './design-variants.json' with { type: 'json' };
 
 /** The shape choices built as their own models (scripts/blender/order/order_to_app.py): cut, claws, pavé, width, face. */
 const variants = VARIANTS as Record<string, { keys: string[]; files: Record<string, string> }>;

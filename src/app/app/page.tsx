@@ -10,6 +10,8 @@ import dynamic from "next/dynamic";
 import HouseWordmark from "../../components/HouseWordmark";
 import EngineBoutiquePanel from "../../components/EngineBoutiquePanel";
 import EngineMediaPanel from "../../components/EngineMediaPanel";
+import ChatDesignCard, { ChatDesignStage } from '../../components/ChatDesignCard';
+import { customiseFromChat, customisationLine, type ChatCustomisation } from '../../lib/chat-customise';
 import PageCurl, { usePageCurl, curlPageStyle } from '../../components/PageCurl';
 import EngineCataloguePanel from "../../components/EngineCataloguePanel";
 import PullToRefresh from "../../components/PullToRefresh";
@@ -106,6 +108,13 @@ export default function AppPage() {
     setChatAssetId(piece.assetId);
     setChatDraft(`Tell me about ${piece.name} (AMES asset ${piece.assetId})`);
     turnTo(1);
+  }
+
+  /** A piece designed in the chat: the Boutique opens it with the customer's choices. */
+  const [openDesign, setOpenDesign] = useState<{ id: number; code: string; choice: Record<string, string> } | null>(null);
+  function handleOpenDesign(custom: ChatCustomisation) {
+    setOpenDesign({ id: Date.now(), code: custom.code, choice: custom.choice });
+    turnTo(0);
   }
 
   /** A made-to-order design (the Watch Roll and the rest): SAME answers about it in Chat. It is not a stocked asset. */
@@ -208,10 +217,10 @@ export default function AppPage() {
       <span className="sr-only" role="status">{PANEL_LABELS[activePanel]}, page {activePanel + 1} of {PANEL_LABELS.length}</span>
       <div ref={magazineRef} className="ames-magazine" data-turning={turn ? true : undefined}>
         <section id="ames-page-0" data-panel="0" aria-label="Boutique" hidden={activePanel !== 0 && turn?.from !== 0} aria-hidden={activePanel !== 0} data-curl-source={turn?.from === 0} style={curlPageStyle(turn, 0)} inert={activePanel !== 0} className="ames-magazine-page flex-col">
-          <EngineBoutiquePanel key={`boutique-${refreshTokens[0]}`} highlightAssetId={highlightStone} onAskSame={handleAskBoutique} onAskDesign={handleAskDesign} />
+          <EngineBoutiquePanel key={`boutique-${refreshTokens[0]}`} highlightAssetId={highlightStone} openDesign={openDesign} onAskSame={handleAskBoutique} onAskDesign={handleAskDesign} />
         </section>
         <section id="ames-page-1" data-panel="1" aria-label="Chat" hidden={activePanel !== 1 && turn?.from !== 1} aria-hidden={activePanel !== 1} data-curl-source={turn?.from === 1} style={curlPageStyle(turn, 1)} inert={activePanel !== 1} className="ames-magazine-page flex-col">
-          {visited[1] && <ChatPanel key={`chat-${refreshTokens[1]}`} stageActive={activePanel === 1} assetId={chatAssetId} prefill={chatPrefill} onPrefillConsumed={() => setChatPrefill("")} draft={chatDraft} onDraftConsumed={() => setChatDraft("")} refreshToken={refreshTokens[1]} />}
+          {visited[1] && <ChatPanel onOpenDesign={handleOpenDesign} key={`chat-${refreshTokens[1]}`} stageActive={activePanel === 1} assetId={chatAssetId} prefill={chatPrefill} onPrefillConsumed={() => setChatPrefill("")} draft={chatDraft} onDraftConsumed={() => setChatDraft("")} refreshToken={refreshTokens[1]} />}
         </section>
         <section id="ames-page-2" data-panel="2" aria-label="Videos" hidden={activePanel !== 2 && turn?.from !== 2} aria-hidden={activePanel !== 2} data-curl-source={turn?.from === 2} style={curlPageStyle(turn, 2)} inert={activePanel !== 2} className="ames-magazine-page">
           {visited[2] && <EngineMediaPanel key={`media-${refreshTokens[2]}`} active={activePanel === 2} onBuy={handleSeePiece} onAskSame={handleAskMedia} />}
@@ -247,11 +256,13 @@ interface ChatHistory {
 
 interface ChatMessage {
   id: string; chat_id: string; role: "user" | "assistant"; text: string; thinking: string; created_at: string;
+  /** a piece the customer is designing in the chat, shown as a card (kept on this device, not in the conversation store) */
+  custom?: ChatCustomisation;
 }
 
 
 
-function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, onDraftConsumed, refreshToken = 0 }: { stageActive: boolean; assetId: string | null; prefill: string; onPrefillConsumed: () => void; draft: string; onDraftConsumed: () => void; refreshToken?: number }) {
+function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, onDraftConsumed, refreshToken = 0, onOpenDesign }: { onOpenDesign: (c: ChatCustomisation) => void; stageActive: boolean; assetId: string | null; prefill: string; onPrefillConsumed: () => void; draft: string; onDraftConsumed: () => void; refreshToken?: number }) {
   const [chats, setChats] = useState<ChatHistory[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -271,6 +282,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
   const [stageRefresh, setStageRefresh] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const [attachments, setAttachments] = useState<{ id: string; name: string; url: string; file: File }[]>([]);
+  const designing = useRef<ChatCustomisation | null>(null);   // the piece being designed, so "make it platinum" changes it
+  const [designShown, setDesignShown] = useState<ChatCustomisation | null>(null);   // ...and shown on the stage, live
 
   function addAttachments(list: FileList | null) {
     if (!list?.length) return;
@@ -402,6 +415,20 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       ]);
       return;
     }
+    // Designing a piece in words is local too: the card appears at once, whether or not SAME is reachable.
+    const custom = customiseFromChat(rawMsg, designing.current);
+    const shownLocally = !!custom;
+    if (custom) {
+      designing.current = custom; setDesignShown(custom);
+      const stamp = Date.now();
+      setInput(''); setSendError('');
+      setMessages(previous => [...previous,
+        { id: `local-user-${stamp}`, chat_id: activeChatId ?? 'local', role: 'user', text: rawMsg, thinking: '', created_at: new Date(stamp).toISOString() },
+        { id: `local-design-${stamp}`, chat_id: activeChatId ?? 'local', role: 'assistant', text: '', thinking: '', created_at: new Date(stamp + 1).toISOString(), custom },
+      ]);
+    }
+    // asking to see a stone or the house ring (and not designing a piece) brings the stone stage back
+    if (!custom && (catalogueId || intent.kind === 'select' || intent.kind === 'ring')) setDesignShown(null);
     const requestedAssetId = catalogueId ?? (intent.kind === 'select' || intent.kind === 'ring' ? intent.assetId : selectedAssetId);
     if (catalogueId || intent.kind === 'select' || intent.kind === 'ring') selectStageAsset(requestedAssetId);
     const localViewerAction = parseViewerIntent(rawMsg);
@@ -418,10 +445,10 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       });
       const userMsg = await userRes.json();
       if (!userRes.ok) throw new Error(userMsg.error || 'Could not save your message');
-      stored = true; setInput(''); setMessages(previous => [...previous, userMsg]);
+      stored = true; setInput(''); if (!shownLocally) setMessages(previous => [...previous, userMsg]);
       const response = await fetch('/api/ames', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage(), context: (() => { try { return sameContext(localStorage.getItem('ames-wishlist'), localStorage.getItem('ames-my-collections')); } catch { return ''; } })() }),
+        body: JSON.stringify({ query, chatId, assetId: requestedAssetId, lang: readLanguage(), context: (() => { try { return [designing.current ? `Designing now in this chat: ${customisationLine(designing.current)}` : '', sameContext(localStorage.getItem('ames-wishlist'), localStorage.getItem('ames-my-collections'))].filter(Boolean).join('. '); } catch { return ''; } })() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'SAME is temporarily unavailable');
@@ -433,8 +460,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
       }
       if (data.message) setMessages(previous => [...previous, data.message]);
     } catch (error) {
-      setSendError(error instanceof Error ? error.message : 'Please try again shortly');
-      if (!stored) setInput(rawMsg);
+      // a piece designed in the chat is already on screen: SAME's answer is a bonus, not the result
+      if (!shownLocally) { setSendError(error instanceof Error ? error.message : 'Please try again shortly'); if (!stored) setInput(rawMsg); }
     } finally {
       sending.current = false; setTyping(false);
       fetch('/api/chats').then(r => r.ok ? r.json() : []).then(setChats).catch(() => {});
@@ -460,7 +487,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
             </div>
           </div>
 
-          <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={selectedAssetId} active={stageActive} compact />
+          {designShown ? <ChatDesignStage custom={designShown} />
+            : <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={selectedAssetId} active={stageActive} compact />}
 
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain">
@@ -473,9 +501,10 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
                         <svg viewBox="0 0 24 24" fill="none" style={{ width: 12, height: 12 }}><path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" fill="none" /></svg>
                       </div>
                     )}
+                    {m.custom ? <ChatDesignCard custom={m.custom} onOpen={onOpenDesign} /> :
                     <div data-chat-message={m.role} data-no-translate className="max-w-[85%]" style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.45, fontWeight: 400, ...(m.role === 'user' ? { background: 'rgba(236,246,242,0.92)', color: '#08231e', borderRadius: '18px 18px 4px 18px' } : { background: 'rgba(4,31,27,0.58)', border: '1px solid rgba(235,247,243,0.14)', color: '#ffffff', borderRadius: '18px 18px 18px 4px' }) }}>
                       {m.role === 'assistant' ? customerAnswer(m.text) : m.text}
-                    </div>
+                    </div>}
                   </div>
                 </div>
               ))}

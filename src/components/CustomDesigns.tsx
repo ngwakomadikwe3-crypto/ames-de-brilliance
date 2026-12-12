@@ -5,10 +5,10 @@
 import { TRY_ON_ENABLED } from '@/lib/try-on';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
-import { WishHeart, saveWishlist, useWishlist } from './Wishlist';
+import { WishHeart } from './Wishlist';
 import ShareLook from './ShareLook';
 import { DropHint } from './HouseMoments';
-import { updateWish, wishId, wishLink } from '../lib/wishlist';
+import { wishLink } from '../lib/wishlist';
 import MakeItYours from './MakeItYours';
 import HouseStonesNote from './HouseStonesNote';
 import PieceDetails from './PieceDetails';
@@ -178,7 +178,7 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
         <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}</span>
       </div>
     </button>
-    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category}
+    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" whole kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category}
       options={designConfiguration(design, Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])))} /></span>
     </div>
   );
@@ -195,9 +195,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
   const [engraving, setEngraving] = useState<Engraving | null>(null);   // rings and watches: the buyer's words, for the engraving fee
   const stage = useRef<HTMLDivElement>(null);
-  const wishlist = useWishlist();
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
-  useEffect(() => { const id = wishId('design', design.code); if (wishlist.some(w => w.id === id && (w.options !== configuration || JSON.stringify(w.choice) !== JSON.stringify(choice)))) saveWishlist(updateWish(wishlist, id, { options: configuration, choice })); }, [configuration, choice, wishlist, design.code]);
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
   const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   const canLiveTryOn = !!design.glb && liveTryOnFor(design.category);   // watches and bracelets: the live camera try-on
