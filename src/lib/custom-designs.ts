@@ -211,8 +211,8 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
   },
   {
     code: 'A1', name: 'The Watch Roll', category: 'accessory', engravable: true, ...tmpl('A1', 'watch-roll-cognac-1'),
-    summary: 'A cylindrical leather travel roll for your watches: saddle-stitched by hand, a snap tab, a suede lining and a soft pillow for each watch. Tap it to open the lid.',
-    alt: { front: 'The Watch Roll — a leather watch roll with saddle stitching and a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
+    summary: 'A cylindrical leather travel roll for your watches: smooth genuine leather with the house’s padded AMES, a snap tab, a suede lining and a soft pillow for each watch. Tap it to open the lid.',
+    alt: { front: 'The Watch Roll — a smooth leather watch roll with a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
     options: [{ key: 'colour', label: 'Leather', choices: ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream'] }, { key: 'watches', label: 'Watches it holds', choices: ['One watch', 'Two watches', 'Three watches', 'Four watches'] }],
   },
 

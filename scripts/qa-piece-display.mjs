@@ -8,6 +8,7 @@ import { chromium, devices } from './qa-browser.mjs';
 const base = process.env.AMES_APP_URL || 'http://localhost:3100';
 const out = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/tmp/wb/pieces';
 const quick = process.argv.includes('--quick');
+const from = process.argv.find(a => a.startsWith('--from='))?.slice(7);   // resume the piece pages from a category
 mkdirSync(out, { recursive: true });
 const CATEGORIES = ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Accessories', 'Kids', 'Seniors'];
 const report = { categories: {}, pieces: {} };
@@ -25,7 +26,7 @@ async function open(ctxOptions) {
 const pickCategory = (page, name) => page.evaluate(n => { document.querySelector('[data-category-menu]').click(); [...document.querySelectorAll('[data-category-list] button')].find(b => b.textContent === n)?.click(); }, name);
 
 // 1. the categories, phone and desktop
-for (const [kind, ctx] of [['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1440, height: 900 } }]]) {
+if (!from) for (const [kind, ctx] of [['phone', devices['iPhone 13']], ['desktop', { viewport: { width: 1440, height: 900 } }]]) {
   const { page, errors } = await open(ctx);
   for (const name of CATEGORIES) {
     await pickCategory(page, name); await page.waitForTimeout(3500);
@@ -55,7 +56,7 @@ for (const [kind, ctx] of [['phone', devices['iPhone 13']], ['desktop', { viewpo
 // 2. every piece's own page (desktop): Boutique pieces and made-to-order designs
 if (!quick) {
   const { page, errors } = await open({ viewport: { width: 1280, height: 860 } });
-  for (const name of CATEGORIES) {
+  for (const name of from ? CATEGORIES.slice(CATEGORIES.indexOf(from)) : CATEGORIES) {
     await pickCategory(page, name); await page.waitForTimeout(1500);
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-panel="0"] [data-boutique-tile], [data-panel="0"] [data-design-tile]')]
       .map(t => t.dataset.boutiqueTile ? ['boutique', t.dataset.boutiqueTile] : ['design', t.dataset.designTile]));
@@ -84,7 +85,7 @@ if (!quick) {
         const shape = await page.evaluate(d => { const el = document.querySelector(d); const c = el?.querySelector('canvas')?.getBoundingClientRect();
           const title = el?.querySelector('h1, h2, [data-piece-title]')?.textContent?.trim();
           return { canvas: c ? `${Math.round(c.width)}x${Math.round(c.height)}` : null, title }; }, detail);
-        await page.screenshot({ path: `${out}/piece-${id}.png` });
+        await page.screenshot({ path: `${out}/piece-${id}.png`, timeout: 60000 }).catch(() => console.log('# screenshot timed out:', id));   // a headless browser can be slow to draw
         report.pieces[id] = { type, state, seconds: Math.round((Date.now() - t0) / 1000), ...shape };
         console.log('piece', id.padEnd(26), state.padEnd(10), JSON.stringify(shape), Math.round((Date.now() - t0) / 1000) + 's');
         await pickCategory(page, name); await page.waitForTimeout(600);

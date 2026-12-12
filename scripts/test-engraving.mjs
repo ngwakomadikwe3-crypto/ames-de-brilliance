@@ -1,7 +1,7 @@
 // Engraving (Dec 2026): rings inside the band, watches on the case back, the buyer's words, an added fee.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import './ts-resolve.mjs';
 const E = await import('../src/lib/engraving.ts');
 test('what can be engraved: letters of any alphabet, digits and a few marks, to the piece\'s length', () => {
@@ -68,10 +68,13 @@ test('the Watch Roll takes initials or a name in padded leather, on its end, for
   assert.match(E.engravingLine({ text: 'tm', style: 'Classic' }, 'accessory'), /^Initials on the end of the roll, in padded leather: “TM” \(\+P\s?450\)$/);
   assert.equal(E.cleanEngraving('Thabo Mokoena', 'accessory').length, 10);
   assert.ok(readFileSync('src/lib/custom-designs.ts', 'utf8').includes("code: 'A1', name: 'The Watch Roll', category: 'accessory', engravable: true"));
-  const roll = readFileSync('scripts/brand-watch-roll.mjs', 'utf8'), seams = readFileSync('scripts/stitch-watch-roll.mjs', 'utf8');
-  // the name is plain padded leather (the owner: no stitching on the branding); the seams follow the panels' edges
+  const roll = readFileSync('scripts/brand-watch-roll.mjs', 'utf8');
+  // the name is plain padded leather (the owner: no stitching on the branding)
   assert.ok(roll.includes("'AMES appliqué (padded leather letters)'") && !roll.includes('saddleStitch'));
-  assert.ok(seams.includes("from './lib/saddle-stitch.mjs'") && seams.includes('holeMaterial(doc)') && seams.includes("'scripts/roll-seams.py'"));
-  const cord = readFileSync('scripts/lib/saddle-stitch.mjs', 'utf8');
-  assert.ok(!/ring/i.test(cord.match(/CORD_MATERIAL = '([^']+)'/)[1]) && !/thread|stitch/i.test(cord.match(/CORD_MATERIAL = '([^']+)'/)[1]), 'the cord keeps its own waxed finish');
+  // and no stitching on the roll at all (Dec 2026, the owner: take it off): no thread or punched-hole material in any roll
+  for (const f of [...readdirSync('public/atelier/designs/A1').filter(n => n.endsWith('.glb')).map(n => 'public/atelier/designs/A1/' + n), 'public/ames-engine/ames-watch-roll/web/watch-roll-v2.glb']) {
+    const json = JSON.parse(readFileSync(f).subarray(20, 20 + readFileSync(f).readUInt32LE(12)).toString('utf8'));
+    assert.ok(!json.materials.some(m => /saddle cord|punched hole|thread|stitch/i.test(m.name ?? '')), f);
+    assert.ok(json.materials.some(m => /Genuine leather/.test(m.name ?? '')), f);
+  }
 });
