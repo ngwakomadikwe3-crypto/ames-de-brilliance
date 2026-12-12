@@ -57,6 +57,7 @@ export default function RequestPage() {
 
   return (
     <div className="px-4 md:px-6 py-8 max-w-lg mx-auto w-full">
+      <h1 className="sr-only">Request stones from HOUSEofAMES</h1>
       {hasErrors && (
         <div className="border border-red-300 bg-red-50 p-3 mb-4 text-[11px] text-red-700">
           <p className="font-bold mb-1">Please fix the following:</p>
@@ -89,11 +90,11 @@ export default function RequestPage() {
 
         {stoneType === "rough" ? (
           <>
-            <Field label="Carat Range">
+            <Field label="Carat Range" group>
               <div className="flex items-center gap-2">
-                <input name="caratMin" type="number" step="0.01" min="0.01" placeholder="Min" className="field-input w-full" />
+                <input name="caratMin" type="number" step="0.01" min="0.01" aria-label="Minimum carats" placeholder="Min" className="field-input w-full" />
                 <span className="text-[11px] text-muted">to</span>
-                <input name="caratMax" type="number" step="0.01" min="0.01" placeholder="Max" className="field-input w-full" />
+                <input name="caratMax" type="number" step="0.01" min="0.01" aria-label="Maximum carats" placeholder="Max" className="field-input w-full" />
                 <span className="text-[10px] text-muted">ct</span>
               </div>
             </Field>
@@ -123,11 +124,11 @@ export default function RequestPage() {
                 <option>Cushion</option><option>Marquise</option><option>Pear</option><option>Heart</option>
               </select>
             </Field>
-            <Field label="Carat Range">
+            <Field label="Carat Range" group>
               <div className="flex items-center gap-2">
-                <input name="caratMin" type="number" step="0.01" min="0.01" placeholder="Min" className="field-input w-full" />
+                <input name="caratMin" type="number" step="0.01" min="0.01" aria-label="Minimum carats" placeholder="Min" className="field-input w-full" />
                 <span className="text-[11px] text-muted">to</span>
-                <input name="caratMax" type="number" step="0.01" min="0.01" placeholder="Max" className="field-input w-full" />
+                <input name="caratMax" type="number" step="0.01" min="0.01" aria-label="Maximum carats" placeholder="Max" className="field-input w-full" />
                 <span className="text-[10px] text-muted">ct</span>
               </div>
             </Field>
@@ -190,11 +191,12 @@ export default function RequestPage() {
   );
 }
 
-function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
+// the label wraps its field, so a screen reader names it; a field of two inputs (a range) is a named group instead
+function Field({ label, children, error, group }: { label: string; children: React.ReactNode; error?: string; group?: boolean }) {
+  const text = <span className="block text-[11px] font-medium mb-1">{label}</span>;
   return (
     <div>
-      <label className="block text-[11px] font-medium mb-1">{label}</label>
-      {children}
+      {group ? <div role="group" aria-label={label}>{text}{children}</div> : <label className="block">{text}{children}</label>}
       {error && <p className="text-[10px] text-red-600 mt-0.5">{error}</p>}
     </div>
   );

@@ -1056,6 +1056,13 @@ body:has(.ames-account-shell) > footer { display: none; }
 [data-featured-piece] .ames-compact-collection { height:100%; display:flex; flex-direction:column; }
 [data-featured-piece] .ames-compact-collection > .grid { flex:1; min-height:0; grid-template-rows:minmax(0,1fr); }
 .ames-app-shell [data-featured-piece] .ames-piece-tile { height:100%; max-width:100% !important; }
+/* the wrapper that carries the tile's wishlist heart passes the full height on to the featured tile */
+.ames-app-shell [data-featured-piece] .ames-compact-collection > .grid > .relative:has(> .ames-piece-tile) { height:100%; min-height:0; }
+/* its heart sits clear of the page tabs, and its name clear of the piece-of-the-week bar floating over the page */
+.ames-app-shell [data-featured-piece] .ames-compact-collection > .grid > .relative > span.absolute { top:40px; }
+.ames-app-shell [data-boutique-panel]:has([data-piece-of-week]) [data-featured-piece] .ames-compact-collection { padding-bottom:88px; }
+/* on a phone the bar stops short of the page-turn corner, so its × is never under the corner */
+@media (max-width:640px) { [data-piece-of-week] { width:auto; margin-left:1rem; margin-right:3.75rem; } }
 .ames-app-shell [data-featured-piece] .ames-piece-tile .ames-piece-image { flex:1 1 auto; height:auto; min-height:80px; }
 .ames-app-shell [data-featured-piece] .ames-piece-tile > div + div { flex:none; }
 /* the made-to-order tiles under a single featured piece keep the ordinary tile size (the rules above are for the featured piece) */
@@ -1355,3 +1362,8 @@ html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:colo
 }
 .ames-app-shell[data-silk=white] [data-broad]::before { background: radial-gradient(closest-side, rgba(20,20,20,.10), rgba(20,20,20,.04) 55%, transparent 100%); }
 .ames-app-shell[data-silk=pink] [data-broad]::before { background: radial-gradient(closest-side, rgba(255,235,245,.22), rgba(255,235,245,.08) 55%, transparent 100%); }
+
+/* iPhone zooms the whole page when a field under 16px takes the focus: on touch screens every field types at 16px or more */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea { font-size: max(16px, 1em) !important; }
+}

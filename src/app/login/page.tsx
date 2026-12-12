@@ -32,7 +32,7 @@ export default function SignInPage() {
   return (
     <div className="px-4 md:px-6 py-16 max-w-sm mx-auto w-full" style={{ minHeight: '100vh' }}>
       <div className="rounded-2xl border border-border p-6" style={{ background: 'color-mix(in srgb, var(--site-surface, #0b2f26) 80%, transparent)' }}>
-        <h2 className="text-[13px] font-bold mb-1">Dealer Sign In</h2>
+        <h1 className="text-[13px] font-bold mb-1">Dealer Sign In</h1>
         <p className="text-[11px] text-muted mb-6">Enter the dealer password to access the dashboard.</p>
 
         {error && (

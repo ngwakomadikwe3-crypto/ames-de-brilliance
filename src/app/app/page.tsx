@@ -124,6 +124,8 @@ export default function AppPage() {
 
   return (
     <div data-ames-app data-silk={background.toLowerCase()} className="ames-app-shell">
+      {/* one page heading for screen readers: the app's own titles are the pages (Boutique, Chat, Videos, Gemstones) */}
+      <h1 className="sr-only">HOUSEofAMES: Boutique, Chat, Videos and Gemstones</h1>
       <style>{`
         :root { background: #061d19; }
         footer { display: none !important; }
