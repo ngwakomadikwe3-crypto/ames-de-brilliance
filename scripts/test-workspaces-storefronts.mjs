@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url), ts = require('typescript');
 class ChatError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const exports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/jeweller-onboarding.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-  { exports, require: n => n === './jeweller-profile' ? profiles : n === './customer-session' || n === './jeweller-store' ? {} : n === './chat-security' ? { ChatError } : require(n) });
+  { exports, require: n => n === './jeweller-profile' ? profiles : n === './customer-session' || n === './jeweller-session' || n === './jeweller-store' ? {} : n === './chat-security' ? { ChatError } : require(n) });
 function completeProfile() {
   const p = profiles.newProfile('01900000-0000-4000-8000-000000000001', { businessName: 'Fixture studio', legalName: 'Private representative', registrationNumber: 'PRIVATE-REG', email: 'fixture@example.test', phone: '+26777123456', country: 'Botswana', city: 'Fixture city', address: 'PRIVATE-STREET-ADDRESS', biography: 'Isolated fixture biography. This is not a real business or commercial verification.', specialties: ['CAD'], consentConfirmed: true, eligibilityReason: 'Fixture eligibility statement only; not actual trading approval.' });
   p.files = ['identity','business','portfolio','portfolio','portfolio'].map((kind,i) => ({ id: `01900000-0000-4000-8000-00000000000${i+2}`, kind, mime: kind === 'identity' || kind === 'business' ? 'application/pdf' : 'image/png', filename: 'fixture', bytes: 20, sha256: String(i).repeat(64), uploadedAt: new Date().toISOString(), expiresOn: '' }));

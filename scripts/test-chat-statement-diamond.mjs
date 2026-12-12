@@ -22,17 +22,20 @@ function engineModule(path,dependencies={}){
   return exports;
 }
 test('default, ring restoration and educational diamond stay distinct and exact-ID validated',async()=>{
-  assert.equal(DEFAULT_CHAT_ASSET_ID,'demo-reference-ring');
+  // the chat opens on the house's default piece, the pavé solitaire (src/lib/chat-default.json)
+  assert.equal(DEFAULT_CHAT_ASSET_ID,readJson('src/lib/chat-default.json').assetId);
   const content=await loadChatStageContent('demo-modern-diamond',fixtures);
   assert.equal(content.contract.assetId,'demo-modern-diamond');
   assert.equal(content.commerciallyApproved,false);
   assert.equal(content.contract.essentialSpecs.manufacturingReady,false);
   assert.equal(parseAssetSelection('Show the default diamond','stone-ruby').assetId,'demo-modern-diamond');
-  assert.equal(parseAssetSelection('Show the ring again',DEFAULT_CHAT_ASSET_ID).assetId,'demo-reference-ring');
+  assert.equal(parseAssetSelection('Show the ring again',DEFAULT_CHAT_ASSET_ID).assetId,DEFAULT_CHAT_ASSET_ID);
   assert.equal(parseAssetSelection('Show me a loose diamond',DEFAULT_CHAT_ASSET_ID).assetId,'stone-diamond');
   assert.equal(validatedAssetSelection(DEFAULT_CHAT_ASSET_ID).assetId,DEFAULT_CHAT_ASSET_ID);
   assert.equal(validatedAssetSelection('../demo-modern-diamond'),null);
-  for(const index of ['boutique','media'])assert.ok(!JSON.stringify(readJson(`public/ames-engine/${index}/index.json`)).includes(DEFAULT_CHAT_ASSET_ID));
+  // the concept diamond is for teaching, never sold; the default piece is a Boutique piece too
+  for(const index of ['boutique','media'])assert.ok(!JSON.stringify(readJson(`public/ames-engine/${index}/index.json`)).includes('demo-modern-diamond'));
+  assert.ok(JSON.stringify(readJson('public/ames-engine/boutique/index.json')).includes(DEFAULT_CHAT_ASSET_ID));
 });
 test('the actual model is closed, faceted, within mobile budgets and at authored metre scale',()=>{
   const model=inspectGlb(bytes);

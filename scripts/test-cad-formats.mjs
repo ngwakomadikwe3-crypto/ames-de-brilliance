@@ -9,7 +9,7 @@ await mkdir('.ames-cad/tests',{recursive:true});
 const testRoot=await mkdtemp(resolve('.ames-cad/tests/formats-'));
 const fixture=join(testRoot,'fixture.py');
 await writeFile(fixture,`import bpy, sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--')+1])\nbpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\nbpy.ops.mesh.primitive_cube_add()\nbpy.context.object.name='Fixture component'\nbpy.ops.wm.obj_export(filepath=str(p/'fixture.obj'),export_materials=False)\nbpy.ops.wm.stl_export(filepath=str(p/'fixture.stl'))\nbpy.ops.export_scene.fbx(filepath=str(p/'fixture.fbx'),bake_anim=False)\n`);
-const blender=process.env.AMES_BLENDER_PATH || 'C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe';
+const blender=process.env.AMES_BLENDER_PATH || (process.platform === 'win32' ? 'C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe' : 'blender');   // as scripts/cad/worker.mjs
 const run=(exe,args)=>new Promise((res,rej)=>{const child=spawn(exe,args,{cwd:testRoot,windowsHide:true,stdio:'inherit'});child.on('error',rej);child.on('exit',code=>code?rej(new Error('Process failed')):res())});
 await run(blender,['--background','--factory-startup','--disable-autoexec','--python-exit-code','1','--python',fixture,'--',testRoot]);
 process.chdir(testRoot);
