@@ -17,7 +17,7 @@ test('the live viewer carries the studio finish', () => {
   assert.ok(env.includes('tent = .12,') && env.includes('gem ? 7 : 8,') && env.includes('white ? (gem ? 2.4 : 3.2) : 1,'), 'high-contrast strip studio');
   const model = engine('jewelry/PhysicalStudioModel.tsx');
   assert.ok(model.includes('METAL_STRIP_ROUGHNESS=.035') && model.includes('/*ames satin cap*/') && model.includes('/*ames brushed watch*/p.envMap=studio.metal;'), 'polish and brushed watch metal');
-  assert.ok(model.includes('p.roughness=brushed ? .22 : .078;'));
+  assert.ok(model.includes('p.roughness=brushed ? .34 : .078;'), 'the watch satin stays light (prepare-watch-satin, 7d5aa21)');
   const scene = engine('renderer/PhysicalStudioScene.tsx');
   assert.ok(scene.includes("import { StudioBloom } from './StudioBloom'") && (scene.includes('{!phone && <StudioBloom/>}') || /\{!phone && !\(typeof window!=='undefined' && new URLSearchParams\(window\.location\.search\)\.get\('glow'\)==='0'\) \/\* amesGlowParam \*\/ && <StudioBloom\/>\}/.test(scene)), 'the studio pass, phones excepted (only ?glow=0, used by the tile capture, leaves it out)');
 });

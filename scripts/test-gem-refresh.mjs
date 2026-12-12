@@ -50,8 +50,17 @@ test('facet matrices refresh on every draw and mobile tracing remains bounded',(
  assert.equal(material.defines.BOUNCE_COUNT,6);
  assert.ok(material.uniforms.bodyFill.value<.04,'Body fill must not wash out the volume.');
 });
+/** A GLB's world size [x, y, z] (meshopt and quantization decoded), the same way for every file. */
+async function size(bytes){
+ const {NodeIO,getBounds}=await import('@gltf-transform/core');const {ALL_EXTENSIONS}=await import('@gltf-transform/extensions');const {MeshoptDecoder}=await import('meshoptimizer');
+ await MeshoptDecoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+ const doc=await io.readBinary(new Uint8Array(bytes));const {min,max}=getBounds(doc.getRoot().listScenes()[0]);
+ return [0,1,2].map(k=>max[k]-min[k]);
+}
+
 test('moonstone keeps its original mesh and supplies a closed higher dome with smooth normals',async()=>{
- const before=inspectGlb(readFileSync('public/ames-engine/stone-moonstone/web/jewelry.glb'));
+ // the original ships meshopt-compressed since 1290966 (faster on phones): decompress it to measure it
+ const before={dimensionsMm:await size(readFileSync('public/ames-engine/stone-moonstone/web/jewelry.glb'))};
  const bytes=readFileSync('public/ames-engine/stone-moonstone/web/jewelry-v3.glb');
  const after=inspectGlb(bytes);
  assert.deepEqual(after.errors,[]);
@@ -59,8 +68,10 @@ test('moonstone keeps its original mesh and supplies a closed higher dome with s
  assert.equal(after.components[0].closed,true);
  assert.equal(after.components[0].outward,true);
  assert.equal(after.components[0].faceted,false);
- assert.ok(after.dimensionsMm[1]>before.dimensionsMm[1]*1.4);
- for(const i of [0,2])assert.ok(Math.abs(after.dimensionsMm[i]-before.dimensionsMm[i])<.01);
+ // the same width and length, a dome more than 1.4 times as high (both measured the same way)
+ const v3=await size(bytes);
+ assert.ok(v3[1]>before.dimensionsMm[1]*1.4,JSON.stringify({before:before.dimensionsMm,after:v3}));
+ for(const i of [0,2])assert.ok(Math.abs(v3[i]-before.dimensionsMm[i])<before.dimensionsMm[i]*.02,JSON.stringify({before:before.dimensionsMm,after:v3}));
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
  let mesh;gltf.scene.traverse(o=>{if(o.isMesh)mesh=o;});
  assert.equal(mesh.userData.ames_shape_revision,3);

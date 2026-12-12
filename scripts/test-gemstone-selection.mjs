@@ -9,19 +9,23 @@ import { loadChatStageContent } from '../src/lib/ames-chat-content.ts';
 const fixtures = async path => JSON.parse(await readFile(resolve('public/ames-engine', path), 'utf8'));
 const mockFetch = async url => new Response(JSON.stringify(await fixtures(String(url).replace('/ames-engine/', ''))), { status: 200 });
 
-test('hidden library contains exactly 29 distinct indexed stone contracts with real GLBs and transparent posters', async () => {
-  assert.equal(registry.length, 29);
-  assert.equal(gemstoneRegistry.length, 29);
-  assert.equal(new Set(registry.map(stone => stone.id)).size, 29);
+test('SAME chooses among 28 distinct stones (Pearl removed, 4a15a25), each indexed with a real GLB and a transparent poster', async () => {
+  assert.equal(registry.length, 28);
+  assert.equal(gemstoneRegistry.length, 28);
+  assert.equal(new Set(registry.map(stone => stone.id)).size, 28);
+  assert.ok(!registry.some(stone => stone.id === 'stone-pearl'));
   const index = await fixtures('chat/index.json');
-  assert.equal(index.contracts.filter(path => path.startsWith('stone-')).length, 29);
+  // the chat index keeps every SAME stone, and Pearl too: the Gemstones gallery's loose Pearl still hands over to SAME
+  const indexed = index.contracts.filter(path => path.startsWith('stone-')).map(path => path.split('/')[0]);
+  for (const stone of registry) assert.ok(indexed.includes(stone.id), stone.id + ' indexed');
+  assert.deepEqual(indexed.filter(id => !registry.some(stone => stone.id === id)), ['stone-pearl']);
   for (const stone of registry) {
     assert.ok(isGemstoneAssetId(stone.id));
     const content = await loadChatStageContent(stone.id, mockFetch);
     assert.equal(content.name, stone.name);
     assert.equal(content.category, stone.category);
     assert.equal(content.contract.type, 'gemstone');
-    assert.equal(content.contract.revisionId, `${stone.id}:${stone.id === 'stone-moonstone' ? 3 : stone.form.startsWith('faceted') ? 4 : 2}`);
+    assert.match(content.contract.revisionId, new RegExp(`^${stone.id}:\\d+$`));   // each re-render moves the revision on (all at 6 in Dec 2026)
     assert.equal(content.contract.stageAsset, stone.id === 'stone-moonstone' ? 'web/jewelry-v3.glb' : 'web/jewelry.glb');
     assert.deepEqual(content.contract.supportedViewerActions, ['rotate', 'stop_rotation', 'zoom', 'reset', 'side_view']);
     assert.ok(content.limitations.length >= 3);
