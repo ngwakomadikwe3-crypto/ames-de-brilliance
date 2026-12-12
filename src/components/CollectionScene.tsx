@@ -71,7 +71,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFSoftShadowMap;
     const scene = new Scene(); scene.background = new Color('#062a21');
     const camera = new PerspectiveCamera(30, 1, 5, 5000);
-    let silkMat: MeshPhysicalMaterial;
+    const silkMat = new MeshPhysicalMaterial({ color: '#063526', roughness: 0.5, sheen: 0.55, sheenRoughness: 0.3, sheenColor: new Color('#2f9e76'), envMapIntensity: 0.18 });
     const pmrem = new PMREMGenerator(renderer); disposables.push(pmrem);
     new HDRLoader().load('/ames-engine/environments/jewellery-tent-v3.hdr', hdr => {
       if (disposed) return; const env = pmrem.fromEquirectangular(hdr); hdr.dispose(); scene.environment = env.texture; disposables.push(env);
@@ -88,7 +88,6 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     const pos = silkGeo.getAttribute('position');
     for (let i = 0; i < pos.count; i++) pos.setY(i, silkHeight(pos.getX(i), pos.getZ(i)));
     silkGeo.computeVertexNormals();
-    silkMat = new MeshPhysicalMaterial({ color: '#063526', roughness: 0.5, sheen: 0.55, sheenRoughness: 0.3, sheenColor: new Color('#2f9e76'), envMapIntensity: 0.18 });
     const silk = new Mesh(silkGeo, silkMat); silk.receiveShadow = true; scene.add(silk); disposables.push(silkGeo, silkMat);
     // The cloth, backdrop and fill light follow the background the visitor chose, live.
     tone.current = (b: Background) => {

@@ -19,7 +19,9 @@ test('Chat adapter loads the current contract and resolves stage assets', async 
   assert.equal(content.contract.type, 'jewelry');
   assert.equal(content.contract.presentation, 'interactive');
   assert.equal(content.stageUrl, '/ames-engine/demo-pave-solitaire/web/solitaire-all-blue.glb');   // the current solitaire model
-  assert.equal(content.posterUrl, '/ames-engine/demo-pave-solitaire/web/poster-v3.webp');
+  // the chat's poster is a still of its own 3D stage, with the zoom it was taken at: the hand-over to 3D does not jump
+  assert.equal(content.posterUrl, '/ames-engine/demo-pave-solitaire/web/poster-chat-v4.webp');
+  assert.ok(content.contract.posterZoom > 0);
   assert.equal(content.contract.rotationEnabled, false);
   assert.equal(content.contract.defaultView, 'three_quarter');
   assert.equal(content.contract.essentialSpecs.physicalScaleConfirmed, false);
@@ -194,7 +196,7 @@ test('API uses selected contract permissions, and preserves default selection', 
   assert.equal((await (await fallback.post({ query: 'Spin it', assetId: null })).json()).viewer_action, 'rotate');
 });
 
-test('solitaire Chat and Boutique resolve the same GLB and poster', async () => {
+test('solitaire Chat and Boutique resolve the same revision and GLB, each stage with its own poster', async () => {
   const { loadBoutiqueContent } = await import('../src/lib/ames-boutique-content.ts');
   const chat = await loadChatStageContent('demo-pave-solitaire', mockFetch);
   const piece = (await loadBoutiqueContent(mockFetch)).find(piece => piece.assetId === chat.contract.assetId);
@@ -202,8 +204,7 @@ test('solitaire Chat and Boutique resolve the same GLB and poster', async () => 
   assert.equal(piece.revisionId, chat.contract.revisionId);
   assert.equal(piece.interactiveGlb, chat.stageUrl);
   assert.ok(piece.poster.endsWith('/web/poster-v3.webp'));
-  assert.equal(piece.poster, chat.posterUrl);
-  assert.ok(chat.posterUrl.endsWith('/web/poster-v3.webp'));
+  assert.ok(chat.posterUrl.endsWith('/web/poster-chat-v4.webp'));   // camera-specific posters, as the stages frame the piece differently
 });
 
 test('API default context matches the interactive solitaire and can explicitly restore the concept diamond', async () => {

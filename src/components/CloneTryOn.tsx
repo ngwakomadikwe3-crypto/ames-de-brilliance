@@ -182,7 +182,8 @@ export default function CloneTryOn({ model, category, onLiveCamera, title, onClo
     mirror.add(built.mesh);
     // Framing from the model: the posed hand (and, once attached, the piece) fills ~60 % of the frame, centred.
     const centre = new Vector3(), preset = FRAMING_PRESETS[presetFor(category)];
-    let fit = { distance: DEFAULT_DISTANCE }, fitCentre = new Vector3();
+    let fit = { distance: DEFAULT_DISTANCE };
+    const fitCentre = new Vector3();
     const refit = (snap = false) => {
       const wasFlipped = mirror.scale.x < 0;
       mirror.position.set(0, 0, 0); mirror.scale.x = 1; mirror.updateMatrixWorld(true);

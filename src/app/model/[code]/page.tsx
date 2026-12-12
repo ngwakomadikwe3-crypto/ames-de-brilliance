@@ -241,7 +241,7 @@ function PostVideoTab({ model }: { model: Model }) {
     <div className="p-6 text-center space-y-3">
       <p className="text-[13px] font-light" style={{ color: "#EAE8E4" }}>Video submitted for review.</p>
       <p className="text-[11px] font-light" style={{ color: "#A6A6AB" }}>
-        The desk will review and publish. Track status in "My videos".
+        The desk will review and publish. Track status in &ldquo;My videos&rdquo;.
       </p>
       <button
         onClick={() => { setSubmitted(false); setUrl(""); setCaption(""); setLinkedStone(""); }}

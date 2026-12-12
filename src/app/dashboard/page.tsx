@@ -1,5 +1,6 @@
 "use client";
 import VideoCategoryEditor from "../../components/VideoCategoryEditor";
+import Link from "next/link";
 
 import React from "react";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -405,7 +406,7 @@ function StonesTab() {
   }
 
   const q = search.toLowerCase();
-  let filtered = stones.filter((s) => {
+  const filtered = stones.filter((s) => {
     if(filter!=="All" && s.source!==filter) return false;
     if(typeFilter!=="All" && s.stone_type!==typeFilter) return false;
     if(statusFilter!=="All" && s.status!==statusFilter) return false;
@@ -702,7 +703,7 @@ function AddStoneTab() {
     if(res.ok){const data=await res.json();setSaved({ref:data.ref});form.reset();setSource("Own stock");setStoneType("polished");setListingCategory("Polished");}
   }
 
-  if(saved) return <div className="px-4 md:px-6 py-10 max-w-lg mx-auto w-full"><p className="text-[13px] mb-2">Stone <strong>{saved.ref}</strong> added. Visible on the <a href="/" className="underline">public stock page</a>.</p><button onClick={()=>setSaved(null)} className="text-[12px] underline text-muted">Add another</button></div>;
+  if(saved) return <div className="px-4 md:px-6 py-10 max-w-lg mx-auto w-full"><p className="text-[13px] mb-2">Stone <strong>{saved.ref}</strong> added. Visible on the <Link href="/" className="underline">public stock page</Link>.</p><button onClick={()=>setSaved(null)} className="text-[12px] underline text-muted">Add another</button></div>;
 
   return (
     <div className="px-4 md:px-6 py-6 max-w-lg mx-auto w-full flex flex-col gap-4">
@@ -890,7 +891,7 @@ function PasteInTab() {
       {/* Guardrail */}
       {needsLicence && (
         <div className="border border-red-300 bg-red-50 p-3 text-[11px] text-red-700">
-          Add this trader's licence number in the Traders tab first.
+          Add this trader&apos;s licence number in the Traders tab first.
         </div>
       )}
 
@@ -979,7 +980,7 @@ function PasteInTab() {
           {published ? (
             <div className="border border-[#065F46] bg-[#ECFDF5] p-3 text-[11px]">
               <p className="font-bold mb-1">Published {published.length} stones: {published.join(", ")}</p>
-              <p>They are now visible on the <a href="/" className="underline">public stock page</a>.</p>
+              <p>They are now visible on the <Link href="/" className="underline">public stock page</Link>.</p>
             </div>
           ) : (
             <button onClick={handlePublish} disabled={!canPublish} className="w-full py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[13px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">

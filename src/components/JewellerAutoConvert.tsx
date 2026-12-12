@@ -86,7 +86,7 @@ export default function JewellerAutoConvert({ listing, onListing, dirty }: { lis
   const c = result?.classification, r = result?.report;
   return <section className="space-y-4 rounded-2xl border border-white/20 p-4" data-auto-convert>
     <h2>Automatic 3D — convert and send for approval</h2>
-    <p className="text-xs text-white">Choose your CAD file (.3dm, .glb, .obj, .stl or .fbx). It is converted on this device: AMES finds the metal and every stone, reads each stone's type from its name or colour in your file, gives it its real cut, sorts the piece into its Boutique category and sends it to the Owner, who approves it before it appears in the Boutique. The original stays private.</p>
+    <p className="text-xs text-white">Choose your CAD file (.3dm, .glb, .obj, .stl or .fbx). It is converted on this device: AMES finds the metal and every stone, reads each stone&apos;s type from its name or colour in your file, gives it its real cut, sorts the piece into its Boutique category and sends it to the Owner, who approves it before it appears in the Boutique. The original stays private.</p>
     {published ? <div className="space-y-3"><p role="status" className="text-emerald-200">Sent to the Owner for approval. Once approved it appears in the Boutique under <strong>{CATEGORY_LABEL[published.details.category] || published.details.category}</strong>.</p>
       {published.review?.automatic?.reasons?.length ? <p className="text-xs text-white">Sorted because: {published.review.automatic.reasons.join('; ')}.</p> : null}</div> : <>
       <input aria-label="Choose CAD file" disabled={busy} type="file" accept=".3dm,.glb,.gltf,.obj,.stl,.fbx" onChange={e => { setFile(e.target.files?.[0] || null); setResult(null); }} className="block w-full text-sm" />
