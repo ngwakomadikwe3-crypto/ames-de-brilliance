@@ -21,11 +21,23 @@ process.env.DEEPSEEK_API_KEY = 'test-only';
 const L = { ...(await import('../src/lib/house-language.ts')), ...(await import('../src/lib/languages.ts')) };
 test.after(() => server.close());
 
-test('fifteen languages: Polish, Japanese, isiZulu, Kiswahili, Yorùbá, Hausa, Hindi and Bengali among them', () => {
-  assert.deepEqual(Object.keys(L.LANGUAGES), ['en', 'fr', 'ar', 'zh', 'es', 'ja', 'pl', 'af', 'it', 'zu', 'sw', 'yo', 'ha', 'hi', 'bn']);
+test('sixteen languages: Setswana, Polish, Japanese, isiZulu, Kiswahili, Yorùbá, Hausa, Hindi and Bengali among them', () => {
+  assert.deepEqual(Object.keys(L.LANGUAGES), ['en', 'fr', 'ar', 'zh', 'es', 'ja', 'pl', 'af', 'it', 'tn', 'zu', 'sw', 'yo', 'ha', 'hi', 'bn']);
   assert.equal(L.LANGUAGES.pl, 'Polski'); assert.equal(L.LANGUAGES.ja, '日本語');
   const reviewed = JSON.parse(read('src/components/atelier-translations.json'));
   assert.deepEqual(Object.keys(reviewed.pl), Object.keys(reviewed.ja), 'Polish has every reviewed word');
+  for (const k of Object.keys(reviewed.ja)) assert.ok(reviewed.tn[k], 'Setswana has ' + k);
+});
+
+test('Setswana: the house\'s own language, warm and local, in both the translator and SAME\'s voice', () => {
+  assert.equal(L.LANGUAGES.tn, 'Setswana');
+  for (const sys of [L.TRANSLATE_SYSTEM('tn'), L.HOUSE_VOICE_SYSTEM('tn')]) {
+    assert.match(sys, /Gaborone/); assert.match(sys, /Never translate English word-for-word/); assert.match(sys, /Never mix in Zulu or Sesotho/);
+  }
+  assert.match(L.HOUSE_VOICE_SYSTEM('tn'), /warmer than in English/);
+  assert.doesNotMatch(L.TRANSLATE_SYSTEM('fr'), /Setswana/);
+  const reviewed = JSON.parse(read('src/components/atelier-translations.json'));
+  assert.equal(reviewed.tn.Rings, 'Diringi'); assert.equal(reviewed.tn.Girls, 'Basetsana'); assert.equal(reviewed.tn.Men, 'Banna');
 });
 
 test('translateStrings: one call per batch, order kept, English left as is', async () => {

@@ -8,7 +8,7 @@ import type { LanguageCode } from './languages';
 /** The language named in English, for prompts. */
 const ENGLISH_NAME: Record<LanguageCode, string> = {
   en: 'British English', fr: 'French', ar: 'Modern Standard Arabic', zh: 'Simplified Chinese', es: 'Spanish', ja: 'Japanese', pl: 'Polish', af: 'Afrikaans', it: 'Italian',
-  zu: 'isiZulu (Zulu)', sw: 'Kiswahili (Swahili)', yo: 'Yorùbá, with its tone marks', ha: 'Hausa (Latin script)', hi: 'Hindi (Devanagari script)', bn: 'Bengali (Bengali script)',
+  tn: 'Setswana, as spoken in Gaborone, Botswana', zu: 'isiZulu (Zulu)', sw: 'Kiswahili (Swahili)', yo: 'Yorùbá, with its tone marks', ha: 'Hausa (Latin script)', hi: 'Hindi (Devanagari script)', bn: 'Bengali (Bengali script)',
 };
 
 const AI_BASE_URL = process.env.AI_BASE_URL || 'https://api.deepseek.com';
@@ -31,6 +31,19 @@ async function complete(system: string, user: string, json: boolean, timeoutMs: 
   return String(data.choices?.[0]?.message?.content ?? '');
 }
 
+/** How the house writes Setswana (the owner's brief, Dec 2026): warm and local, never word-for-word. */
+export const SETSWANA_STYLE = `Setswana, the house's own language (Gaborone tone):
+- Never translate English word-for-word or copy stiff English sentence structure.
+- Sound warm, helpful and natural, like a friendly local jewellery specialist, not a stiff literal translator.
+- Keep interface labels short and clear; keep chat replies conversational, polite and easy to follow.
+- For pieces, metals, stones and sizing use the clear terms a local buyer understands (for example ringi/diringi,
+  taemane/ditaemane, gauta, selefera, leje/majwe), not awkward forced coinages.
+- Use the same Setswana wording every time for order updates, options and next steps. Never mix in Zulu or Sesotho words.
+Examples of the tone:
+- "Dumela! O batla eng gompieno, kgotsa o batla go bona tse di leng teng?"
+- "A o ithekela kgotsa o batlela mongwe mpho?"
+- "Re tla go bolelela kgato ka kgato fa odara ya gago e ntse e tsweletse."`;
+
 export const TRANSLATE_SYSTEM = (lang: LanguageCode) => `You translate the interface of HOUSEofAMES, a fine-jewellery house in Gaborone, Botswana, into ${ENGLISH_NAME[lang]}.
 Write as a luxury maison would: refined, natural, concise, never literal word-for-word. Keep each string about as short as the English, because it sits on buttons, labels and menus.
 Rules:
@@ -38,7 +51,7 @@ Rules:
 - Keep numbers, prices, currencies, units (ct, mm, g), emails, links and anything inside {braces} unchanged.
 - Gem, cut and metal names use the terms jewellers use in that language.
 - Keep the English capitalisation style only where the language uses it.
-Return JSON: {"t": [ ...translations in the same order... ]} with exactly as many items as given.`;
+Return JSON: {"t": [ ...translations in the same order... ]} with exactly as many items as given.${lang === 'tn' ? '\n\n' + SETSWANA_STYLE : ''}`;
 
 /** Interface strings into one language, in order. Throws when the service is unavailable. */
 export async function translateStrings(lang: LanguageCode, strings: string[]): Promise<string[]> {
@@ -60,7 +73,7 @@ The voice:
 Faithfulness:
 - Keep every fact, figure, price, measurement, piece name, code and link from the draft exactly. Add no facts, promises, prices or availability that are not in the draft.
 - If the draft asks the client a question or offers a next step, keep it, phrased simply.
-Return only the rewritten reply.`;
+Return only the rewritten reply.${lang === 'tn' ? `\n\nIn Setswana the house sounds warmer than in English: a friendly local jewellery specialist, polite and easy to follow (a greeting such as "Dumela" is welcome). This overrides the coolness above; the faithfulness rules still hold.\n${SETSWANA_STYLE}` : ''}`;
 
 /** SAME's reply in the house voice and the client's language; the original reply when the editor is unavailable. */
 export async function houseVoice(answer: string, lang: LanguageCode): Promise<string> {
