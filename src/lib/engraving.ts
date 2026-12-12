@@ -4,12 +4,12 @@
 // THE FEE IS THE HOUSE'S TO SET: change ENGRAVING_FEE here (one place; the page, the quote and the set price use it).
 
 export const ENGRAVING_FEE = { currency: 'BWP', amount: 350 };
-/** Initials or a name in stitched leather on an accessory (the Watch Roll): its own fee, also the house's to set. */
+/** Initials or a name in padded leather on an accessory (the Watch Roll): its own fee, also the house's to set. */
 export const LEATHER_INITIALS_FEE = { currency: 'BWP', amount: 450 };
 const feeFor = (category: string) => category === 'accessory' ? LEATHER_INITIALS_FEE : ENGRAVING_FEE;
 export const ENGRAVABLE = new Set(['ring', 'watch']);
 export const ENGRAVING_MAX: Record<string, number> = { ring: 18, watch: 28, bracelet: 24, accessory: 10 };
-export const ENGRAVING_PLACE: Record<string, string> = { ring: 'inside the band', watch: 'on the case back', bracelet: 'inside the bangle', accessory: 'on the end of the roll, in stitched leather' };   // bracelet: only designs marked engravable (a bangle, a cuff)
+export const ENGRAVING_PLACE: Record<string, string> = { ring: 'inside the band', watch: 'on the case back', bracelet: 'inside the bangle', accessory: 'on the end of the roll, in padded leather' };   // bracelet: only designs marked engravable (a bangle, a cuff)
 export const ENGRAVING_STYLES = ['Classic', 'Script', 'Block capitals'] as const;
 export type EngravingStyle = typeof ENGRAVING_STYLES[number];
 export interface Engraving { text: string; style: EngravingStyle }

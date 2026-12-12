@@ -12,7 +12,7 @@ const METAL_SHINE: Record<string, string> = {
 };
 const shineFor = (metal = '') => /yellow/i.test(metal) ? METAL_SHINE.yellow : /rose/i.test(metal) ? METAL_SHINE.rose : METAL_SHINE.white;
 
-/** Leather swatches for the stitched-leather preview (the Watch Roll's leathers and the appliqué's deeper shade). */
+/** Leather swatches for the padded-leather preview (the Watch Roll's leathers and the appliqué's deeper shade). */
 const LEATHER: Record<string, [string, string]> = { Cognac: ['#b5652c', '#5a2c12'], Black: ['#1f1d1c', '#0b0a0a'], Burgundy: ['#5b1a2c', '#2e0812'],
   Navy: ['#1d2a4d', '#0b1226'], Emerald: ['#1d5a40', '#0a2a1c'], Cream: ['#e6d6bc', '#7a4a26'] };
 function LeatherPreview({ text, leather = 'Cognac' }: { text: string; leather?: string }) {
@@ -23,15 +23,12 @@ function LeatherPreview({ text, leather = 'Cognac' }: { text: string; leather?: 
       <defs><filter id="ames-pad" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.2" floodColor="#000" floodOpacity=".5" /></filter></defs>
       <text x="160" y="80" textAnchor="middle" fontFamily="'DejaVu Sans', 'Arial Black', Arial, sans-serif" fontWeight="900" fontSize={words.length > 6 ? 42 : 58}
         fill={letter} stroke="rgba(255,255,255,.18)" strokeWidth="1.2" filter="url(#ames-pad)" letterSpacing="2">{words}</text>
-      {/* the stitching just inside each letter's edge */}
-      <text x="160" y="80" textAnchor="middle" fontFamily="'DejaVu Sans', 'Arial Black', Arial, sans-serif" fontWeight="900" fontSize={words.length > 6 ? 42 : 58}
-        fill="none" stroke="#efe2c8" strokeWidth="1.1" strokeDasharray="3 2.2" letterSpacing="2" transform="translate(160 64) scale(.9) translate(-160 -64)">{words}</text>
     </svg>
   );
 }
 
 export default function EngravingField({ category, value, onChange, metal, leather }: { category: string; value: Engraving | null; onChange: (e: Engraving | null) => void; metal?: string;
-  /** the accessory's leather, for the stitched-leather preview */ leather?: string }) {
+  /** the accessory's leather, for the padded-leather preview */ leather?: string }) {
   const { t } = useAtelierLanguage();
   const id = useId(), max = ENGRAVING_MAX[category] ?? 18, on = value !== null;
   const text = value?.text ?? '';
@@ -39,7 +36,7 @@ export default function EngravingField({ category, value, onChange, metal, leath
     <fieldset className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(255,255,255,0.22)' }} data-engraving={category}>
       <legend className="px-1 text-xs" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Personalise' : 'Engraving')}</legend>
       <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="text-[13px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Add your initials or name in stitched leather' : category === 'watch' ? 'Engrave the case back' : category === 'bracelet' ? 'Engrave inside the bangle' : 'Engrave inside the band')} <span className="opacity-80">· +{feeText(category)}</span></span>
+        <span className="text-[13px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Add your initials or name in padded leather' : category === 'watch' ? 'Engrave the case back' : category === 'bracelet' ? 'Engrave inside the bangle' : 'Engrave inside the band')} <span className="opacity-80">· +{feeText(category)}</span></span>
         <input type="checkbox" role="switch" checked={on} onChange={e => onChange(e.target.checked ? { text: '', style: 'Classic' } : null)} className="h-5 w-5 accent-white" data-engraving-toggle />
       </label>
       {on && <div className="mt-3 space-y-3">
@@ -63,7 +60,7 @@ export default function EngravingField({ category, value, onChange, metal, leath
             {text || (category === 'watch' ? 'T. Mokoena' : 'T & N')}
           </span>
         </div></>}
-        <p className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Cut from leather, padded and stitched by hand on the end of the roll.' : `Engraved by hand ${ENGRAVING_PLACE[category]}.`)}</p>
+        <p className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Cut from leather and padded by hand, like the AMES on the flap, on the end of the roll.' : `Engraved by hand ${ENGRAVING_PLACE[category]}.`)}</p>
       </div>}
     </fieldset>
   );

@@ -1,22 +1,19 @@
-// AMES on the accessories, in stitched leather (Dec 2026, from the owner's reference: bulky raised leather letters with
-// stitching round each one). The Watch Roll's flap carries AMES as an appliqué: chunky letters cut from a darker leather
-// (a cognac brown on the cream roll), thickly padded, wrapped round the flap's curve, with cream saddle stitches just
-// inside each letter's edge. It rides on the hinged lid and replaces the earlier white-gold letters. Idempotent.
-// The letter shapes come from scripts/roll-monogram.py (a bold typeface, outlines and stitch paths in mm).
+// AMES on the accessories in padded leather (Dec 2026, from the owner's reference: bulky raised leather letters; then
+// "remove the stitching on the branding"). The Watch Roll's flap carries AMES as an appliqué: chunky letters cut from a
+// darker leather (a cognac brown on the cream roll), padded like cushions, wrapped round the flap's curve, no stitching.
+// It rides on the hinged lid and replaces the earlier white-gold letters and the stitched version. Re-running regenerates.
+// The letter shapes come from scripts/roll-monogram.py (a heavy typeface swollen into rounded patches, a pillow mesh).
 //   node scripts/brand-watch-roll.mjs [file filter]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { STITCH as SEAM, cordMaterial, holeMaterial, saddleStitch, slanted } from './lib/saddle-stitch.mjs';
-// the letters: the same cord as the seams (one standard on the roll), stitches a little shorter for the tight curves
-const STITCH = { ...SEAM, len: 2.1 };
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const MARK = 'AMES appliqué (stitched leather letters)';
-const OLD = ['AMES mark (applied letters)', 'AMES mark on the tab (applied letters)'];
+const MARK = 'AMES appliqué (padded leather letters)';
+const OLD = ['AMES mark (applied letters)', 'AMES mark on the tab (applied letters)', 'AMES appliqué (stitched leather letters)'];
 const CY = -0.3, CAP = 13.0, CENTRE = -45 * Math.PI / 180;   // on the flap's top, behind its front edge
 // the appliqué's leather for each roll: a deeper shade of the roll's own, a cognac brown on the cream (linear RGB)
 const APPLIQUE = { cognac: [0.05, 0.02, 0.008], black: [0.006, 0.006, 0.006], burgundy: [0.024, 0.003, 0.008],
@@ -58,31 +55,11 @@ function letterMesh(m, wrap) {
   return { P, N: normals(P, I), I };
 }
 
-/** The cord round each letter: stitches spaced evenly round each closed row, on the padding's slope. */
-function stitchMesh(m, wrap) {
-  const P = [], N = [], I = [], H = { P: [], N: [], I: [] };
-  for (const path of m.stitches) {
-    const cum = [0]; for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-    const total = cum[cum.length - 1], step = STITCH.len + STITCH.gap, count = Math.max(3, Math.round(total / step)), len = total / count * STITCH.len / step;
-    const at = s => { s = ((s % total) + total) % total; let i = cum.findIndex(c => c >= s); if (i <= 0) i = 1; const f = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [0, 1, 2].map(k => path[i - 1][k] + (path[i][k] - path[i - 1][k]) * f); };
-    const point = ([u, v, n]) => wrap(u, v, n);
-    for (let k = 0; k < count; k++) {
-      const s0 = k * total / count, q0 = at(s0), q1 = at(s0 + len), a = point(q0), b = point(q1);
-      // the padding's outward normal here: up off the roll, as the slope is gentle where the row runs
-      const mid = point(at(s0 + len / 2)), o = [0, mid[1] - CY, mid[2]], ol = Math.hypot(...o), nrm = o.map(x => x / ol);
-      const [sa, sb] = slanted(a, b, nrm, STITCH.slant);
-      saddleStitch(P, N, I, sa, sb, nrm, STITCH, H);
-    }
-  }
-  return { P, N, I, H };
-}
-
 async function brand(file, m) {
   const doc = await io.read(file), root = doc.getRoot();
   for (const n of root.listNodes().filter(n => n.getName() === MARK || OLD.includes(n.getName()))) { const mesh = n.getMesh(); n.dispose(); mesh?.dispose(); }
   for (const mat of root.listMaterials().filter(x => /AMES letters|AMES appliqué/.test(x.getName()))) if (!mat.listParents().some(p => p.propertyType === 'Primitive')) mat.dispose();
   const hinge = root.listNodes().find(n => n.getName() === 'Case lid (hinged)');
-  const thread = cordMaterial(doc);
   const colour = Object.keys(APPLIQUE).find(c => file.includes(c)) ?? 'cognac';
   const leather = doc.createMaterial('Smooth leather | AMES appliqué').setBaseColorFactor([...APPLIQUE[colour], 1]).setMetallicFactor(0).setRoughnessFactor(0.55).setDoubleSided(true);
   const wrap = wrapper(lidSkin(doc)), [hx, hy, hz] = hinge.getTranslation();
@@ -92,10 +69,10 @@ async function brand(file, m) {
     .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(toHinge(P))).setBuffer(buf))
     .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(N)).setBuffer(buf))
     .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(I)).setBuffer(buf));
-  const L = letterMesh(m, wrap), S = stitchMesh(m, wrap);
-  hinge.addChild(doc.createNode(MARK).setMesh(doc.createMesh('AMES appliqué').addPrimitive(prim(leather, L)).addPrimitive(prim(thread, S)).addPrimitive(prim(holeMaterial(doc), S.H))));
+  const L = letterMesh(m, wrap);   // plain padded leather: the owner asked for no stitching on the name
+  hinge.addChild(doc.createNode(MARK).setMesh(doc.createMesh('AMES appliqué').addPrimitive(prim(leather, L))));
   await io.write(file, doc);
-  return `${colour}: ${L.I.length / 3 | 0} + ${S.I.length / 3 | 0} tris`;
+  return `${colour}: ${L.I.length / 3 | 0} tris`;
 }
 
 const m = mono('AMES', CAP);

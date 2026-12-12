@@ -57,14 +57,14 @@ test('SAME knows what the customer kept: the wishlist with its choices and the s
   assert.equal(S.sameContext(null, null), ''); assert.equal(S.acceptContext({ x: 1 }), ''); assert.equal(S.acceptContext('a'.repeat(5000)).length, S.CONTEXT_MAX);
   assert.ok(readFileSync('src/app/api/ames/route.ts', 'utf8').includes('customer_context: customerContext'));
 });
-test('the Watch Roll takes initials or a name in stitched leather, on its end, for its own fee', () => {
-  assert.match(E.engravingLine({ text: 'tm', style: 'Classic' }, 'accessory'), /^Initials on the end of the roll, in stitched leather: “TM” \(\+P\s?450\)$/);
+test('the Watch Roll takes initials or a name in padded leather, on its end, for its own fee', () => {
+  assert.match(E.engravingLine({ text: 'tm', style: 'Classic' }, 'accessory'), /^Initials on the end of the roll, in padded leather: “TM” \(\+P\s?450\)$/);
   assert.equal(E.cleanEngraving('Thabo Mokoena', 'accessory').length, 10);
   assert.ok(readFileSync('src/lib/custom-designs.ts', 'utf8').includes("code: 'A1', name: 'The Watch Roll', category: 'accessory', engravable: true"));
   const roll = readFileSync('scripts/brand-watch-roll.mjs', 'utf8'), seams = readFileSync('scripts/stitch-watch-roll.mjs', 'utf8');
-  assert.ok(roll.includes("'AMES appliqué (stitched leather letters)'"));
-  // one stitch standard on the accessory: the seams and the letters share the waxed saddle cord and its punched holes
-  for (const src of [roll, seams]) assert.ok(src.includes("from './lib/saddle-stitch.mjs'") && src.includes('holeMaterial(doc)'));
+  // the name is plain padded leather (the owner: no stitching on the branding); the seams follow the panels' edges
+  assert.ok(roll.includes("'AMES appliqué (padded leather letters)'") && !roll.includes('saddleStitch'));
+  assert.ok(seams.includes("from './lib/saddle-stitch.mjs'") && seams.includes('holeMaterial(doc)') && seams.includes("'scripts/roll-seams.py'"));
   const cord = readFileSync('scripts/lib/saddle-stitch.mjs', 'utf8');
   assert.ok(!/ring/i.test(cord.match(/CORD_MATERIAL = '([^']+)'/)[1]) && !/thread|stitch/i.test(cord.match(/CORD_MATERIAL = '([^']+)'/)[1]), 'the cord keeps its own waxed finish');
 });
