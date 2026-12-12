@@ -5,6 +5,7 @@
 // out), and each piece's own choices. The price and quote row is the app's: the package price (pieces minus the
 // house's set discount, from two pieces up) and one made-to-order request for the set as configured.
 import { TRY_ON_ENABLED } from '@/lib/try-on';
+import { canRun3D } from '../lib/webgl-support';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import PieceDetails from './PieceDetails';
@@ -34,9 +35,6 @@ const money = (currency: string | null, amount: number | null) =>
   currency && amount !== null ? new Intl.NumberFormat('en-BW', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount) : '';
 
 const noop = () => () => {};
-let webglAnswer: boolean | undefined;
-const canRun3D = () => webglAnswer ??= probeWebgl();
-const probeWebgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
 
 /** catalogue: the designs the set can hold. A customer's own creation passes the Boutique pieces with the designs. */
 export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESIGNS, onShare, onSave }: { entry: CollectionEntry; onClose?: () => void; catalogue?: CustomDesign[];

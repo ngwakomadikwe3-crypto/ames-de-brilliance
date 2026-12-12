@@ -5,8 +5,10 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useAtelierLanguage } from './AtelierLanguage';
 
-export default function PieceDetails({ title, children, always, eyebrow, action }: { title: ReactNode; children: ReactNode; always?: ReactNode; eyebrow?: ReactNode;
-  /** a bubble beside the details bubble (the wishlist heart) */ action?: ReactNode }) {
+export default function PieceDetails({ title, children, always, eyebrow, action, primary }: { title: ReactNode; children: ReactNode; always?: ReactNode; eyebrow?: ReactNode;
+  /** a bubble beside the details bubble (the wishlist heart) */ action?: ReactNode;
+  /** what a customer comes to do, kept in view under the name (Make it yours): never folded away (Dec 2026, the
+   *  owner: behind the details bubble it read as missing) */ primary?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId(), body = useRef<HTMLDivElement>(null);
   const { t } = useAtelierLanguage();
@@ -28,6 +30,7 @@ export default function PieceDetails({ title, children, always, eyebrow, action 
       </button></span>
     </div>
     {always}
+    {primary && <div data-piece-primary>{primary}</div>}
     {/* kept mounted while closed, so choices made inside are not lost */}
     <div id={id} ref={body} hidden={!open} data-piece-details>{children}</div>
   </>;

@@ -15,6 +15,7 @@ import PieceDetails from './PieceDetails';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import { designLiveUrl } from '../lib/design-live';
+import { canRun3D } from '../lib/webgl-support';
 import { liveTryOnFor } from '../lib/live-try-on';
 import FittingHand from './FittingHand';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
@@ -98,9 +99,6 @@ export function DesignGallery({ design, wear = 'full', eager }: { design: Custom
   );
 }
 
-const canRun3D = () => {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
-};
 
 /** The design's 3D model when it exists and runs; otherwise, or the moment it fails, the renders. */
 export function DesignStage({ design, wear, eager, live }: { design: CustomDesign; wear: WearState; eager?: boolean; live?: string }) {
@@ -214,7 +212,24 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
 
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
-        <PieceDetails title={t(design.name)} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category} options={configuration} choice={choice} />}>
+        <PieceDetails title={t(design.name)} primary={<>
+        <MakeItYours summary={[...design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v)), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+          <div className="space-y-4 pt-2">
+            {design.options.map(o => (
+              <fieldset key={o.key}>
+                <legend className="text-xs" style={{ color: '#ffffff' }}>{t(o.label)}</legend>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {o.choices.map(c => (
+                    <button key={c} type="button" aria-pressed={choice[o.key] === c} onClick={() => setChoice(v => ({ ...v, [o.key]: c }))} className="ames-pill min-h-10 rounded-full px-4 text-[12px]">{t(c)}</button>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />}
+          <HouseStonesNote />
+        </MakeItYours>
+        </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
@@ -237,22 +252,6 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
                 </div>
               </fieldset>
             </div>}
-        <MakeItYours summary={[...design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v)), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
-          <div className="space-y-4 pt-2">
-            {design.options.map(o => (
-              <fieldset key={o.key}>
-                <legend className="text-xs" style={{ color: '#ffffff' }}>{t(o.label)}</legend>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {o.choices.map(c => (
-                    <button key={c} type="button" aria-pressed={choice[o.key] === c} onClick={() => setChoice(v => ({ ...v, [o.key]: c }))} className="ames-pill min-h-10 rounded-full px-4 text-[12px]">{t(c)}</button>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-          </div>
-          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />}
-          <HouseStonesNote />
-        </MakeItYours>
 
 
         <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, design.category)} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />

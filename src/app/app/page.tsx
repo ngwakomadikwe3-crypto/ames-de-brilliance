@@ -261,6 +261,8 @@ interface ChatMessage {
   custom?: ChatCustomisation;
   /** ...or a ring beyond the house's own, written as an order for the house's order kit */
   bespoke?: BespokeRing;
+  /** ...or a picture of any piece, to be made to order (kept on this device until the customer asks for a price) */
+  photo?: { file: File; url: string; text: string };
 }
 
 
@@ -402,6 +404,19 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
 
   async function handleSend(text?: string) {
     const rawMsg = (text || input).trim();
+    // A picture of any piece (from the internet, or their own) becomes a made-to-order card at once, one per picture;
+    // the picture stays on this device until the customer asks for a price.
+    if (attachments.length && !text) {
+      const stamp = Date.now(), pictures = attachments;
+      setAttachments([]); setInput(''); setSendError('');
+      setMessages(previous => [...previous,
+        ...(rawMsg ? [{ id: `local-user-${stamp}`, chat_id: activeChatId ?? 'local', role: 'user' as const, text: rawMsg, thinking: '', created_at: new Date(stamp).toISOString() }] : []),
+        ...pictures.map((a, i) => ({ id: `local-photo-${stamp}-${i}`, chat_id: activeChatId ?? 'local', role: 'assistant' as const, text: '', thinking: '', created_at: new Date(stamp + 1 + i).toISOString(),
+          photo: { file: a.file, url: a.url, text: rawMsg } })),
+      ]);
+      hapticTap();
+      return;
+    }
     // While SAME is still answering, a design change ("make it platinum") still shows at once; anything else waits.
     const busy = sending.current;
     if (!rawMsg || (busy && !customiseFromChat(rawMsg, designing.current) && !bespokeRingFromChat(rawMsg, bespokeRing.current))) return;
@@ -514,7 +529,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
                         <svg viewBox="0 0 24 24" fill="none" style={{ width: 12, height: 12 }}><path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" fill="none" /></svg>
                       </div>
                     )}
-                    {m.custom ? <ChatDesignCard custom={m.custom} bespoke={m.bespoke} onOpen={onOpenDesign} /> :
+                    {m.custom || m.photo ? <ChatDesignCard custom={m.custom} bespoke={m.bespoke} photo={m.photo} onOpen={onOpenDesign}
+                      onChange={c => { designing.current = c; setDesignShown(c); setShownIsClosest(false); }} /> :
                     <div data-chat-message={m.role} data-no-translate className="max-w-[85%]" style={{ padding: '10px 14px', fontSize: 14, lineHeight: 1.45, fontWeight: 400, ...(m.role === 'user' ? { background: 'rgba(236,246,242,0.92)', color: '#08231e', borderRadius: '18px 18px 4px 18px' } : { background: 'rgba(4,31,27,0.58)', border: '1px solid rgba(235,247,243,0.14)', color: '#ffffff', borderRadius: '18px 18px 18px 4px' }) }}>
                       {m.role === 'assistant' ? customerAnswer(m.text) : m.text}
                     </div>}
@@ -563,7 +579,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
                 <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
                   onChange={(e) => { addAttachments(e.target.files); e.target.value = ''; }} />
                 <input aria-label="Message SAME" maxLength={4000} ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); } }} placeholder="Ask SAME anything…" data-chat-input className="flex-1 min-w-0 bg-transparent outline-none border-none" style={{ fontSize: 16, fontWeight: 500, color: '#ffffff', lineHeight: 1.4, letterSpacing: '.01em' }} />
-                <button aria-label="Send message" onClick={() => handleSend()} disabled={!input.trim() || typing} className="ames-pill" aria-pressed={input.trim() ? true : undefined} style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
+                <button aria-label="Send message" onClick={() => handleSend()} disabled={(!input.trim() && !attachments.length) || typing} className="ames-pill" aria-pressed={input.trim() || attachments.length ? true : undefined} style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eef5f2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                 </button>
               </div>
@@ -603,7 +619,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
               <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
                 onChange={(e) => { addAttachments(e.target.files); e.target.value = ''; }} />
               <input aria-label="Message SAME" maxLength={4000} ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); } }} placeholder="Ask SAME anything…" data-chat-input className="flex-1 min-w-0 bg-transparent outline-none border-none" style={{ fontSize: 16, fontWeight: 500, color: '#ffffff', lineHeight: 1.4, letterSpacing: '.01em' }} />
-              <button aria-label="Send message" onClick={() => handleSend()} disabled={!input.trim() || typing} className="ames-pill" aria-pressed={input.trim() ? true : undefined} style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
+              <button aria-label="Send message" onClick={() => handleSend()} disabled={(!input.trim() && !attachments.length) || typing} className="ames-pill" aria-pressed={input.trim() || attachments.length ? true : undefined} style={{ width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eef5f2" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </button>
             </div>

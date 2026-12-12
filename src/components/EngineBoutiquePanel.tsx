@@ -102,17 +102,17 @@ function PieceDetail({ piece, onClose, onAskSame, initialChoice }: { piece: Bout
             fallbackTitle={piece.name} fallbackSubtitle="3D preview unavailable" style={{ width: '100%', height: '100%' }} />}</FittingHand>
       </div>
       <div className="ames-piece-info shrink-0 px-6 pb-7 pt-3 mx-auto w-full" style={{ maxWidth: 620 }}>
-        <PieceDetails title={collection.title||t(piece.name)} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} choice={Object.keys(choice).length ? choice : undefined} />}>
-        {piece.category==='watch' && <WatchMovement/>}
-        {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
-            price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
-        {hasOptions ? <MakeItYours summary={[collection.active?collection.configuration:designSummary(design,{ring,watch:piece.assetId==='ames-iced-watch',necklace:piece.assetId==='ames-pear-fringe-necklace'}),sizes.configuration].filter(Boolean).join(' · ')}>
+        <PieceDetails title={collection.title||t(piece.name)} primary={hasOptions ? <MakeItYours summary={[collection.active?collection.configuration:designSummary(design,{ring,watch:piece.assetId==='ames-iced-watch',necklace:piece.assetId==='ames-pear-fringe-necklace'}),sizes.configuration].filter(Boolean).join(' · ')}>
           {collection.controls}
           {customizable && !collection.active && <DiamondControls design={design} necklace={piece.assetId === "ames-pear-fringe-necklace"} ring={ring} watch={piece.assetId === "ames-iced-watch"}/>}
           <SizeChoices sizes={sizes}/>
           {ENGRAVABLE.has(piece.category ?? '') && <EngravingField category={piece.category!} value={engraving} onChange={setEngraving} metal={design.metal} />}
           {["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
-        </MakeItYours> : ["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
+        </MakeItYours> : undefined} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} choice={Object.keys(choice).length ? choice : undefined} />}>
+        {piece.category==='watch' && <WatchMovement/>}
+        {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
+            price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
+        {!hasOptions && ["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
         {piece.assetId === 'dev-test-earring-001' && <p className="mt-2 text-xs text-white">Yellow-gold material preview · finish unverified</p>}
           {hasOptions && <ConfigurationPrice key={piece.assetId+options} piece={piece.assetId} setting={piece.category} options={options}>{line => <SampleQuote key={options + (engraving?.text ?? '')} heading={line} configuration={withEngraving(options, engraving, piece.category ?? '')} subject={collection.title||undefined} stone={piece.name} setting={piece.category} cut={collection.active?'':design.cut} metal={collection.active?collection.metal:design.metal}/>}</ConfigurationPrice>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3" style={{ fontSize: 11, color: '#ffffff' }}>

@@ -98,7 +98,9 @@ function SelectedViewer({
     if (state === 'fallback') setAttempt(value => value + 1);
     if (state !== 'idle' || autoLoad) setState('loading');
   }
-  const handleReady = useCallback(() => setState(current => current === 'loading' ? 'ready' : current), []);
+  // set the moment the model is drawn, before React re-renders: an overdue watchdog (below) must not undo it
+  const arrived = useRef(false);
+  const handleReady = useCallback(() => { arrived.current = true; setState(current => current === 'loading' ? 'ready' : current); }, []);
   const handleFailure = useCallback((error?: Error) => { if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('lab')) console.error('AMES viewer failure:', error?.message, error?.stack?.slice(0, 400)); setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
   const load3D = useCallback(() => { setFailureReason(''); setPosterFailed(false); setState('loading'); }, []);
   useEffect(() => {
@@ -112,7 +114,10 @@ function SelectedViewer({
   // R3F Canvas owns renderer disposal; manual context loss can race asset switches.
   useEffect(() => {
     if (state !== 'loading') return;
-    const timeout = setTimeout(handleFailure, 60000);
+    arrived.current = false;
+    // Dec 2026: compiling a piece's shaders blocks the page; a timer that came due meanwhile still ran after the
+    // model had arrived and swapped a working 3D view for the still (then every Make it yours choice rebuilt it).
+    const timeout = setTimeout(() => { if (!arrived.current) handleFailure(); }, 60000);
     return () => clearTimeout(timeout);
   }, [state, attempt, handleFailure]);
   // A bracelet built link by link reports its size on the canvas; offer to unclasp it and lay it flat.

@@ -290,16 +290,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
       onTouchStart={e => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
       onTouchEnd={e => { const s0 = swipe.current, t = e.changedTouches[0]; swipe.current = null; if (!s0 || list.length < 2) return;
         const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) onGo(dx < 0 ? next : prev); }}>
-      <PieceDetails title={t(stone.name)} always={<>
-      {/* The piece to see this stone in: one visible row, not a hidden list. */}
-      <div role="group" aria-label="View in 3D" className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1" data-setting-row>
-        {Object.entries({ring:'Ring',bracelet:'Bracelet',earrings:'Earrings',necklace:'Necklace',watch:'Watch',loose:'Loose stone'}).map(([id,name])=>
-          <button key={id} type="button" aria-pressed={setting===id} onClick={()=>setSetting(id)} className={'min-h-10 shrink-0 rounded-full px-4 text-sm '+(setting===id?'font-medium shadow-lg':'border border-white/25')} style={setting===id?{background:'#ffffff',color:'#0c3b2e'}:undefined}>{t(name)}</button>)}
-      </div>
-      {setting !== 'loose' && lots.length > 0 && <p className="mt-2 text-[11px] text-white" data-house-lots>{t('Available to set')}: {lots.map(l => [l.colour || l.name, l.shapes.join('/'), sizeLabel(l), quantityLabel(l.quantity).toLowerCase()].filter(Boolean).join(' · ')).join('; ')}</p>}
-      </>}>
-      {setting==='watch' && <WatchMovement/>}
-      {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
+      <PieceDetails title={t(stone.name)} primary={<>
       <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='earrings'&&earCut!=='Pear'&&earCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',lot&&lot.name+' '+[lot.shapes.join('/'),sizeLabel(lot)].filter(Boolean).join(' '),sizes.configuration].filter(Boolean).join(' · ')}>
       {setting !== 'loose' && lots.length > 0 && <HouseChoices label="Stone from the house" value={lotId} onChange={setLotId} choices={{'':'The house suggests one',...Object.fromEntries(lots.map(l=>[l.id,[l.name,l.colour,l.shapes.join('/'),sizeLabel(l)].filter(Boolean).join(' · ')]))}}/>}
       {setting !== 'loose' && stone.id !== 'stone-diamond' && <HouseChoices label="Stones" value={mixed} onChange={setMixed} choices={{'':'All '+stone.name.toLowerCase(),mixed:stone.name+' with diamonds'}}/>}
@@ -314,6 +305,16 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
       <SizeChoices sizes={sizes}/>
       {['ring','bracelet','watch'].includes(setting) && <SizeGuide category={setting} model={sampleModel} key={setting} wrist={setting!=='ring'}/>}
       </MakeItYours>
+      </>} always={<>
+      {/* The piece to see this stone in: one visible row, not a hidden list. */}
+      <div role="group" aria-label="View in 3D" className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1" data-setting-row>
+        {Object.entries({ring:'Ring',bracelet:'Bracelet',earrings:'Earrings',necklace:'Necklace',watch:'Watch',loose:'Loose stone'}).map(([id,name])=>
+          <button key={id} type="button" aria-pressed={setting===id} onClick={()=>setSetting(id)} className={'min-h-10 shrink-0 rounded-full px-4 text-sm '+(setting===id?'font-medium shadow-lg':'border border-white/25')} style={setting===id?{background:'#ffffff',color:'#0c3b2e'}:undefined}>{t(name)}</button>)}
+      </div>
+      {setting !== 'loose' && lots.length > 0 && <p className="mt-2 text-[11px] text-white" data-house-lots>{t('Available to set')}: {lots.map(l => [l.colour || l.name, l.shapes.join('/'), sizeLabel(l), quantityLabel(l.quantity).toLowerCase()].filter(Boolean).join(' · ')).join('; ')}</p>}
+      </>}>
+      {setting==='watch' && <WatchMovement/>}
+      {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
       {/* One price row per selection; for jewellery the price line is the quote request's own heading (as in the Boutique). */}
       <ConfigurationPrice key={'price:'+stone.id+setting+configuration} piece={stone.id} setting={setting} options={configuration}>{setting === 'loose' ? undefined : line => <SampleQuote heading={line} configuration={[configuration, lot && lotForRequest(lot)].filter(Boolean).join(' · ')} key={'quote:'+stone.id+setting+configuration+(lot?.id ?? '')} stone={stone.name} caseShape={setting==='watch'?caseShape+(strap==='leather'?' · '+leather+' leather strap':' · metal bracelet'):undefined} metal={metal} setting={setting} cut={setting === "ring" ? ringCut : setting === "necklace" ? dropCut : ""} />}</ConfigurationPrice>
       {<button type="button" aria-label={'Ask SAME about '+stone.name} className="ames-pill mt-5 min-h-11 rounded-full px-5 text-[12px]" onClick={()=>{
