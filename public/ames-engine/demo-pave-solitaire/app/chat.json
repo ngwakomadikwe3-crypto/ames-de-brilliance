@@ -7,7 +7,7 @@
   "type": "jewelry",
   "presentation": "interactive",
   "stageAsset": "web/solitaire-all-blue.glb",
-  "poster": "web/poster-v3.webp",
+  "poster": "web/poster-chat-v4.webp",
   "rotationEnabled": false,
   "defaultView": "three_quarter",
   "supportedViewerActions": [
@@ -28,5 +28,6 @@
   "visualModes": [
     "interactive",
     "side"
-  ]
+  ],
+  "posterZoom": 0.7904
 }

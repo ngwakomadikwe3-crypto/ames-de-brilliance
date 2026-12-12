@@ -13,6 +13,9 @@ const chatSchema = z.object({
   type: z.enum(['jewelry', 'gemstone']), stageAsset: relativeAsset, poster: relativeAsset,
   rotationEnabled: z.boolean(), defaultView: z.string().min(1), supportedViewerActions: z.array(viewerActionSchema),
   essentialSpecs: specsSchema, heroImage: relativeAsset, macroImage: relativeAsset, visualModes: z.array(z.string()),
+  /** When the poster is a still of the 3D stage itself: the stage zoom it was taken at, so the poster can be shown at
+   *  the live stage's zoom and hand over to the 3D model without a jump. */
+  posterZoom: z.number().positive().optional(),
 });
 const assetSchema = z.object({
   schemaVersion: z.literal('ames.app-asset/1'), assetId: z.string(), revisionId: z.string(),

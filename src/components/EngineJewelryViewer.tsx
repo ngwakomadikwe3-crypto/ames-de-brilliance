@@ -42,6 +42,8 @@ type ViewerProps = {
   autoLoad?: boolean;
   src: string;
   poster?: string;
+  /** The zoom the poster was taken at (a still of this stage): the poster is scaled to the live zoom to match the model. */
+  posterZoom?: number;
   alt?: string;
   style?: React.CSSProperties;
 };
@@ -64,6 +66,7 @@ function necklaceLength(mm: number) {
 function SelectedViewer({
   src,
   poster,
+  posterZoom,
   alt,
   style,
   cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false, finish,
@@ -174,7 +177,7 @@ function SelectedViewer({
     <div ref={host} onPointerDownCapture={e=>{if((e.target as HTMLElement).tagName==="CANVAS"){setHeld(true);hapticTap();}}} className="ames-object-display" data-ames-engine-host data-viewer-state={state} data-model-source={src} data-optics-profile={opticsProfile} data-camera-preset={cameraPreset} data-zoom={zoom} data-turntable-enabled={effectiveTurntable} aria-label={alt ?? 'Jewelry preview'} style={{ position: "relative", width: "100%", height: "100%", overflow: 'hidden', ...style }}>
       <div style={{position:'absolute',inset:0,overflow:'hidden'}}>
       <span aria-hidden="true" className="ames-presentation-frame" />
-      {showPoster && <img src={poster} alt={alt ?? "Jewelry preview"} onError={() => setPosterFailed(true)} loading="eager" decoding="async" style={{ position: "absolute", inset: 0, width: '100%', height: "100%", objectFit: 'contain', zIndex: 1, pointerEvents: "none" }} />}
+      {showPoster && <img src={poster} alt={alt ?? "Jewelry preview"} onError={() => setPosterFailed(true)} loading="eager" decoding="async" style={{ position: "absolute", inset: 0, width: '100%', height: "100%", objectFit: 'contain', ...(posterZoom && zoom ? { transform: `scale(${zoom / posterZoom})` } : {}), zIndex: 1, pointerEvents: "none" }} />}
       {(state === 'loading' || state === 'ready') && <ViewerBoundary key={attempt} onFailure={handleFailure}><div className="ames-floating-piece" style={{animationPlayState: "paused"}}><JewelryViewer
         modelUrl={modelUrl}
         cameraPreset={cameraPreset ?? 'three_quarter'} zoom={zoom ?? 1} turntableEnabled={flat ? false : effectiveTurntable} resetToken={(resetToken ?? 0)+gestureReset}
