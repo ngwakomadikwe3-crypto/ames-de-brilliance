@@ -4,7 +4,9 @@
 // (scripts/lib/saddle-stitch.mjs).
 //   - the flap: one line all round its edge (passing under the snap tab);
 //   - the snap tab, a strap sewn over the flap's front: a line round its own edges, leaving the snap clear;
-//   - the tube: a line 3 mm from each end, where the end caps are sewn on (where the flap does not cover it).
+//   - the end caps: a ring on each flat end, 3 mm in from its rim, where the cap is sewn to the tube (on the cap's
+//     face, so the front shows one clean line down each side: the flap's).
+// The thread is tone on tone with each leather (cream only on cognac).
 // The old thread (half-buried tubes and two stray lines through the name) is removed. Burgundy becomes a deep wine.
 // Measured from each file (the rolls for more watches are longer). Re-running regenerates.
 //   node scripts/stitch-watch-roll.mjs [file filter]
@@ -13,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { STITCH, cordMaterial, holeMaterial, saddleStitch, slanted } from './lib/saddle-stitch.mjs';
+import { STITCH, THREAD_FOR, cordMaterial, holeMaterial, saddleStitch, slanted } from './lib/saddle-stitch.mjs';
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
@@ -140,21 +142,19 @@ async function fix(file) {
     for (const ring of panel.rings) sew(flap, dense(ring, 0.5).map(onPanel(panel)).filter(Boolean), true, skip);
   });
   const rings = panels.flatMap(p => p.rings);
-  // the tube: a line 3 mm in from each end, round the roll, wherever the flap does not lie over it
+  // the end caps: a ring on each flat end, 3 mm in from the rim
   const endX = Math.max(...B.W.map(p => Math.abs(p[0]))), tube = bag();
+  const rim = Math.max(...B.W.filter(p => Math.abs(Math.abs(p[0]) - endX) < 0.3).map(p => Math.hypot(p[1] - CY, p[2])));
   for (const sx of [-1, 1]) {
-    const x = sx * (endX - EDGE), pts = [];
-    for (let d = -180; d < 180; d += 0.25) {
-      const a = d * Math.PI / 180, covered = inside(outline, [x, a * R0]);
-      if (covered) { if (pts.length) { sew(tube, pts, false); pts.length = 0; } continue; }
-      const r = look(bodySkin, a), n = radial(a); pts.push([[x, CY + n[1] * r, n[2] * r], n]);
-    }
-    if (pts.length) sew(tube, pts, false);
+    const pts = [], rr = rim - EDGE;
+    for (let d = 0; d < 360; d += 0.5) { const a = d * Math.PI / 180; pts.push([[sx * (endX + 0.02), CY - Math.sin(a) * rr, Math.cos(a) * rr], [sx, 0, 0]]); }
+    sew(tube, pts, true);
   }
   // out with the old thread and any earlier stitching
   for (const name of OLD) for (const o of nodes.filter(n => n.getName() === name)) { const m = o.getMesh(); o.dispose(); if (m && !m.listParents().some(p => p.propertyType === 'Node')) m.dispose(); }
   for (const m of root.listMaterials()) if (/thread/i.test(m.getName()) && !m.listParents().some(p => p.propertyType === 'Primitive')) m.dispose();
-  const buf = root.listBuffers()[0], cord = cordMaterial(doc), holes = holeMaterial(doc), [hx, hy, hz] = hinge.getTranslation();
+  const colour = Object.keys(THREAD_FOR).find(c => file.includes(c)) ?? 'cognac';
+  const buf = root.listBuffers()[0], cord = cordMaterial(doc).setBaseColorFactor([...THREAD_FOR[colour], 1]), holes = holeMaterial(doc), [hx, hy, hz] = hinge.getTranslation();
   const prim = (mat, P, N, I, shift) => doc.createPrimitive().setMaterial(mat)
     .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(P.map((v, i) => v - shift[i % 3]))).setBuffer(buf))
     .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(N)).setBuffer(buf))

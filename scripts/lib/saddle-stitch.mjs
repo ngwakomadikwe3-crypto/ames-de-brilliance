@@ -10,7 +10,11 @@ export const CORD_ROUGHNESS = 0.32;
 /** The one stitch for every accessory seam and letter, as fine small leather goods are sewn (wallets, watch straps,
  *  watch rolls): 0.55 mm waxed linen on a 3 mm diamond iron (about 8.5 stitches an inch), the iron's angled prongs
  *  leaning each stitch. Visible stitch 2.35 mm, the hole between stitches 0.65 mm. */
-export const STITCH = Object.freeze({ len: 2.35, gap: 0.65, r: 0.28, lift: 0.17, dip: 0.2, twist: 2.0, slant: 24 * Math.PI / 180 });
+export const STITCH = Object.freeze({ len: 2.5, gap: 0.42, r: 0.26, lift: 0.16, dip: 0.2, twist: 2.0, slant: 24 * Math.PI / 180 });
+/** The thread for each leather: tone on tone, a shade lighter than the leather (as fine watch rolls are sewn), cream
+ *  only on the tan cognac, the classic contrast (linear RGB). */
+export const THREAD_FOR = { cognac: [0.42, 0.3, 0.17], black: [0.03, 0.03, 0.03], burgundy: [0.1, 0.018, 0.03],
+  navy: [0.02, 0.032, 0.075], emerald: [0.014, 0.07, 0.042], cream: [0.4, 0.31, 0.2] };
 export const HOLE_MATERIAL = 'Punched hole | leather shadow';
 
 const sub = (a, b) => a.map((x, k) => x - b[k]), add = (a, b) => a.map((x, k) => x + b[k]), mul = (a, s) => a.map(x => x * s);
