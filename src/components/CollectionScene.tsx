@@ -130,7 +130,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         for (const g of gems) {
           // Mirror facets (Dec 2026: the half-metal, clear-coated stones read flat and milky, with the facets washed
           // out): each facet mirrors the studio, so a stone shows bright and dark facets as a cut stone does.
-          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = metalStudio.texture; g.envMapIntensity = 1.6;
+          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = metalStudio.texture; g.envMapIntensity = 2.1;   // (Dec 2026: brighter facets, the owner asked for more shine)
           g.clearcoat = 0; g.dispersion = 0; g.flatShading = true; g.needsUpdate = true;
         }
         const metals: MeshStandardMaterial[] = [], accents: MeshStandardMaterial[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
@@ -142,7 +142,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
             metals.push(m);
             // Mirror-polished metal (a bangle, a watch case, a pavé dial) takes the bright light tent: in the softbox
             // studio it mirrors the dark around the boxes and reads as black chrome beside the brushed links.
-            if (m.roughness < 0.3) { m.envMap = null; m.envMapIntensity = 1.15; m.needsUpdate = true; }
+            if (m.roughness < 0.3) { m.envMap = null; m.envMapIntensity = 1.5; m.roughness = Math.min(m.roughness, 0.08); m.needsUpdate = true; }   // brighter, crisper polish (Dec 2026)
             // A dial is a flat plate under the pavé: satin, so it stays bright from every angle as the set turns.
             if (/dial/i.test(m.name)) { m.roughness = 0.5; m.envMapIntensity = 1.4; m.needsUpdate = true; }
           }
