@@ -203,7 +203,7 @@ test('solitaire Chat and Boutique resolve the same revision and GLB, each stage 
   assert.equal(chat.contract.revisionId, 'demo-pave-solitaire:1');
   assert.equal(piece.revisionId, chat.contract.revisionId);
   assert.equal(piece.interactiveGlb, chat.stageUrl);
-  assert.ok(piece.poster.endsWith('/web/poster-v3.webp'));
+  assert.ok(piece.poster.endsWith('/web/poster-v5.webp'));   // (v5: the blue stone the piece is shown with, Dec 2026)
   assert.ok(chat.posterUrl.endsWith('/web/poster-chat-v4.webp'));   // camera-specific posters, as the stages frame the piece differently
 });
 

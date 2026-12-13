@@ -32,7 +32,7 @@ import { GEMSTONE_FACTS, mohsLabel } from '../lib/gemstone-facts';
 type GalleryStone = { id: string; name: string; form: string; cut: string; category: string; defaultColors: string[]; aliases: string[] };
 // Bumped whenever the gallery stones are rebuilt: phones keep /ames-engine files for days, so a new version
 // must have a new address to be fetched at once.
-const GALLERY_VERSION = '12';
+const GALLERY_VERSION = '13';   // 13: emerald cuts made convex (traced, not glass); two-colour Ametrine (Dec 2026)
 const looseLibraryEntries: GalleryStone[] = LOOSE_LIBRARY;
 const existingLooseIds = new Set(['stone-paraiba-tourmaline', 'stone-tsavorite-garnet', 'stone-demantoid-garnet']);
 const loosePosters: Record<string, string> = illustratedPosters;

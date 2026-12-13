@@ -6,10 +6,10 @@
   "visualApproval": "pending",
   "category": "ring",
   "name": "Pavé solitaire",
-  "thumbnail": "web/poster-v3.webp",
-  "heroImage": "web/poster-v3.webp",
+  "thumbnail": "web/poster-v5.webp",
+  "heroImage": "web/poster-v5.webp",
   "interactiveGlb": "web/solitaire-all-blue.glb",
-  "poster": "web/poster-v3.webp",
+  "poster": "web/poster-v5.webp",
   "essentialSpecs": {
     "physicalScaleConfirmed": false,
     "unitMeaning": "Authored concept; not measured inventory.",

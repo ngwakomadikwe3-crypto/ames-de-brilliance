@@ -25,7 +25,7 @@ test('the carousel offers every Boutique piece of a set place and every made-to-
   assert.ok(!codes.includes('ames-watch-roll') && codes.includes('A1'));
   assert.equal(new Set(codes).size, codes.length);
   const ring = cat.find(d => d.code === 'demo-pave-solitaire');
-  assert.equal(ring.poster, '/ames-engine/demo-pave-solitaire/web/poster-v2.webp');
+  assert.equal(ring.poster, '/ames-engine/demo-pave-solitaire/web/poster-feature-v5.webp');   // the blue stone, as its 3D (Dec 2026)
   const stones = ring.options.find(o => o.key === 'accent').choices;
   assert.equal(stones[0], 'None'); assert.equal(stones.length, 36);   // every house stone but plain diamond (None keeps them as designed)
   assert.ok(stones.includes('Champagne diamond') && stones.includes('Paraíba tourmaline') && !stones.includes('Diamond'));

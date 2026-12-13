@@ -23,8 +23,8 @@
     "unitMeaning": "Authored concept; not measured inventory.",
     "manufacturingReady": false
   },
-  "heroImage": "web/poster-v3.webp",
-  "macroImage": "web/detail-v3.webp",
+  "heroImage": "web/poster-v5.webp",
+  "macroImage": "web/detail-v5.webp",
   "visualModes": [
     "interactive",
     "side"

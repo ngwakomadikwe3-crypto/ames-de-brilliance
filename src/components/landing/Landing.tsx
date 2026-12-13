@@ -164,7 +164,7 @@ export default function Landing() {
       <section className="lp-cats lp-wrap" aria-labelledby="lp-cats-title">
         <h2 id="lp-cats-title" className="lp-h2 lp-center" data-reveal>Enter by what you love.</h2>
         <ul className="lp-cat-grid">
-          {([['Rings', LINKS.rings, '/ames-engine/demo-pave-solitaire/web/poster-v3.webp'], ['Earrings', LINKS.earrings, '/ames-engine/ames-pear-drop-earrings/web/poster-v4.webp'],
+          {([['Rings', LINKS.rings, '/ames-engine/demo-pave-solitaire/web/poster-v5.webp'], ['Earrings', LINKS.earrings, '/ames-engine/ames-pear-drop-earrings/web/poster-v4.webp'],
             ['Necklaces', LINKS.necklaces, '/ames-engine/ames-pear-fringe-necklace/web/poster-v3.webp'], ['Bracelets', LINKS.bracelets, '/ames-engine/ames-tennis-bracelet/web/poster-v4.webp'],
             ['Watches', LINKS.watches, '/ames-engine/ames-iced-watch/web/poster-v5.webp'], ['Gemstones', LINKS.gemstones, '/ames-engine/stone-emerald/web/poster.webp']] as const).map(([name, href, img], i) =>
             <li key={name} data-reveal style={{ '--d': `${(i % 3) * 80}ms` } as React.CSSProperties}>

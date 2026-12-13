@@ -16,7 +16,7 @@ test('loads the engine Boutique record without inventing price or approval', asy
   assert.equal(piece.category, 'ring');
   assert.equal(piece.interactiveGlb, '/ames-engine/demo-pave-solitaire/web/solitaire-all-blue.glb');
   assert.equal(piece.revisionId, 'demo-pave-solitaire:1');
-  assert.equal(piece.poster, '/ames-engine/demo-pave-solitaire/web/poster-v3.webp');
+  assert.equal(piece.poster, '/ames-engine/demo-pave-solitaire/web/poster-v5.webp');
   assert.equal(piece.price, undefined);
   assert.equal(boutiquePrice(piece.price), null);
   assert.equal(piece.essentialSpecs.physicalScaleConfirmed, false);

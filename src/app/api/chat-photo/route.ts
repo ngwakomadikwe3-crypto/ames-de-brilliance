@@ -8,7 +8,7 @@ import { getStorage, JEWELRY_SOURCES_BUCKET } from '@/lib/appwrite';
 import { checkChatOrigin, requireVisitor, consumeQuota, chatFailure } from '@/lib/chat-security';
 
 const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-export const PHOTO_MAX = 8 * 1024 * 1024;
+const PHOTO_MAX = 8 * 1024 * 1024;   // (not exported: a route file may export only its handlers and settings)
 
 export async function POST(req: NextRequest) {
   try {
