@@ -37,7 +37,8 @@ const gemFile=resolve(dirname(file),'../materials/PhysicalStudioGem.ts');
 const gemSource=await readFile(gemFile,'utf8');
 const lighting='totalDiffuse = transmitted * (1.-faceF);';
 const filled='totalDiffuse = (transmitted + 0.055 * attenuationColor) * (1.-faceF);';
-if(!gemSource.includes(filled)){
+// (prepare-ametrine later tints this fill by colour zone: 0.055 * amesTint; that is this patch, already in)
+if(!gemSource.includes(filled)&&!gemSource.includes('totalDiffuse = (transmitted + 0.055 * amesTint)')){
   if(!gemSource.includes(lighting))throw Error('Studio gem shader has changed.');
   await writeFile(gemFile,gemSource.replace(lighting,filled));
 }
