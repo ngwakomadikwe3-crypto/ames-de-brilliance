@@ -119,7 +119,7 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     alt: { front: 'The Solitaire Pendant necklace — front view, single stone on a fine chain on emerald silk', back: 'The Solitaire Pendant necklace — back view, setting gallery and bail on emerald silk' },
     glb: "/atelier/designs/N2/N2-solitaire-pendant.glb",
     options: [METAL, { key: 'chain', label: 'Chain length', choices: ['40 cm', '42 cm', '45 cm', '50 cm', '55 cm'] }, { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Pear', 'Cushion'] },
-      { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'setting', label: 'Setting', choices: ['Four prongs', 'Six prongs', 'Halo'] }, STONES, ACCENT],
+      { key: 'centre', label: 'Centre size', choices: ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct', '3 ct'] }, { key: 'setting', label: 'Setting', choices: ['Four prongs', 'Six prongs', 'Halo'] }, STONES, CENTRE_STONE],
   },
   {
     code: 'E1', name: 'The Cascade Drop', category: 'earrings',
