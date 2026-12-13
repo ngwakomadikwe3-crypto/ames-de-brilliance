@@ -237,7 +237,7 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     options: [METAL, { key: 'size', label: 'Size', choices: ['Toddler (44 mm inside)', 'Baby (38 mm inside)', 'Child (50 mm inside)', 'Older child (55 mm inside)'] }, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'K3', name: 'The Little Heart', category: 'necklace', audience: 'kids', wearer: 'girls', ...kids('K3', 'little-heart'),
+    code: 'K3', name: 'The Little Heart', category: 'necklace', audience: 'kids', wearer: 'girls', engravable: true, ...kids('K3', 'little-heart'),
     summary: 'A small heart-shaped stone in a closed-back bezel (no claws, and the back protects the stone), on a fine chain with a secure clasp.',
     alt: { front: 'The Little Heart: a heart stone in a bezel on a fine chain', back: 'The Little Heart: the closed back' },
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['35 cm', '40 cm', '45 cm'] }, { ...CENTRE_STONE, label: 'Heart stone' }],
@@ -288,7 +288,7 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     options: [METAL, { key: 'size', label: 'Size', choices: ['Child (46 mm inside)', 'Toddler (44 mm inside)', 'Older child (55 mm inside)'] }, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'K7', name: 'The Little Shield', category: 'necklace', audience: 'kids', wearer: 'boys', ...kids('K7', 'little-shield'),
+    code: 'K7', name: 'The Little Shield', category: 'necklace', audience: 'kids', wearer: 'boys', engravable: true, ...kids('K7', 'little-shield'),
     summary: 'A small shield with rolled edges and one stone set flush at its heart, on a fine chain with a secure clasp. The back can be engraved.',
     alt: { front: 'The Little Shield: a small shield pendant with a flush-set stone', back: 'The Little Shield: the smooth back' },
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['40 cm', '35 cm', '45 cm'] }, { ...CENTRE_STONE, label: 'Stone' }],
@@ -313,19 +313,19 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
     options: [METAL, WRIST, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'S7', name: 'The Medallion', category: 'necklace', audience: 'seniors', wearer: 'men', ...kids('S7', 'medallion'),
+    code: 'S7', name: 'The Medallion', category: 'necklace', audience: 'seniors', wearer: 'men', engravable: true, ...kids('S7', 'medallion'),
     summary: 'A round medallion with a rolled edge and one stone set flush at its centre, on a strong bail for a chain of your length. The back can be engraved.',
     alt: { front: 'The Medallion: a round medallion with a flush-set stone', back: 'The Medallion: the smooth back' },
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['55 cm', '50 cm', '60 cm'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'S8', name: 'The Cufflinks', category: 'cufflinks', audience: 'seniors', wearer: 'men', ...kids('S8', 'cufflinks'),
+    code: 'S8', name: 'The Cufflinks', category: 'cufflinks', audience: 'seniors', wearer: 'men', engravable: true, ...kids('S8', 'cufflinks'),
     summary: 'A pair of cushion cufflinks, each face softly domed with one stone set flush, on whale-back toggles that turn to pass through the cuff.',
     alt: { front: 'The Cufflinks: a cushion face with a flush-set stone', back: 'The Cufflinks: the whale-back toggle' },
     options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'S9', name: 'The Family Pendant', category: 'necklace', audience: 'seniors', wearer: 'women', ...kids('S9', 'family-pendant'),
+    code: 'S9', name: 'The Family Pendant', category: 'necklace', audience: 'seniors', wearer: 'women', engravable: true, ...kids('S9', 'family-pendant'),
     summary: 'A round pendant with three stones set flush across it, one for each child or grandchild, on a chain with an easy clasp. Choose one colour, or a birthstone for each.',
     alt: { front: 'The Family Pendant: a round pendant with three flush-set stones', back: 'The Family Pendant: the smooth back' },
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['45 cm', '40 cm', '50 cm'] },

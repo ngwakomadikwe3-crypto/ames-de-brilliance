@@ -200,7 +200,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-design-detail={design.code}>
       <span hidden data-ring-photo />{/* keeps the 3D picture readable, for Share this look */}
-      <div ref={stage} className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }}>
+      <div ref={stage} className="relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }} data-design-stage>
         {onClose && <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute left-5 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg>
         </button>}
@@ -213,7 +213,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours summary={[...design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v)), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+        <MakeItYours summary={[...new Set(design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v))), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
             {design.options.map(o => (
               <fieldset key={o.key}>

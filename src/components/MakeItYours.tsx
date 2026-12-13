@@ -28,7 +28,7 @@ export default function MakeItYours({summary, children, onOpen, open: controlled
   return <>
     <div className="mt-4 flex items-center gap-3" data-make-it-yours>
       <button type="button" onClick={() => { onOpen?.(); setOpen(true); }} aria-expanded={open} className="min-h-11 shrink-0 rounded-full px-5 text-sm font-medium shadow-lg" style={bubble}>{t('Make it yours')}</button>
-      {summary && <p className="min-w-0 text-xs leading-5 text-white" data-choice-summary>{summary}</p>}
+      {summary && <p className="min-w-0 text-xs leading-5 text-white" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={summary} data-choice-summary>{summary}</p>}
     </div>
     {/* Kept mounted while closed so choices (and a running camera sizer) are not reset. */}
     {inBrowser && createPortal(

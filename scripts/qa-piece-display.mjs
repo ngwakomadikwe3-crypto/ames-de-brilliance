@@ -9,6 +9,8 @@ const base = process.env.AMES_APP_URL || 'http://localhost:3100';
 const out = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/tmp/wb/pieces';
 const quick = process.argv.includes('--quick');
 const from = process.argv.find(a => a.startsWith('--from='))?.slice(7);   // resume the piece pages from a category
+const phone = process.argv.includes('--phone');   // the piece pages as a customer's phone shows them
+const settle = Number(process.argv.find(a => a.startsWith('--wait='))?.slice(7) || 40);   // seconds to wait for each 3D (a machine without a graphics card needs ~150)
 mkdirSync(out, { recursive: true });
 const CATEGORIES = ['Rings', 'Earrings', 'Necklaces', 'Bracelets', 'Watches', 'Accessories', 'Kids', 'Seniors'];
 const report = { categories: {}, pieces: {} };
@@ -55,7 +57,7 @@ if (!from) for (const [kind, ctx] of [['phone', devices['iPhone 13']], ['desktop
 
 // 2. every piece's own page (desktop): Boutique pieces and made-to-order designs
 if (!quick) {
-  const { page, errors } = await open({ viewport: { width: 1280, height: 860 } });
+  const { page, errors } = await open(phone ? devices['iPhone 13'] : { viewport: { width: 1280, height: 860 } });
   for (const name of from ? CATEGORIES.slice(CATEGORIES.indexOf(from)) : CATEGORIES) {
     await pickCategory(page, name); await page.waitForTimeout(1500);
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-panel="0"] [data-boutique-tile], [data-panel="0"] [data-design-tile]')]
@@ -74,7 +76,7 @@ if (!quick) {
         const t0 = Date.now(); let state = 'none';
         try {
           await page.locator(detail).waitFor({ timeout: 15000 });
-          for (let i = 0; i < 40; i++) {
+          for (let i = 0; i < settle; i++) {
             state = await page.evaluate(d => { const el = document.querySelector(d); if (!el) return 'gone';
               if (el.querySelector('[data-viewer-state="ready"]')) return 'ready'; if (el.querySelector('[data-viewer-state="fallback"]') || el.querySelector('[data-design-fallback]')) return 'fallback';
               return el.querySelector('[data-viewer-state]')?.getAttribute('data-viewer-state') ?? 'no-viewer'; }, detail);
@@ -85,6 +87,7 @@ if (!quick) {
         const shape = await page.evaluate(d => { const el = document.querySelector(d); const c = el?.querySelector('canvas')?.getBoundingClientRect();
           const title = el?.querySelector('h1, h2, [data-piece-title]')?.textContent?.trim();
           return { canvas: c ? `${Math.round(c.width)}x${Math.round(c.height)}` : null, title }; }, detail);
+        if (state === 'ready') await page.waitForTimeout(3000);   // the first frames after ready still sharpen
         await page.screenshot({ path: `${out}/piece-${id}.png`, timeout: 60000 }).catch(() => console.log('# screenshot timed out:', id));   // a headless browser can be slow to draw
         report.pieces[id] = { type, state, seconds: Math.round((Date.now() - t0) / 1000), ...shape };
         console.log('piece', id.padEnd(26), state.padEnd(10), JSON.stringify(shape), Math.round((Date.now() - t0) / 1000) + 's');

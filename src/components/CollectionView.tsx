@@ -123,7 +123,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-collection={entry.id}>
-      <div className="ames-jewelry-stage relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }} data-try-on-host>
+      <div className="ames-jewelry-stage relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }} data-try-on-host data-collection-stage>
         {onClose && <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute left-5 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg></button>}
         {view3d === 'on'
@@ -141,29 +141,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
           eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {t('Made to order')}{customised ? ` · ${t('your set')}` : ''}</p>}
           title={entry.id === 'my-creation' ? (name.trim() || t('My creation')) : t(entry.name)}
           always={<>
-            {/* the pieces in the set, floating; tap one to make it yours */}
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this set')} data-set-strip>
-              {designs.map(d => (
-                <button key={d.code} type="button" role="listitem" onClick={() => { setFocus(d.category); setSheet(true); }}
-                  className="flex w-[22%] min-w-[72px] shrink-0 flex-col items-center text-center" aria-label={`${t(d.name)}: ${t('make it yours')}`} data-set-piece={d.code}>
-                  <span className="block h-20 w-full"><DesignThumb design={d} sizes="96px" /></span>
-                  <span className="mt-1 text-[11px] leading-tight text-white">{t(d.name)}</span>
-                  <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t((c => c?.metal ? METAL_SHORT(c.metal) : c?.leather ?? c?.colour ?? '')(resolved.find(p => p.code === d.code)?.choice))}</span>
-                </button>
-              ))}
-            </div>
-            {(onShare || onSave) && <div className="mt-3" data-creation-own>
-              <label className="block text-[11px] text-white/80" htmlFor="ames-collection-name">{t('Name your collection')}</label>
-              <input id="ames-collection-name" value={name} maxLength={NAME_MAX} onChange={e => { setName(e.target.value); setSaveNote(''); }} placeholder={t('My creation')}
-                className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} data-collection-name />
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {onSave && <button type="button" disabled={!designs.length} className="min-h-10 rounded-full px-4 text-[13px] font-medium disabled:opacity-40" style={bubble} data-collection-save
-                  onClick={() => { const saved = onSave(current()); setSaveNote(`${t('Saved to My collections as')} “${saved}”`); }}>{t('Save to My collections')}</button>}
-                {onShare && <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
-                  onClick={async () => { const r = await onShare(current()); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>}
-                <span className="text-[11px] text-white/80" role="status" aria-live="polite">{saveNote || shareNote}</span>
-              </div>
-            </div>}
+            {/* Make it yours first, under the name, so a phone shows it above the category bar (Dec 2026 audit); the set's pieces follow */}
             <MakeItYours summary={summary} open={sheet} onOpenChange={setSheet}>
               <section className="pt-1" aria-label={t('For the whole set')} data-set-choices>
                 <p className="text-xs text-white/80">{t('For the whole set')}</p>
@@ -209,6 +187,29 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
               <HouseStonesNote />
               {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, catalogue))}>{t('Back to the collection as designed')}</button>}
             </MakeItYours>
+            {/* the pieces in the set, floating; tap one to make it yours */}
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this set')} data-set-strip>
+              {designs.map(d => (
+                <button key={d.code} type="button" role="listitem" onClick={() => { setFocus(d.category); setSheet(true); }}
+                  className="flex w-[22%] min-w-[72px] shrink-0 flex-col items-center text-center" aria-label={`${t(d.name)}: ${t('make it yours')}`} data-set-piece={d.code}>
+                  <span className="block h-20 w-full"><DesignThumb design={d} sizes="96px" /></span>
+                  <span className="mt-1 text-[11px] leading-tight text-white">{t(d.name)}</span>
+                  <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t((c => c?.metal ? METAL_SHORT(c.metal) : c?.leather ?? c?.colour ?? '')(resolved.find(p => p.code === d.code)?.choice))}</span>
+                </button>
+              ))}
+            </div>
+            {(onShare || onSave) && <div className="mt-3" data-creation-own>
+              <label className="block text-[11px] text-white/80" htmlFor="ames-collection-name">{t('Name your collection')}</label>
+              <input id="ames-collection-name" value={name} maxLength={NAME_MAX} onChange={e => { setName(e.target.value); setSaveNote(''); }} placeholder={t('My creation')}
+                className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} data-collection-name />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {onSave && <button type="button" disabled={!designs.length} className="min-h-10 rounded-full px-4 text-[13px] font-medium disabled:opacity-40" style={bubble} data-collection-save
+                  onClick={() => { const saved = onSave(current()); setSaveNote(`${t('Saved to My collections as')} “${saved}”`); }}>{t('Save to My collections')}</button>}
+                {onShare && <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
+                  onClick={async () => { const r = await onShare(current()); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>}
+                <span className="text-[11px] text-white/80" role="status" aria-live="polite">{saveNote || shareNote}</span>
+              </div>
+            </div>}
             {designs.length > 0
               ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
                   setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? (name.trim() ? `${name.trim()} · ${t('own collection')}` : t('Own collection')) : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>

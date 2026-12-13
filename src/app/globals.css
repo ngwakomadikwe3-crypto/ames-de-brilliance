@@ -1184,13 +1184,23 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
   height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 200px), calc(100vw + 130px))) !important;
 }
 .ames-piece-info { position: relative; z-index: 5; margin-top: -28px; }
+/* Made-to-order designs and Collections (Dec 2026 audit): the same stage as a Boutique piece, so on a phone the name
+   AND Make it yours sit above the category bar at first sight (at 70dvh the button was hidden under the bar). */
+.ames-app-shell [data-design-detail] > [data-design-stage],
+.ames-app-shell [data-collection] > [data-collection-stage] {
+  height: max(300px, min(calc(100dvh - env(safe-area-inset-top, 0px) - clamp(88px, 11dvh, 108px) - 200px), calc(100vw + 130px))) !important;
+}
+.ames-app-shell :is([data-design-detail], [data-collection]) > .ames-piece-info { margin-top: -14px; }
+/* the page-turn corner sits at the right edge just above the category bar: the Make it yours line keeps clear of it */
+.ames-app-shell [data-piece-primary], .ames-app-shell [data-collection] .ames-piece-info [data-choice-summary] { padding-right: 44px; }
 /* the studio frames a piece a little above the stage's centre: the name rises into the space left under it */
 .ames-app-shell [data-gem-detail] > .ames-piece-info { margin-top: -84px; }
 /* a phone held upright: a ring or bracelet is as wide as the screen, so the stage is about as tall as it is wide */
 /* the Boutique stage carries Try on at its foot: the name stays just below it */
 .ames-app-shell [data-boutique-detail] > .ames-piece-info { margin-top: -14px; }
 @media (max-height: 480px) {
-  .ames-app-shell :is([data-gem-detail], [data-boutique-detail]) > .ames-jewelry-stage { height: clamp(185px, 62dvh, 300px) !important; }
+  .ames-app-shell :is([data-gem-detail], [data-boutique-detail]) > .ames-jewelry-stage,
+  .ames-app-shell [data-design-detail] > [data-design-stage], .ames-app-shell [data-collection] > [data-collection-stage] { height: clamp(185px, 62dvh, 300px) !important; }
   .ames-piece-info { margin-top: -16px; }
 }
 

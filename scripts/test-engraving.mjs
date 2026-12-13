@@ -17,7 +17,7 @@ test('the quote carries the words, the place, the lettering and the fee; nothing
   assert.match(line, /^Engraving inside the band: “T & N” \(Script, \+P\s?350\)$/);
   assert.match(E.engravingLine({ text: 'K.M.', style: 'Classic' }, 'watch'), /on the case back/);
   assert.equal(E.engravingLine({ text: '   ', style: 'Classic' }, 'ring'), '');
-  assert.equal(E.engravingLine({ text: 'AB', style: 'Classic' }, 'necklace'), '');
+  assert.equal(E.engravingLine({ text: 'AB', style: 'Classic' }, 'earrings'), '');   // (necklaces: engravable pendants only, Dec 2026)
   assert.match(E.engravingLine({ text: 'Naledi', style: 'Script' }, 'bracelet'), /inside the bangle/);   // the bangle and cuff marked engravable
   assert.equal(E.engravingLine(null, 'ring'), '');
   assert.equal(E.withEngraving('R1 The Solitaire · Metal: 18k yellow gold', null, 'ring'), 'R1 The Solitaire · Metal: 18k yellow gold');
@@ -77,4 +77,16 @@ test('the Watch Roll takes initials or a name in padded leather, on its end, for
     assert.ok(!json.materials.some(m => /saddle cord|punched hole|thread|stitch/i.test(m.name ?? '')), f);
     assert.ok(json.materials.some(m => /Genuine leather/.test(m.name ?? '')), f);
   }
+});
+test('every piece whose words promise engraving offers it, in the right place (Dec 2026 audit: pendants, the medallion, cufflinks)', async () => {
+  const { CUSTOM_DESIGNS } = await import('../src/lib/custom-designs.ts');
+  for (const d of CUSTOM_DESIGNS) {
+    const offered = E.ENGRAVABLE.has(d.category) || !!d.engravable;
+    if (/engrave/i.test(d.summary)) assert.ok(offered, `${d.code} ${d.name} says it can be engraved but offers no engraving`);
+    if (offered) assert.ok(E.ENGRAVING_PLACE[d.category], `${d.code}: no place to engrave a ${d.category}`);
+  }
+  for (const c of ['K3', 'K7', 'S7', 'S9', 'S8']) assert.ok(CUSTOM_DESIGNS.find(d => d.code === c).engravable, c);
+  assert.match(E.engravingLine({ text: 'Lerato 2026', style: 'Script' }, 'necklace'), /^Engraving on the back of the pendant: “Lerato 2026” \(Script, \+P\s?350\)$/);
+  assert.equal(E.cleanEngraving('T.M.K. and more', 'cufflinks'), 'T.M.K');
+  assert.match(E.engravingLine({ text: 'TM', style: 'Block capitals' }, 'cufflinks'), /on the back of each face/);
 });
