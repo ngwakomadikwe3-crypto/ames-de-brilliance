@@ -6,16 +6,15 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 const engine = f => readFileSync('node_modules/ames-engine/src/engine/' + f, 'utf8');
 
-test('the overhead softbox is softer and has a dark lens port', () => {
+test('a dark lens port in the overhead light; the shine values stay as they were (quality kept)', () => {
   const env = engine('renderer/createStripStudioEnvironment.ts');
-  assert.ok(env.includes('0xfffaf2, 6, m => m.position.set(0, 9, 0))'), 'softbox 9 -> 6');
   assert.ok(env.includes('0x0b0b0b, 1, m => m.position.set(0, 8.8, 0))'), 'the lens port');
-  assert.ok(engine('renderer/PhysicalStudioScene.tsx').includes('STUDIO_EXPOSURE = 1.04'), 'exposure 1.12 -> 1.04');
-  assert.ok(engine('jewelry/PhysicalStudioModel.tsx').includes('whiteIntensity:1.3,'), 'white metal 1.5 -> 1.3');
-});
-
-test('only a colourless diamond gets the brighter room, so a coloured diamond keeps its colour', () => {
-  assert.ok(engine('materials/PhysicalStudioGem.ts').includes("id === 'stone-diamond' ? amesDiamondLight : /diamond/.test(id) ? Math.min(amesDiamondLight, 1.15) : 1"));
+  // the owner: "the jewelry lost its quality" when the first version also dimmed these; they stay at prepare-shine's
+  assert.ok(env.includes('0xfffaf2, 9, m => m.position.set(0, 9, 0))'), 'softbox at full');
+  assert.ok(engine('renderer/PhysicalStudioScene.tsx').includes('STUDIO_EXPOSURE = 1.12'), 'exposure 1.12');
+  assert.ok(engine('jewelry/PhysicalStudioModel.tsx').includes('whiteIntensity:1.5,'), 'white metal 1.5');
+  assert.ok(engine('materials/PhysicalStudioGem.ts').includes('/diamond/.test(id) ? amesDiamondLight : 1 },'), 'every diamond in the bright room');
+  assert.ok(!/amesGlare \*\//.test(engine('renderer/PhysicalStudioScene.tsx') + engine('jewelry/PhysicalStudioModel.tsx') + engine('materials/PhysicalStudioGem.ts')), 'no dimming left');
 });
 
 test('the glare patch runs after the shine patch, in predev and prebuild', () => {
