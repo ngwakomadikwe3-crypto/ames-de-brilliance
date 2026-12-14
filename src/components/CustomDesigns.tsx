@@ -154,7 +154,7 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
       <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
-        opticsProfile="mounted-gem-studio" style={{ width: '100%', height: '100%' }} />
+        opticsProfile="mounted-gem-studio" staged={design.staged} style={{ width: '100%', height: '100%' }} />
     </div>
   );
 }

@@ -46,6 +46,9 @@ type ViewerProps = {
   posterZoom?: number;
   alt?: string;
   style?: React.CSSProperties;
+  /** A group shown in use inside the piece (the Watch Roll's watches): the piece opens by itself once ready, and the
+   *  menu takes the group out and puts it back. name is the model's node name. */
+  staged?: { name: string; label: string };
 };
 
 /** "49 diamonds", "12 rubies": the bracelet's stones (the AMES tennis bracelet has one diamond a link). */
@@ -69,7 +72,7 @@ function SelectedViewer({
   posterZoom,
   alt,
   style,
-  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false, finish,
+  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false, finish, staged,
 }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -157,6 +160,25 @@ function SelectedViewer({
     hapticTap();
     canvas.dispatchEvent(new CustomEvent('ames:open', { detail: { open: !opened } })); setOpened(!opened);
   }, [opened]);
+  // Staged contents (the Watch Roll's watches): shown on arrival, the lid opened so they are seen; the menu takes them
+  // out and puts them back. A new model (another leather, another count) arrives with them in, so the choice is
+  // applied again once it is ready.
+  const [stagedOut, setStagedOut] = useState(false);
+  const stagedNode = staged ? staged.name.replace(/\s/g, '_').replace(/[[\].:/]/g, '') : '';
+  useEffect(() => {
+    if (state !== 'ready' || !stagedNode) return;
+    const canvas = host.current?.querySelector('canvas'); if (!canvas) return;
+    canvas.dispatchEvent(new CustomEvent('ames:hide', { detail: { names: stagedOut ? [stagedNode] : [] } }));
+  }, [state, src, stagedNode, stagedOut]);
+  useEffect(() => {
+    if (!openable || !stagedNode) return;
+    const t = setTimeout(() => { host.current?.querySelector('canvas')?.dispatchEvent(new CustomEvent('ames:open', { detail: { open: true } })); setOpened(true); }, 700);
+    return () => clearTimeout(t);
+  }, [openable, stagedNode, src]);
+  const toggleStaged = useCallback(() => {
+    hapticTap(); setStagedOut(v => !v);
+    if (!opened) { host.current?.querySelector('canvas')?.dispatchEvent(new CustomEvent('ames:open', { detail: { open: true } })); setOpened(true); }
+  }, [opened]);
   const toggleClasp = useCallback(() => {
     const canvas = host.current?.querySelector('canvas'); if (!canvas) return;
     hapticTap();
@@ -208,6 +230,7 @@ function SelectedViewer({
         <div role="menu" hidden={!menu} data-viewer-menu className="absolute right-3 top-16 z-30 min-w-52 overflow-hidden rounded-2xl bg-black/85 py-1 text-sm text-white shadow-xl backdrop-blur">
           {!reducedMotion && turntableEnabled!==false && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={showcasePaused} onClick={()=>{setShowcasePaused(v=>!v);setMenu(false)}}>{showcasePaused?'Play showcase':'Pause showcase'}</button>}
           {bracelet && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={flat} onClick={()=>{toggleClasp();setMenu(false)}}>{flat ? 'Close the clasp' : 'Unclasp & measure'}</button>}
+          {staged && openable && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={stagedOut} data-viewer-staged onClick={()=>{toggleStaged();setMenu(false)}}>{stagedOut ? `Put the ${staged.label} back` : `Take the ${staged.label} out`}</button>}
           {openable && !bracelet && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={opened} onClick={()=>{toggleOpen();setMenu(false)}}>{opened ? `Close the ${openable}` : `Open the ${openable}`}</button>}
           {!paused && (bracelet || openable || chatGestures) && <div className="px-4 py-3 text-left" data-viewer-gestures><style>{'[data-viewer-gestures]>div{text-align:left}[data-viewer-gestures] button{all:unset;cursor:pointer;display:block;width:100%;font-size:14px;font-weight:400}'}</style><HandClasp onReset={resetJewellery} onZoom={zoomJewellery} onMove={moveJewellery} onPose={bracelet?open=>{if(open!==flat)toggleClasp()}:openable?open=>{if(open!==opened)toggleOpen()}:undefined}/></div>}
         </div>

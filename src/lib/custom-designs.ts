@@ -37,6 +37,9 @@ export interface CustomDesign {
   wearer?: Wearer;
   /** Can be engraved even though its category usually is not (a child's bangle, a cuff). */
   engravable?: boolean;
+  /** Shown in use (an accessory with what it holds): the model's group of that name, which the customer can take out
+   *  and put back (the Watch Roll's watches, Dec 2026). The piece opens by itself so they are seen. */
+  staged?: { name: string; label: string };
   /** Two-in-one earrings: a stud plus a detachable element that locks on. */
   convertible?: {
     detachable: 'drop' | 'jacket';
@@ -211,7 +214,8 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
   },
   {
     code: 'A1', name: 'The Watch Roll', category: 'accessory', engravable: true, ...tmpl('A1', 'watch-roll-cognac-1'),
-    summary: 'A cylindrical leather travel roll for your watches: smooth genuine leather with the house’s padded AMES, a snap tab, a suede lining and a soft pillow for each watch. Tap it to open the lid.',
+    staged: { name: 'Staged watches', label: 'watches' },
+    summary: 'A cylindrical leather travel roll for your watches: smooth genuine leather with the house’s padded AMES, a snap tab, a suede lining and a soft pillow for each watch, shown carrying our watches. Take them out from the ••• menu; tap the lid to close it.',
     alt: { front: 'The Watch Roll — a smooth leather watch roll with a snap tab', back: 'The Watch Roll — open, the suede pillows for the watches' },
     options: [{ key: 'colour', label: 'Leather', choices: ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream'] }, { key: 'watches', label: 'Watches it holds', choices: ['One watch', 'Two watches', 'Three watches', 'Four watches'] }],
   },
