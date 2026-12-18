@@ -1,7 +1,12 @@
 /* HOUSEofAMES landing page — the app's emerald silk, white type in Satoshi, the script "of" in Pinyon Script,
    solid white bubble buttons with dark green type. Motion respects prefers-reduced-motion throughout. */
 
-html:has(.ames-landing), body:has(.ames-landing) { background: #061d19; }
+html:has(.ames-landing), body:has(.ames-landing) { background: #061d19 !important; }
+html:has(.ames-landing[data-bg=sapphire]), body:has(.ames-landing[data-bg=sapphire]) { background: #0a2547 !important; }
+html:has(.ames-landing[data-bg=burgundy]), body:has(.ames-landing[data-bg=burgundy]) { background: #30131d !important; }
+html:has(.ames-landing[data-bg=pink]), body:has(.ames-landing[data-bg=pink]) { background: #9b0f5c !important; }
+html:has(.ames-landing[data-bg=dark]), body:has(.ames-landing[data-bg=dark]) { background: #212225 !important; }
+html:has(.ames-landing[data-bg=white]), body:has(.ames-landing[data-bg=white]) { background: #faf9f7 !important; }
 body:has(.ames-landing) > main { min-height: 0; }
 
 .ames-landing {
@@ -91,12 +96,26 @@ body:has(.ames-landing) > main { min-height: 0; }
 
 /* hero */
 .lp-hero { position: relative; min-height: 100svh; display: grid; align-content: end; padding: 120px 0 28px; isolation: isolate; overflow: hidden; }
-.lp-hero-film { position: absolute; inset: 0; z-index: -2; background: var(--lp-deep); }
-.lp-hero-film img, .lp-hero-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
-.lp-hero-film video { opacity: 0; transition: opacity 1.2s ease; }
+/* the hero ring: live 3D on the silk itself, to the right of the words; it takes no touches, so the page scrolls */
+.lp-hero-ring { --ring: min(96svh, 56vw, 1000px); position: absolute; z-index: -2; width: var(--ring); height: var(--ring);
+  left: calc(50% + min(21vw, 400px)); top: 51%; transform: translate(-50%, -50%); pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 80%, transparent 99%); mask-image: radial-gradient(closest-side, #000 80%, transparent 99%); }   /* its shadow melts into the silk, no box */
+.lp-hero-ring * { pointer-events: none !important; }
+.lp-hero-still, .lp-hero-live { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lp-hero-still { object-fit: contain; transition: opacity .25s ease; }
+.lp-hero-live { opacity: 0; transition: opacity .2s ease; }
+.lp-hero-ring[data-live] .lp-hero-live { transition: opacity .45s ease .12s; }
+.lp-hero-ring[data-live] .lp-hero-live { opacity: 1; }
+.lp-hero-ring[data-live] .lp-hero-still { opacity: 0; }
+.lp-hero-live :is([data-viewer-loading], [data-viewer-more], [role=status], .ames-presentation-frame) { display: none !important; }
+.lp-hero-live .ames-object-display::before, .lp-hero-live .ames-object-display::after { content: none !important; }
+@media (prefers-reduced-motion: no-preference) { .lp-hero-still { animation: lp-ring-in .9s var(--lp-ease); } @keyframes lp-ring-in { from { opacity: 0; transform: scale(.96); } } }
+/* what it is: cut, diamond, metal */
+.lp-ring-name { position: absolute; right: max(20px, calc((100% - 1180px) / 2)); bottom: 28px; z-index: 4; display: flex; gap: 0; font-size: 14px; font-weight: 500; color: var(--lp-ink); white-space: nowrap; }
+.lp-ring-name span + span::before { content: '·'; margin: 0 .5em; }
 .lp-hero-scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(var(--lp-scrim), .78) 0%, rgba(var(--lp-scrim), .42) 38%, transparent 62%),
-              linear-gradient(0deg, rgba(var(--lp-scrim), .85) 0%, transparent 34%); }
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent);
+  background: linear-gradient(90deg, rgba(var(--lp-scrim), .5) 0%, rgba(var(--lp-scrim), .24) 36%, transparent 58%); }
 .lp-hero-copy { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
 .lp-hero-copy > :not(h1) { max-width: 36rem; }
 .lp-hero-title { font-size: clamp(46px, 7.4vw, 104px); line-height: .98; font-weight: 300; letter-spacing: -0.045em; margin-top: 18px; max-width: 11ch; }
@@ -112,13 +131,12 @@ body:has(.ames-landing) > main { min-height: 0; }
 .lp-hero-facts strong { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; }
 .lp-hero-facts span { font-size: 13px; }
 @media (max-width: 420px) { .lp-hero-facts li { padding: 12px 12px; } .lp-hero-facts span { font-size: 12px; } }
-/* phones and tall screens: the film is a stage above the words, fading into the page, never behind the text */
+/* phones and tall screens: the ring stands above the words, never behind the text */
 @media (max-aspect-ratio: 1/1) {
-  .lp-hero { --stage: min(118vw, 70svh); min-height: 0; align-content: start; padding-top: calc(var(--stage) - 8px); }
-  .lp-hero-film { top: 64px; bottom: auto; height: var(--stage);
-    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent); }
-  .lp-hero-film img, .lp-hero-film video { object-position: 50% 18%; }
-  .lp-hero-scrim { background: linear-gradient(0deg, rgba(var(--lp-scrim), .9) 0%, transparent 24%); }
+  .lp-hero { --stage: min(100vw, 60svh); min-height: 0; align-content: start; padding-top: calc(var(--stage) - 8px); }
+  .lp-hero-ring { --ring: min(100vw, 62svh); left: 50%; top: calc(64px + var(--stage) / 2 - 4px); }
+  .lp-ring-name { position: static; order: -1; width: min(1180px, calc(100% - 40px)); margin: 0 auto 14px; font-size: 13px; }
+  .lp-hero-scrim { background: linear-gradient(180deg, transparent 40%, rgba(var(--lp-scrim), .34) 62%, transparent 100%); }
   .lp-hero-title { font-size: clamp(42px, 12vw, 64px); }
 }
 @media (max-width: 520px) { .lp-eyebrow { font-size: 11px; letter-spacing: .16em; } }
@@ -251,33 +269,26 @@ body:has(.ames-landing) > main { min-height: 0; }
 .lp-footer-links a, .lp-footer a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--lp-tint), .4); min-height: 44px; display: inline-flex; align-items: center; }
 .lp-copy { margin-top: 18px; font-size: 13px; }
 
-/* the house backgrounds: the app's five silks, shown in turn behind the whole page. The satin photographs are only
-   attached once the page is idle (data-bg-ready), so they never compete with the hero for the first paint. */
-.lp-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-.lp-backdrop i { position: absolute; inset: 0; opacity: 0; transition: opacity 1.8s ease; background-position: center; background-size: cover; background-repeat: no-repeat; }
-/* Every silk drawn as the app draws it (crisp gradients); sapphire keeps its full-size satin photograph. The small
-   258x397 satin photos once used for burgundy, pink, dark and white blurred when stretched across a screen. */
-.lp-backdrop i[data-bg=emerald] { background-color: #061d19; background-image:
-  radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #001d1ace 64%, #073d36e8 67%, #3f9b83c4 69%, #164e46d9 71%, transparent 75%),
-  radial-gradient(ellipse 97% 122% at 105% 114%, #082924 15%, #0c453c 30%, #1d7765 34%, #358a75 35%, #125549 37%, #042420 42%, transparent 52%),
-  radial-gradient(ellipse 96% 152% at -15% -22%, #041f1b 34%, #105248 48%, #287461 51%, #07392f 54%, #011f1b 60%, #0c463c 65%, #2e8270 68%, #104f43 71%, #031f1c 82%); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=sapphire] { background-color: #0a2547; background-image: linear-gradient(rgba(4, 16, 38, .55), rgba(4, 16, 38, .55)), url('/satin-sapphire.webp'); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=burgundy] { background-color: #30131d; background-image:
-  radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #1c0109ce 64%, #390917e8 67%, #7b374bc4 69%, #441623d9 71%, transparent 75%),
-  radial-gradient(ellipse 97% 122% at 105% 114%, #270a12 15%, #3e0e1c 30%, #621d30 34%, #6f3042 35%, #491323 37%, #22060e 42%, transparent 52%),
-  radial-gradient(ellipse 96% 152% at -15% -22%, #1e050c 34%, #471121 48%, #5f2536 51%, #360916 54%, #1e020a 60%, #3f0e1c 65%, #692a3c 68%, #451120 71%, #1e040c 82%); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=pink] { background-color: #9b0f5c; background-image:
-  radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #940953ce 64%, #ee0f86e8 67%, #fbbcddc4 69%, #f348a4d9 71%, transparent 75%),
-  radial-gradient(ellipse 97% 122% at 105% 114%, #c40d6f 15%, #f12692 30%, #f9a3d1 34%, #fbbcdd 35%, #f44da6 37%, #ae0b62 42%, transparent 52%),
-  radial-gradient(ellipse 96% 152% at -15% -22%, #a20a5b 34%, #f343a1 48%, #faafd7 51%, #e70f82 54%, #9b0a57 60%, #f12894 65%, #fbbcdd 68%, #f33e9f 71%, #a00a5a 82%); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=dark] { background-color: #212225; background-image:
-  radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #0c0d0fce 64%, #1d1f23e8 67%, #62666dc4 69%, #2c2e33d9 71%, transparent 75%),
-  radial-gradient(ellipse 97% 122% at 105% 114%, #151719 15%, #23252a 30%, #41454b 34%, #565960 35%, #2d3035 37%, #111215 42%, transparent 52%),
-  radial-gradient(ellipse 96% 152% at -15% -22%, #0f1012 34%, #2b2d32 48%, #46494e 51%, #1c1d21 54%, #0d0f11 60%, #24262a 65%, #4f5258 68%, #2a2c31 71%, #0f1012 82%); }
-.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=white] { background-color: #faf9f7; background-image:
-  radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #d6d3cece 64%, #dddbd8e8 67%, #fafafac4 69%, #e2e1e0d9 71%, transparent 75%),
-  radial-gradient(ellipse 97% 122% at 105% 114%, #d8d7d4 15%, #dfdedb 30%, #ecebea 34%, #f4f4f4 35%, #e3e2e0 37%, #d7d5d2 42%, transparent 52%),
-  radial-gradient(ellipse 96% 152% at -15% -22%, #d6d4d1 34%, #e2e1df 48%, #ededec 51%, #dcdad7 54%, #d6d4cf 60%, #dfdedb 65%, #f1f1f0 68%, #e2e0de 71%, #d6d4d0 82%); }
+/* the house backgrounds: the app's six silks, drawn exactly as the app draws them (globals.css: the same folds, sizes and
+   slow light), shown in turn behind the whole page, the hero included. No photographs and no film behind the words, so
+   they stay crisp on any screen. scripts/test-landing.mjs holds these to the app's own. */
+.lp-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.lp-backdrop i { position: absolute; inset: -3%; opacity: 0; transition: opacity 1.8s ease; background-repeat: no-repeat;
+  background-size: 113% 114%, 118% 118%, 110% 114%; background-position: 46% 42%, 51% 48%, center; }
+.lp-backdrop i[data-bg=emerald] { background-color: #061d19; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #001d1ace 64%, #073d36e8 67%, #3f9b83c4 69%, #164e46d9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #082924 15%, #0c453c 30%, #1d7765 34%, #358a75 35%, #125549 37%, #042420 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #041f1b 34%, #105248 48%, #287461 51%, #07392f 54%, #011f1b 60%, #0c463c 65%, #2e8270 68%, #104f43 71%, #031f1c 82%); }
+.lp-backdrop i[data-bg=sapphire] { background-color: #0a2547; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #010c1cce 64%, #081c39e8 67%, #2c4467c4 69%, #13253fd9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #091528 15%, #0c1f3c 30%, #173056 34%, #263d5e 35%, #102544 37%, #051123 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #050f1e 34%, #0f2443 48%, #1e3353 51%, #081b37 54%, #020d1e 60%, #0c1f3d 65%, #22395a 68%, #0f2341 71%, #040e1e 82%); }
+.lp-backdrop i[data-bg=burgundy] { background-color: #30131d; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #1c0109ce 64%, #390917e8 67%, #7b374bc4 69%, #441623d9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #270a12 15%, #3e0e1c 30%, #621d30 34%, #6f3042 35%, #491323 37%, #22060e 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #1e050c 34%, #471121 48%, #5f2536 51%, #360916 54%, #1e020a 60%, #3f0e1c 65%, #692a3c 68%, #451120 71%, #1e040c 82%); }
+.lp-backdrop i[data-bg=pink] { background-color: #9b0f5c; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #940953ce 64%, #ee0f86e8 67%, #fbbcddc4 69%, #f348a4d9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #c40d6f 15%, #f12692 30%, #f9a3d1 34%, #fbbcdd 35%, #f44da6 37%, #ae0b62 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #a20a5b 34%, #f343a1 48%, #faafd7 51%, #e70f82 54%, #9b0a57 60%, #f12894 65%, #fbbcdd 68%, #f33e9f 71%, #a00a5a 82%); }
+.lp-backdrop i[data-bg=dark] { background-color: #212225; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #0c0d0fce 64%, #1d1f23e8 67%, #62666dc4 69%, #2c2e33d9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #151719 15%, #23252a 30%, #41454b 34%, #565960 35%, #2d3035 37%, #111215 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #0f1012 34%, #2b2d32 48%, #46494e 51%, #1c1d21 54%, #0d0f11 60%, #24262a 65%, #4f5258 68%, #2a2c31 71%, #0f1012 82%); }
+.lp-backdrop i[data-bg=white] { background-color: #faf9f7; background-image: radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #d6d3cece 64%, #dddbd8e8 67%, #fafafac4 69%, #e2e1e0d9 71%, transparent 75%), radial-gradient(ellipse 97% 122% at 105% 114%, #d8d7d4 15%, #dfdedb 30%, #ecebea 34%, #f4f4f4 35%, #e3e2e0 37%, #d7d5d2 42%, transparent 52%), radial-gradient(ellipse 96% 152% at -15% -22%, #d6d4d1 34%, #e2e1df 48%, #ededec 51%, #dcdad7 54%, #d6d4cf 60%, #dfdedb 65%, #f1f1f0 68%, #e2e0de 71%, #d6d4d0 82%); }
+@media (prefers-reduced-motion: no-preference) {
+.ames-landing[data-bg=emerald] .lp-backdrop i[data-bg=emerald],
+.ames-landing[data-bg=sapphire] .lp-backdrop i[data-bg=sapphire],
+.ames-landing[data-bg=burgundy] .lp-backdrop i[data-bg=burgundy],
+.ames-landing[data-bg=pink] .lp-backdrop i[data-bg=pink],
+.ames-landing[data-bg=dark] .lp-backdrop i[data-bg=dark],
+.ames-landing[data-bg=white] .lp-backdrop i[data-bg=white] { animation: ames-satin-light 16s ease-in-out infinite alternate; }
+}
 .ames-landing:not([data-bg]) .lp-backdrop i[data-bg=emerald],
 .ames-landing[data-bg=emerald] .lp-backdrop i[data-bg=emerald], .ames-landing[data-bg=sapphire] .lp-backdrop i[data-bg=sapphire],
 .ames-landing[data-bg=burgundy] .lp-backdrop i[data-bg=burgundy], .ames-landing[data-bg=dark] .lp-backdrop i[data-bg=dark],
@@ -285,7 +296,7 @@ body:has(.ames-landing) > main { min-height: 0; }
 .ames-landing[data-bg=white] .lp-backdrop i[data-bg=white] { opacity: 1; }
 
 .ames-landing[data-bg=sapphire] { --lp-deep: #0a2547; --lp-scrim: 4, 16, 38; --lp-glow: 150, 190, 255;
-  --lp-stage: radial-gradient(ellipse at 50% 35%, #1d4f8f 0%, #0d2c5a 40%, #06152e 80%); }
+  --lp-stage: radial-gradient(ellipse at 50% 35%, #1e3353 0%, #0f2443 40%, #050f1e 80%); }
 .ames-landing[data-bg=burgundy] { --lp-deep: #30131d; --lp-scrim: 30, 8, 16; --lp-glow: 235, 150, 175;
   --lp-stage: radial-gradient(ellipse at 50% 35%, #6e2a3d 0%, #43182a 40%, #220a13 80%); }
 .ames-landing[data-bg=pink] { --lp-deep: #9b0f5c; --lp-scrim: 70, 25, 45; --lp-glow: 245, 175, 205;
@@ -298,11 +309,6 @@ body:has(.ames-landing) > main { min-height: 0; }
 .ames-landing[data-bg=white] .lp-btn:not(.lp-btn-glass) { box-shadow: 0 0 0 1px rgba(20, 20, 20, .14), 0 10px 30px rgba(20, 20, 20, .14); }
 .ames-landing[data-bg=white] .lp-lede { text-shadow: none; }
 .ames-landing[data-bg=white] .lp-nav-pill .lp-btn, .ames-landing[data-bg=white] .lp-step-n { box-shadow: 0 0 0 1px rgba(20, 20, 20, .14); }
-
-/* the hero film and poster follow the background */
-.lp-hero-film .lp-film-slot { opacity: 0; transition: opacity 1.4s ease; }
-.lp-hero-film .lp-film-slot.is-on { opacity: 1; }
-.lp-hero-film .lp-poster { transition: opacity 1.4s ease; }
 
 /* the background chooser: which silk is showing, and a way to pick one */
 .lp-bg-chooser { position: absolute; left: max(20px, calc((100% - 1180px) / 2)); bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 10px;
@@ -319,7 +325,8 @@ body:has(.ames-landing) > main { min-height: 0; }
 .lp-bg-timer span { display: block; height: 100%; background: var(--lp-ink); transform-origin: left; transform: scaleX(0); }
 @media (prefers-reduced-motion: no-preference) { .lp-bg-timer span { animation: lp-bg-timer var(--lp-cycle, 30s) linear forwards; } }
 @keyframes lp-bg-timer { to { transform: scaleX(1); } }
-@media (max-width: 380px) { .lp-bg-chooser-name { display: none; } }
+@media (max-width: 440px) { .lp-bg-chooser { gap: 4px; } .lp-bg-chooser-name { min-width: 0; } .lp-bg-swatches { gap: 0; } .lp-bg-swatch { width: 29px; } }
+@media (max-width: 380px) { .lp-bg-chooser-name { display: none; } .lp-bg-swatch { width: 36px; } }
 
 /* on White the wordmark takes the house ink, as the wordmark's own "ink" tone does on light grounds */
 .ames-landing[data-bg=white] :is(.lp-nav-mark, .lp-footer-grid > div:first-child) :is(span, div, b, i) { color: #171717 !important; }

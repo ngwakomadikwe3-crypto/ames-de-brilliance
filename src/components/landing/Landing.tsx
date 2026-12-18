@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { preload } from 'react-dom';
 import HouseWordmark, { houseScript } from '../HouseWordmark';
-import { BackgroundChooser, HeroFilm, LandingMotion, LivePiece } from './LandingIslands';
-import { LANDING_BACKGROUNDS } from '@/lib/landing-backgrounds';
+import { BackgroundChooser, HeroRing, HeroRingName, LandingMotion, LivePiece } from './LandingIslands';
+import { LANDING_BACKGROUNDS, heroRing } from '@/lib/landing-backgrounds';
 import { landingFacts } from '@/lib/landing-facts';
 import { LanguageSetting } from '../AtelierLanguage';
 
@@ -51,12 +51,11 @@ function Bubble({ href, children, glass = false, ...rest }: { href: string; chil
 
 const Arrow = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-/** The landing page renders on the server; only the motion, the film and the live piece run in the browser. */
+/** The landing page renders on the server; only the motion, the hero ring and the live piece run in the browser. */
 export default function Landing() {
   const facts = landingFacts();
-  // the hero's first frame is the largest thing on screen: fetch it before anything else
-  preload('/landing/hero-tall.webp', { as: 'image', media: '(max-aspect-ratio: 1/1)', fetchPriority: 'high' });
-  preload('/landing/hero-wide.webp', { as: 'image', media: '(min-aspect-ratio: 1/1)', fetchPriority: 'high' });
+  // the hero's first ring is the largest thing on screen: fetch it before anything else
+  preload(heroRing('emerald') + '.webp', { as: 'image', fetchPriority: 'high' });
   const of = <span className={houseScript + ' lp-script'}>yours</span>;
 
   return <div className="ames-landing" data-landing data-bg="emerald">
@@ -80,7 +79,7 @@ export default function Landing() {
 
     <main id="main">
       <section className="lp-hero" aria-labelledby="lp-hero-title">
-        <HeroFilm />
+        <HeroRing />
         <div className="lp-hero-scrim" aria-hidden="true" />
         <div className="lp-hero-copy">
           <p className="lp-eyebrow lp-rise" style={{ '--d': '80ms' } as React.CSSProperties}>Gaborone · Botswana · Made to order</p>
@@ -96,6 +95,7 @@ export default function Landing() {
             <Bubble href={LINKS.gemstones} glass data-cta="hero-secondary">Start with a gemstone</Bubble>
           </div>
         </div>
+        <HeroRingName />
         <BackgroundChooser />
       </section>
 

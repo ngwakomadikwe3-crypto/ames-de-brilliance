@@ -1,9 +1,10 @@
 // The HOUSEofAMES landing page (/): every call to action opens a real door into the app, every image it shows exists,
-// the hero film and its posters are in place, the page carries its search and share metadata, and the site's own
+// the hero's rings and their stills are in place, the page carries its search and share metadata, and the site's own
 // header and footer stand aside for the landing's glass navigation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { LANDING_BACKGROUNDS, heroRing } from '../src/lib/landing-backgrounds.ts';
 
 const landing = readFileSync('src/components/landing/Landing.tsx', 'utf8') + readFileSync('src/components/landing/LandingIslands.tsx', 'utf8');
 const page = readFileSync('src/app/page.tsx', 'utf8');
@@ -29,12 +30,10 @@ test('every link goes somewhere real', () => {
 });
 
 test('every image and film exists', () => {
-  for (const f of ['/landing/hero-wide.webp', '/landing/hero-tall.webp', '/landing/hero-wide.mp4', '/landing/hero-tall.mp4', '/landing/og.jpg'])
-    assert.ok(existsSync(pub(f)) && statSync(pub(f)).size > 10_000, f);
-  assert.ok(statSync(pub('/landing/hero-wide.mp4')).size < 9_000_000 && statSync(pub('/landing/hero-tall.mp4')).size < 9_000_000, 'the films stay light');
+  assert.ok(existsSync(pub('/landing/og.jpg')) && statSync(pub('/landing/og.jpg')).size > 10_000, 'the share picture');
   for (const [, code] of landing.matchAll(/code: '(\w+)'/g)) assert.ok(existsSync(pub(`/atelier/designs/${code}/tile-v3.webp`)), `${code} shows the app's own tile`);
   assert.ok(!landing.includes('/landing/pieces/'), 'no stale landing-only renders');
-  for (const [, id] of landing.matchAll(/\['([a-z-]+)', '[^']+'\]/g)) assert.ok(existsSync(pub(`/ames-engine/stone-${id}/web/poster.webp`)), id);
+  for (const [, id] of readFileSync('src/components/landing/Landing.tsx', 'utf8').matchAll(/\['([a-z-]+)', '[^']+'\]/g)) assert.ok(existsSync(pub(`/ames-engine/stone-${id}/web/poster.webp`)), id);
   for (const [, src] of landing.matchAll(/'(\/ames-engine\/[^']+\.webp)'/g)) assert.ok(existsSync(pub(src)), src);
   assert.ok(existsSync(pub('/atelier/designs/W1/W1-classic-pave-watch.glb')), 'the live piece');
 });
@@ -59,12 +58,12 @@ test('standards: landmarks, headings, motion, search and share', () => {
   assert.ok((landing.match(/aria-labelledby=/g) ?? []).length >= 7, 'named sections');
   for (const [, tag] of landing.matchAll(/<img ([^>]*)>/g)) assert.match(tag, /alt=/, 'every image has alt');
   assert.ok(css.includes('prefers-reduced-motion: no-preference') && landing.includes("prefers-reduced-motion: reduce"), 'motion is optional');
-  assert.ok(landing.includes('saveData'), 'no film on data saver');
-  assert.ok(landing.includes('playsInline') && landing.includes('muted'), 'the film plays inline on phones');
+  assert.ok(landing.includes('saveData') && landing.includes('canRun3D()'), 'the still stands in on data saver and where 3D cannot run');
+  assert.ok(landing.includes('inert') && /\.lp-hero-ring \* \{ pointer-events: none !important; \}/.test(css), 'the hero ring never holds the page while scrolling');
   for (const k of ['metadataBase', "canonical: '/'", 'openGraph', 'twitter', "'@type': 'JewelryStore'"]) assert.ok(page.includes(k), k);
   assert.ok(!page.includes('redirect('), 'the root is the landing page now');
   assert.ok(!readFileSync('src/components/landing/Landing.tsx', 'utf8').includes("'use client'"), 'the page renders on the server; only the islands hydrate');
-  assert.ok(landing.includes("preload('/landing/hero-tall.webp'"), 'the hero poster is preloaded');
+  assert.ok(landing.includes("preload(heroRing('emerald') + '.webp'"), 'the first ring is preloaded');
   const page_ = readFileSync('src/components/landing/Landing.tsx', 'utf8');
   assert.equal((page_.match(/<Link /g) ?? []).length, (page_.match(/<Link prefetch=\{false\} /g) ?? []).length, 'the app is not prefetched until someone enters');
   for (const f of ['src/components/header.tsx', 'src/components/footer.tsx']) assert.match(readFileSync(f, 'utf8'), /if \(isHome\) return null;/, f);
@@ -91,36 +90,50 @@ test('the numbers on the page are the app’s own: pieces to customise, collecti
   assert.ok(existsSync('src/app/collections/[id]/page.tsx'));
 });
 
-test('the background changes every 30 seconds through the app’s own silks, the film following it', () => {
+test('the background changes every 30 seconds through the app’s own silks, drawn exactly as the app draws them', () => {
   const bgs = readFileSync('src/lib/landing-backgrounds.ts', 'utf8');
   const silk = readFileSync('src/components/SilkPreference.tsx', 'utf8');
   const islands = readFileSync('src/components/landing/LandingIslands.tsx', 'utf8');
+  const app = readFileSync('src/app/globals.css', 'utf8');
   assert.match(bgs, /BACKGROUND_SECONDS = 30;/);
-  const ids = [...bgs.matchAll(/\{ id: '(\w+)', name: '(\w+)'/g)].map(m => m[2]);
-  const app = silk.match(/backgrounds=\[([^\]]+)\]/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));
-  assert.deepEqual([...ids].sort(), [...app].sort(), 'the same silks as the app');
-  for (const id of ids.map(n => n.toLowerCase())) {
-    const base = id === 'emerald' ? '/landing/hero-' : `/landing/hero-${id}-`;
-    for (const f of ['wide.mp4', 'tall.mp4', 'wide.webp', 'tall.webp']) {
-      const path = pub(base + f);
-      assert.ok(existsSync(path), path);
-      if (f.endsWith('.mp4')) assert.ok(statSync(path).size < 6_000_000, `${path} stays light`);
-    }
-    // drawn as the app draws its silks (crisp gradients); sapphire alone keeps its full-size satin photograph, since
-    // the small satin photos blurred when stretched across a screen (Dec 2026)
-    const rule = css.slice(css.indexOf(`.lp-backdrop i[data-bg=${id}]`)).split('}')[0];
-    assert.ok(id === 'sapphire' ? rule.includes(`url('/satin-sapphire.webp')`) : rule.includes('radial-gradient('), `${id} backdrop`);
-    assert.ok(id === 'emerald' || css.includes(`.ames-landing[data-bg-ready] .lp-backdrop i[data-bg=${id}]`), `${id} waits for the first paint`);
+  const names = silk.match(/backgrounds=\[([^\]]+)\]/)[1].match(/'(\w+)'/g).map(s => s.slice(1, -1));
+  assert.deepEqual(LANDING_BACKGROUNDS.map(b => b.name).sort(), [...names].sort(), 'the same silks as the app');
+  // fold for fold: the landing's gradients are the app's (the owner, 18 Dec 2026: the landing was "too white and blurry")
+  const tidy = s => s.replace(/\s+/g, ' ').trim();
+  const photo = from => { const i = app.indexOf('--ames-fabric-photo:', from) + 20; return tidy(app.slice(i, app.indexOf(';', i))); };
+  for (const { id, name } of LANDING_BACKGROUNDS) {
+    const want = photo(id === 'emerald' ? app.lastIndexOf('.ames-app-shell {\n  --ames-fabric-photo:') : app.lastIndexOf(`.ames-app-shell[data-silk=${id}] { --ames-fabric-photo:`));
+    const rule = css.slice(css.indexOf(`.lp-backdrop i[data-bg=${id}] {`)).split('}')[0];
+    assert.ok(want.startsWith('radial-gradient('), id);
+    assert.equal(tidy(rule.slice(rule.indexOf('background-image:') + 17).replace(/;\s*$/, '')), want, `${name} is the app's silk`);
   }
+  const sizes = 'background-size: 113% 114%, 118% 118%, 110% 114%;';
+  assert.ok(app.includes(sizes) && css.includes(sizes) && css.includes('animation: ames-satin-light 16s'), 'the same folds, sizes and slow light');
+  // nothing photographic or filmed behind the words
+  assert.ok(!/satin-\w+\.webp|\.mp4/.test(css + landing));
   // the turn: a timer per silk, paused by a pick, never with reduced motion; a pick is saved for the app
   assert.ok(islands.includes('BACKGROUND_SECONDS * 1000') && islands.includes("prefers-reduced-motion: reduce"));
   assert.ok(islands.includes('chooseBackground(b.name)') && islands.includes('setAuto(false)'));
   assert.ok(islands.includes('aria-pressed={bg === b.id}'), 'the chooser says which silk is showing');
-  // the incoming film starts at the same moment of the turn as the outgoing one
-  assert.ok(islands.includes('incoming.currentTime = outgoing.currentTime'));
   // white silk takes the app's dark ink, as the app does; every other silk keeps white type
   assert.match(css, /\[data-bg=white\] \{ --lp-ink: #141414;/);
   assert.ok(!/\[data-bg=(?:sapphire|burgundy|dark|emerald)\][^{]*\{[^}]*--lp-ink/.test(css), 'only white changes the ink');
   // the list is shared data, not a client-module export, so the server page can render the backdrop
   assert.ok(!bgs.includes("'use client'") && landing.includes("from '@/lib/landing-backgrounds'"));
+});
+
+test('every background brings its own ring: another cut, another diamond colour, another metal', () => {
+  const rings = LANDING_BACKGROUNDS.map(b => b.ring);
+  for (const k of ['cut', 'stone', 'metal']) assert.equal(new Set(rings.map(r => r[k])).size, rings.length, `six different: ${k}`);
+  for (const { id, ring } of LANDING_BACKGROUNDS) {
+    const glb = readFileSync(pub(heroRing(id) + '.glb')), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
+    assert.equal(glb.readUInt32LE(8), glb.length, `${id}: whole file`); assert.ok(glb.length < 1_700_000, `${id} stays light`);
+    const centre = doc.nodes.filter(n => /^(Centre stone|Solitaire.diamond)/.test(n.name ?? ''));
+    assert.equal(centre.length, 1, id);
+    if (ring.gem) assert.equal(centre[0].extras.ames_gemstone_id, ring.gem, `${id}: ${ring.stone}`);
+    assert.ok(doc.materials.some(m => m.name?.toLowerCase().endsWith(ring.metal.toLowerCase())), `${id}: ${ring.metal}`);
+    const still = statSync(pub(heroRing(id) + '.webp')).size; assert.ok(still > 10_000 && still < 180_000, `${id} still`);
+  }
+  assert.ok(landing.includes('<HeroRing />') && landing.includes('<HeroRingName />'));
+  assert.match(landing, /src=\{heroRing\(bg\) \+ '\.glb'\}/);
 });
