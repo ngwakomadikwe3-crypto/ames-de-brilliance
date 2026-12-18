@@ -1,20 +1,23 @@
-// The customer-facing app is HOUSEofAMES only: the AMES DE BRILLIANTE name and its stone-trade section were removed
-// (Dec 2026). The company name stays only where a licensed dealer, data controller or account holder must be named:
-// the Terms, Privacy, Compliance and Legal pages, the request form's data consent, AI report licence lines and the
-// staff invoice's bank account name.
+// The app is HOUSEofAMES and its jewellery is AMES. The old company name was first limited to the legal pages, then
+// removed everywhere at the owner's request (18 Dec 2026), and its stone-trade section went before it. The dealer
+// licence claims made in the old name went with it: they are never moved onto another name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const LEGAL = ['src/app/terms/', 'src/app/privacy/', 'src/app/compliance/', 'src/app/legal/', 'src/app/request/page.tsx',
-  'src/lib/ai.ts', 'src/app/dashboard/page.tsx'];
 const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = walk('src').filter(f => /\.(tsx?|css|json)$/.test(f));
 
-test('the name appears only where the law or the bank needs it', () => {
-  const hits = files.filter(f => /BRILLIANTE/i.test(readFileSync(f, 'utf8')) && !LEGAL.some(l => f.startsWith(l)));
-  assert.deepEqual(hits, []);
+test('the old company name appears nowhere in the app or its published content', () => {
+  const old = /de[\s_-]*brillian(te|e\b|ce)|amesdebrill/i;
+  const published = walk('public').filter(f => /\.(json|svg|html|txt|webmanifest)$/.test(f));
+  assert.deepEqual([...files, ...published, 'README.md', 'schema.sql', 'scripts/ames-pieces/dial.py'].filter(f => old.test(readFileSync(f, 'utf8'))), []);
+});
+
+test('the legal pages make no dealer-licence claim in the house name', () => {
+  for (const p of ['terms', 'privacy', 'compliance', 'legal']) assert.doesNotMatch(readFileSync(`src/app/${p}/page.tsx`, 'utf8'), /licensed diamond dealer/i, p);
+  assert.doesNotMatch(readFileSync('src/lib/ai.ts', 'utf8'), /Licence No\. \[\]/);
 });
 
 test('the stone-trade section is gone: no page, no form, no API, no links', () => {

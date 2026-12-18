@@ -36,6 +36,5 @@ small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',28)
 def centred(text,font,y,spacing=0):
     w=d.textbbox((0,0),text,font=font)[2]; d.text(((S-w)/2,y),text,font=font,fill=ink)
 centred('A M E S',brand,330)
-centred('DE BRILLIANTE',small,410)
 centred('AUTOMATIC',small,640)
 img.save('dial.png',optimize=True); print(img.size)

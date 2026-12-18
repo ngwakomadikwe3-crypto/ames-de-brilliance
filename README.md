@@ -1,4 +1,4 @@
-# AMES DE BRILLIANTE
+# HOUSEofAMES
 
 Existing Next.js application for a jewellery showroom, SAME chat, staff-assisted jewellery onboarding, and diamond/precious-stone catalogue workflows. Commercial availability, licensing and product approval must be verified separately; demonstration assets are not proof of available stock.
 

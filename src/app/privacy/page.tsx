@@ -7,7 +7,7 @@ export default function PrivacyPage() {
       <div className="ames-editorial-copy">
         <div>
           <h3 className="font-bold mb-1">1. Data Controller</h3>
-          <p>AMES DE BRILLIANTE (Pty) Ltd is the data controller responsible for your personal data. We are a licensed diamond dealer registered in the Republic of Botswana.</p>
+          <p>HOUSEofAMES, in the Republic of Botswana, is the data controller responsible for your personal data.</p>
         </div>
 
         <div>
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
         <div>
           <h3 className="font-bold mb-1">8. Contact for Data Requests</h3>
           <p>To exercise any of your rights under this policy, or to make a data-related enquiry, please contact us at:</p>
-          <p className="mt-1 font-medium">Email: privacy@amesdebrilliane.co.bw</p>
+          <p className="mt-1 font-medium">WhatsApp: +267 72 839 152</p>
         </div>
 
         <div>

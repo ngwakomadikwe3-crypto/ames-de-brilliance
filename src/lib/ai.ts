@@ -160,7 +160,6 @@ RULES:
   "Validity 48 hours, subject to prior sale."
   "All indications are subject to written confirmation and final verification against certificate."
   If any listed stone is rough: "Rough diamonds are offered only against a valid Kimberley Process import licence."
-  Company licence line: "AMES DE BRILLIANTE (Pty) Ltd — Licensed Diamond Dealer, Republic of Botswana, Licence No. []."
 - Return ONLY the plain text offer. No JSON wrapping.`;
   const NL = "\n";
   const userMsg = "BUYER REQUEST SPECS:" + NL + NL + requestSpecs + NL + NL + "AVAILABLE STONES:" + NL + NL + availableStones;
@@ -184,7 +183,6 @@ RULES:
 - End with these exact lines on separate lines:
   "Validity 48 hours, subject to prior sale."
   "All indications are subject to written confirmation and final verification against certificate."
-  "AMES DE BRILLIANTE (Pty) Ltd — Licensed Diamond Dealer, Republic of Botswana, Licence No. []."
 - Return ONLY the plain text. No JSON wrapping.`;
   return await callDeepSeek(sys, "Buyer: " + companyName + ". No matching stones in current inventory. Draft a sourcing acknowledgement.");
 }

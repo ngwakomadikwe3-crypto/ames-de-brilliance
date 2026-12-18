@@ -41,7 +41,7 @@ export default function EngravingField({ category, value, onChange, metal, leath
       </label>
       {on && <div className="mt-3 space-y-3">
         <div>
-          <label htmlFor={id} className="text-[11px]" style={{ color: '#ffffff' }}>{t('Initials, a name or a date')}</label>
+          <label htmlFor={id} className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Initials or a name' : category === 'cufflinks' ? 'Initials' : 'Initials, a name or a date')}</label>
           <input id={id} value={text} maxLength={max} autoComplete="off" placeholder={category === 'accessory' ? 'T.M. or Thabo' : category === 'watch' ? 'T. Mokoena · 12.12.2026' : category === 'cufflinks' ? 'T.M.' : category === 'necklace' ? 'Lerato · 2026' : 'T & N · 2026'} data-engraving-text
             onChange={e => onChange({ style: value!.style, text: cleanEngraving(e.target.value, category) })}
             className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} />

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "ames.visual-standard/1",
-  "name": "AMES DE BRILLIANTE · Editorial jewellery standard",
+  "name": "AMES · Editorial jewellery standard",
   "palette": {"warm-ivory":"#F3EEE5","soft-champagne":"#D9C7A7","deep-charcoal":"#20211F","rich-black":"#080A09"},
   "presentation": {"inspectionDepthOfField":false,"editorialDepthOfField":"optional, never inspection evidence","automaticRotation":false,"turntableDegreesPerSecond":6,"background":"transparent over the existing AMES interface; palette backgrounds for exported studio renders","highlightRule":"retain facet and metal detail; no emissive stones, bloom or glitter overlays"},
   "budgets": {

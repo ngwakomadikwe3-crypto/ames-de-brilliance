@@ -213,7 +213,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours summary={[...new Set(design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v))), ...(engraving?.text.trim() ? [`${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+        <MakeItYours summary={[...new Set(design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v))), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
             {design.options.map(o => (
               <fieldset key={o.key}>
@@ -254,7 +254,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
             </div>}
 
 
-        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, design.category)} stone={design.name} setting={design.category} cut="" metal={choice.metal ?? ''} />
+        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, design.category)} stone={design.name} subject={design.category === 'accessory' || design.category === 'cufflinks' ? design.name.replace(/^The /, '') : undefined} setting={design.category} cut="" metal={choice.metal ?? ''} />
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <ShareLook stage={stage} name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
           <DropHint name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />

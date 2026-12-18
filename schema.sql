@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════
--- AMES DE BRILLIANTE — Appwrite schema reference
+-- HOUSEofAMES — Appwrite schema reference
 -- This file is a REFERENCE only. The actual database, collections,
 -- and attributes are auto-provisioned on first run by src/lib/appwrite.ts.
 -- Do NOT run this file as SQL.

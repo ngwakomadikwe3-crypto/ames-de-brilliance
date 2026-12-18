@@ -1,4 +1,4 @@
-# AMES DE BRILLIANTE — visual standard and reusable 3D asset system
+# AMES — visual standard and reusable 3D asset system
 
 The source of truth is `standards/ames-visual-standard.v1.json`. The product contract is `src/lib/ames-asset-standard.ts`. This system produces and checks **usable interactive GLBs and matching studio evidence**. Concept images, product renders and animation are separate deliverable types. A beautiful image does not establish a usable 3D model.
 

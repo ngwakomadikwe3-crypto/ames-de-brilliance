@@ -69,6 +69,12 @@ export async function loadBoutiqueContent(fetcher: typeof fetch = fetch): Promis
   return defaultBoutiquePieces(pieces);
 }
 
+/** A category from a link, by its key or its name on the tab: ?category=accessory and ?category=accessories both open
+ *  Accessories. Anything unknown is ignored. */
+export const categoryKey = (asked: string | null) => {
+  const q = asked?.trim().toLowerCase();
+  return q ? BOUTIQUE_CATEGORIES.find(c => c.key === q || c.label.toLowerCase() === q)?.key ?? null : null;
+};
 const normalizeCategory = (value: string) => value.toLowerCase() === 'accessories' ? 'accessory' : value.toLowerCase();
 
 /**

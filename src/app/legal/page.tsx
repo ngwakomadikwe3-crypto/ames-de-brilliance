@@ -5,16 +5,15 @@ export default function LegalPage() {
     <AppAccountShell title="Legal &amp; Compliance">
       <div className="ames-editorial-copy">
         <p className="ames-editorial-intro">
-          AMES DE BRILLIANTE (Pty) Ltd — Licensed Diamond Dealer, Republic of Botswana
+          HOUSEofAMES, Republic of Botswana
         </p>
 
         <div className="space-y-8">
           <section>
             <h2 >Kimberley Process</h2>
             <p >
-              All rough diamond exports are conducted under the Kimberley Process Certification Scheme (KPCS).
-              AMES DE BRILLIANTE operates in full compliance with Botswana&apos;s diamond trading regulations
-              and international best practices for responsible sourcing.
+              Rough diamond exports are subject to the Kimberley Process Certification Scheme (KPCS)
+              and to Botswana&apos;s diamond trading regulations.
             </p>
           </section>
 
@@ -39,8 +38,8 @@ export default function LegalPage() {
           <section>
             <h2 >Contact</h2>
             <div >
-              <p><strong >AMES DE BRILLIANTE</strong> (Pty) Ltd</p>
-              <p>Licensed Diamond Dealer, Republic of Botswana</p>
+              <p><strong >HOUSEofAMES</strong></p>
+              <p>Republic of Botswana</p>
               <p>WhatsApp: +267 72 839 152</p>
             </div>
           </section>

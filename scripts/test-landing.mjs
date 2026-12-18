@@ -20,7 +20,7 @@ test('every link goes somewhere real', () => {
   }
   for (const q of ['catalogue', 'media']) assert.ok(readFileSync('src/app/app/page.tsx', 'utf8').includes(`has("${q}")`), `/app?${q} opens its tab`);
   const boutique = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
-  assert.ok(boutique.includes("get('category')") && boutique.includes('BOUTIQUE_CATEGORIES.some(c => c.key === asked)'), '/app?category= opens that Boutique category');
+  assert.ok(boutique.includes("get('category')") && boutique.includes('categoryKey(new URLSearchParams'), '/app?category= opens that Boutique category');
   for (const [, key] of landing.matchAll(/category=(\w+)/g))
     assert.ok(readFileSync('src/lib/ames-boutique-content.ts', 'utf8').includes(`key: '${key}'`), `category ${key} exists`);
   for (const code of ['W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2']) assert.ok(landing.includes(`code: '${code}'`), code);

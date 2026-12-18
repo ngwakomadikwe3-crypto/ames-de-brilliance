@@ -23,7 +23,7 @@ export default function SampleQuote({ stone, setting, cut, metal, caseShape, con
     data.set('configuration',configuration||[metal,caseShape,cut].filter(Boolean).join(' · '));
     data.set('title', what);   // the piece as the customer named it: "Pavé solitaire ring", "Tennis bracelet"
     data.set('metal',metal);
-    data.set('notes', [configuration,subject ?? stone + ' ' + setting, 'Metal: ' + metal, caseShape && 'Case shape: ' + caseShape, cut && (setting==='necklace'?'Drop cut: ':'Centre cut: ') + cut, 'Please confirm supplier availability, total price, currency and lead time.', data.get('preferences')].filter(Boolean).join('\n'));
+    data.set('notes', [configuration,subject ?? stone + ' ' + setting, metal && 'Metal: ' + metal, caseShape && 'Case shape: ' + caseShape, cut && (setting==='necklace'?'Drop cut: ':'Centre cut: ') + cut, 'Please confirm supplier availability, total price, currency and lead time.', data.get('preferences')].filter(Boolean).join('\n'));
     try {
       if (photo) {   // the picture goes up first, into the house's private files; the request carries its reference
         const upload = new FormData(); upload.set('photo', photo);
@@ -48,7 +48,7 @@ export default function SampleQuote({ stone, setting, cut, metal, caseShape, con
       </div> :
       <form onSubmit={submit} className="grid gap-3 py-2">
         <p>{t('Send us your')} {what}: {t('AMES prices it for you personally and emails you the price and lead time to accept. Nothing to pay until you do.')}</p>
-        {([['name','Name','text'],['contact','Email','email'],['country','Delivery country','text'],['preferences','Size, metal or budget (optional)','text']] as const).map(([name,label,type]) =>
+        {([['name','Name','text'],['contact','Email','email'],['country','Delivery country','text'],['preferences',setting==='accessory'?'Notes or budget (optional)':'Size, metal or budget (optional)','text']] as const).map(([name,label,type]) =>
           <label key={name}>{label}<input className="mt-1 block min-h-11 w-full rounded-lg bg-[#10372f] px-3" name={name} type={type} required={name !== 'preferences'} maxLength={name === 'preferences' ? 500 : 150}/></label>)}
         <label><input required type="checkbox" name="consent" /> AMES may contact me about this quote.</label>
         <button disabled={busy} className="ames-pill min-h-11 rounded-full" data-quote-submit>{busy ? 'Sending…' : t('Request my price')}</button>

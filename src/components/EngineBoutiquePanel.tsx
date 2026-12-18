@@ -38,7 +38,7 @@ import type { CollectionEntry } from '../lib/collection-logic';
 import { showCustomerJewelry, hasUnfinishedJewelryImages, AMES_STUDIO_PIECES, studioCameraPreset } from '../lib/customer-jewelry-display';
 /** AMES pieces and converter-made jeweller listings use the studio diamond viewer. */
 const studioPiece = (piece: { assetId: string; listing?: { studio?: boolean } }) => AMES_STUDIO_PIECES.has(piece.assetId) || !!piece.listing?.studio;
-import { BOUTIQUE_CATEGORIES, boutiqueCategories, boutiqueByCategory, boutiqueGroups, boutiquePrice, type BoutiqueCategory, type BoutiquePiece } from '../lib/ames-boutique-content';
+import { BOUTIQUE_CATEGORIES, categoryKey, boutiqueCategories, boutiqueByCategory, boutiqueGroups, boutiquePrice, type BoutiqueCategory, type BoutiquePiece } from '../lib/ames-boutique-content';
 
 // A finger on a tile (or a pointer over it) starts the piece's 3D model downloading before it is opened.
 const warmed = new Set<string>();
@@ -206,13 +206,13 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
     let saved: Creation | null = null; try { saved = readCreation(localStorage.getItem('ames-creation') ?? '', catalogue); } catch {}
     try { const list = readSaved(localStorage.getItem('ames-my-collections'), catalogue); if (list.length) queueMicrotask(() => setSavedState(list)); } catch {}
     // a link straight to a category (/app?category=watch), as the house landing page uses
-    const asked = new URLSearchParams(location.search).get('category');
+    const asked = categoryKey(new URLSearchParams(location.search).get('category'));
     // a wishlist or shared look link: /app?design=R7&choice={…} or /app?piece=asset-id
     const q = new URLSearchParams(location.search), askedDesign = CUSTOM_DESIGNS.find(d => d.code === q.get('design'));
     if (askedDesign) queueMicrotask(() => { setCategory(askedDesign.category); setDesignChoice(readChoice(q.get('choice'), askedDesign.options)); setDesign(askedDesign); });
     if (q.get('piece')) queueMicrotask(() => { setPieceChoice(readPieceChoice(q.get('choice'))); setAskedPiece(q.get('piece')); });
     // (a stone link, /app?category=collections&creation=&stone=Tanzanite, lands in Collections with that stone chosen)
-    if ((!shared || !shared.picks.length) && asked && BOUTIQUE_CATEGORIES.some(c => c.key === asked)) queueMicrotask(() => setCategory(asked));
+    if ((!shared || !shared.picks.length) && asked) queueMicrotask(() => setCategory(asked));
     // a stone link with no pieces keeps the pieces already chosen on this device and only sets the stone
     const start = shared && !shared.picks.length && saved ? { ...saved, gem: shared.gem } : shared ?? saved; if (!start) return;
     queueMicrotask(() => {
