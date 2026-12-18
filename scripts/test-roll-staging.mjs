@@ -18,6 +18,11 @@ test('every roll (6 leathers x 1-4 pillows) carries one watch a pillow, in one g
     for (const c of groups[0].children) assert.ok(j.nodes[c].children.some(k => /^Watch head/.test(j.nodes[k].name)), f + ': a whole watch head');
     // carried, never unclasped or laid flat inside the roll
     assert.ok(!j.nodes.some(x => x.extras?.ames_link !== undefined || x.extras?.ames_bracelet), f + ': no bracelet controls');
+    // each watch round its own suede bolster (the box pillows, which hid the bracelets, are gone)
+    const bolsters = j.nodes.filter(x => x.name === 'Watch bolsters');
+    assert.equal(bolsters.length, 1, f + ': one bolster mesh');
+    assert.ok(!j.nodes.some(x => x.name === 'Watch pillows'), f + ': no box pillows');
+    assert.ok(j.materials.some(m => m.name === 'Taupe suede bolster'), f + ': taupe suede');
     // the roll itself is unchanged: its lid still opens
     assert.ok(j.nodes.some(x => x.extras?.ames_open?.label === 'case'), f + ': the lid');
   }
@@ -29,5 +34,7 @@ test('the Watch Roll design says what it stages; the viewer offers to take it ou
   assert.ok(viewer.includes('data-viewer-staged'));
   assert.ok(viewer.includes('`Take the ${staged.label} out`') && viewer.includes('`Put the ${staged.label} back`'));
   assert.ok(viewer.includes("new CustomEvent('ames:hide', { detail: { names: stagedOut ? [stagedNode] : [] } })"));
-  assert.ok(readFileSync('src/components/CustomDesigns.tsx', 'utf8').includes('staged={design.staged}'));
+  const stage = readFileSync('src/components/CustomDesigns.tsx', 'utf8');
+  assert.ok(stage.includes('staged={design.staged}'));
+  assert.ok(stage.includes("cameraPreset={design.staged ? 'setting'"), 'the camera looks into the open roll');
 });
