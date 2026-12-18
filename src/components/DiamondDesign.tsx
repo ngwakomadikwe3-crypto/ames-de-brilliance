@@ -15,7 +15,7 @@ export function useDiamondDesign(source:string, ring:boolean, necklace:boolean, 
   const start=checkedChoice(initial);
   const [cut,setCut]=useState(start.cut??'Original'),[colour,setColour]=useState(start.colour??''),[mixed,setMixed]=useState(start.mixed??'');
   const [shape,setShape]=useState(start.shape??(source.includes('/ames-iced-watch/')?'Square':'Original'));
-  const model=shape!=='Original' ? source.replace(/[^/]+\.glb.*$/,'watch-'+shape.toLowerCase()+'.glb?v=6') /* v=6: satin clasp links, the round case's screw-down back (Dec 2026 audit); v=5 solid link backs and satin flank; bump when the shapes are rebuilt so cached copies refresh */ : necklace && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'fringe-'+cut.toLowerCase()+'.glb') : ring && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'solitaire-'+cut.toLowerCase()+'.glb') : source;
+  const model=shape!=='Original' ? source.replace(/[^/]+\.glb.*$/,'watch-'+shape.toLowerCase()+'.glb?v=6') /* v=6: satin clasp links, the round case's screw-down back (Dec 2026 audit); v=5 solid link backs and satin flank; bump when the shapes are rebuilt so cached copies refresh */ : necklace && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'fringe-'+cut.toLowerCase()+'.glb') : ring && cut!=='Original' ? source.replace(/[^/]+\.glb.*$/,'solitaire-'+cut.toLowerCase()+'.glb?v=2') /* v=2: real claws, long cuts along the finger (Dec 2026) */ : source;
   const [variant,setVariant]=useState({key:'',url:''}),[error,setError]=useState('');
   const [metal,setMetal]=useState(start.metal??'silver');
   const [strap,setStrap]=useState(start.strap??'metal'),[leather,setLeather]=useState(start.leather??'cognac');
@@ -47,7 +47,7 @@ export function DiamondControls({design,ring,watch,necklace}:{design:ReturnType<
   const colours={...diamondColourNames,'':watch?'Diamond, pink & yellow sapphire':'Original','#ffffff':'Colourless','#a6bcf4':'Blue','#f3cb43':'Yellow','#f18cad':'Pink','#88bc8c':'Green','#dc9253':'Orange','#a17baa':'Purple','#987358':'Brown'};
   // Shown inside the "Make it yours" sheet, so the choices are listed directly (no extra Personalise fold).
   return <div className="text-sm" data-personalise>
-    {(ring || necklace) && <HouseChoices label={ring?'Centre cut':'Drop cut'} value={design.cut} choices={Object.fromEntries(['Original',...(ring?diamondCuts:['Round','Oval','Cushion'])].map(c=>[c,c]))} onChange={design.setCut}/>}
+    {(ring || necklace) && <HouseChoices label={ring?'Centre cut':'Drop cut'} value={ring&&design.cut==='Round'?'Original':design.cut} choices={ring?{Original:'Round',...Object.fromEntries(diamondCuts.filter(c=>c!=='Round').map(c=>[c,c]))}:Object.fromEntries(['Original','Round','Oval','Cushion'].map(c=>[c,c]))} onChange={design.setCut}/>}
     {watch && <WatchStrap strap={design.strap} setStrap={design.setStrap} colour={design.leather} setColour={design.setLeather}/>}
     {watch && <HouseChoices label="Case shape" value={design.shape} choices={{Original:'Original',Square:'Square',Slim:'Slim rectangle',Round:'Round'}} onChange={design.setShape}/>}
     <HouseChoices label="Metal" value={design.metal} choices={{silver:'Silver',gold:'Gold','rose-gold':'Rose gold'}} onChange={design.setMetal}/>

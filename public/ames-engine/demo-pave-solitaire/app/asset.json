@@ -16,7 +16,7 @@
     "Dimensions, metal purity, diamond grading and manufacturing readiness are not verified."
   ],
   "interactive": {
-    "glb": "web/solitaire-all-blue.glb",
-    "poster": "web/poster-v5.webp"
+    "glb": "web/solitaire-all-blue-v2.glb",
+    "poster": "web/poster-v6.webp"
   }
 }

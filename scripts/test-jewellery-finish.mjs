@@ -45,7 +45,7 @@ test('made-to-order designs: metal, accents and strap shown live', async () => {
   const src = readFileSync('src/lib/design-live.ts', 'utf8');
   assert.ok(src.includes("'gold'") && src.includes("'rose-gold'") && src.includes("gems', 'accent'") && src.includes("'leather', 'cognac'"));
   const page = readFileSync('src/components/CustomDesigns.tsx', 'utf8');
-  assert.ok(page.includes('designLiveUrl(design, choice)') && page.includes('src={live || design.glb}'));
+  assert.ok(page.includes('designLiveUrl(design, choice)') && page.includes('src={(live || design.glb)'));
   const pkg = readFileSync('package.json', 'utf8');
   for (const s of ['prepare-gem-accent.mjs', 'prepare-view-bounds.mjs']) assert.equal(pkg.split(s).length - 1, 2, `${s} runs before dev and build`);
   const accent = readFileSync('scripts/prepare-gem-accent.mjs', 'utf8');

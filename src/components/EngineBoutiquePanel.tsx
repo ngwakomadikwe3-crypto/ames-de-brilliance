@@ -53,7 +53,7 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
       className="ames-piece-tile text-center flex flex-col min-h-0 w-full">
       <div className="ames-piece-image w-full flex items-center justify-center overflow-hidden">
         <img src={['demo-pave-solitaire','ames-pear-drop-earrings','ames-tennis-bracelet'].includes(piece.assetId)
-          ? '/ames-engine/'+piece.assetId+'/web/'+(piece.assetId==='ames-tennis-bracelet'?'poster-tile.webp':piece.assetId==='demo-pave-solitaire'?'poster-feature-v5.webp':'poster-v2.webp') : piece.thumbnail || piece.heroImage}
+          ? '/ames-engine/'+piece.assetId+'/web/'+(piece.assetId==='ames-tennis-bracelet'?'poster-tile.webp':piece.assetId==='demo-pave-solitaire'?'poster-feature-v6.webp':'poster-v2.webp') : piece.thumbnail || piece.heroImage}
           alt={piece.name} className="h-full w-full object-contain" style={{objectFit:'contain',objectViewBox:'inset(0)',objectPosition:'center bottom'}} />
         <style>{`.ames-piece-tile .ames-piece-image,.ames-piece-tile .ames-object-display{background:transparent!important;box-shadow:none!important;border:none!important}.ames-piece-tile .ames-piece-image::before,.ames-piece-tile .ames-piece-image::after,.ames-piece-tile .ames-object-display::before,.ames-piece-tile .ames-object-display::after{content:none!important}`}</style>
       </div>

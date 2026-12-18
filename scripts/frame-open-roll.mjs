@@ -1,17 +1,17 @@
-// The Watch Roll arrives with its lid open, and the studio frames a piece by its closed size. A roll for one or two
-// watches is narrow, so its open lid stood above the picture (one watch on every screen, two on a wide one), and the
-// camera cannot step back past its limit. Each of those rolls carries an empty with ames_focus (scripts/
-// prepare-frame-focus.mjs), the box the roll fills open and closed together. Only the marker is added: geometry,
-// leather, watches and binary data are byte for byte as approved. Safe to re-run.   node scripts/frame-open-roll.mjs
+// The Watch Roll arrives with its lid open, and the studio frames a piece by its closed size, so the open lid ran out of
+// the picture. Every roll carries an empty with ames_focus (scripts/prepare-frame-focus.mjs): the room the roll takes
+// open and closed together, with a margin for the corner-on view into it (cameraPreset "setting"). Only the marker is
+// added: geometry, leather, watches and binary data are byte for byte as approved. Run after the rolls are rebuilt or
+// restaged; safe to re-run.   node scripts/frame-open-roll.mjs
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 
-const dir = 'public/atelier/designs/A1/', NAME = 'Framing (open roll)';
+const dir = 'public/atelier/designs/A1/', NAME = 'Framing (open roll)', MARGIN = 1.2;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-for (const f of readdirSync(dir).filter(n => /-[12]\.glb$/.test(n)).sort()) {
+for (const f of readdirSync(dir).filter(n => /-[1-4]\.glb$/.test(n)).sort()) {
   const doc = await io.read(dir + f), scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   const root = scene.listChildren().find(n => n.getName().startsWith('AMES piece')), lid = doc.getRoot().listNodes().find(n => n.getExtras().ames_open);
   if (!root || !lid) throw Error(f + ': no roll or lid');
@@ -21,9 +21,7 @@ for (const f of readdirSync(dir).filter(n => /-[12]\.glb$/.test(n)).sort()) {
   const open = getBounds(scene), min = shut.min.map((v, i) => Math.min(v, open.min[i])), max = shut.max.map((v, i) => Math.max(v, open.max[i]));
   const scale = root.getWorldScale()[0], at = root.getWorldTranslation(), r = root.getRotation();
   if (Math.abs(r[3]) < 0.9999) throw Error(f + ': the root is turned');
-  // across and up only: the lid's reach backwards is not seen from the front
-  const size = Math.max(max[0] - min[0], max[1] - min[1]) / scale, centre = min.map((v, i) => ((v + max[i]) / 2 - at[i]) / scale);
-  centre[2] = ((shut.min[2] + shut.max[2]) / 2 - at[2]) / scale;
+  const size = Math.max(...max.map((v, i) => v - min[i])) * MARGIN / scale, centre = min.map((v, i) => ((v + max[i]) / 2 - at[i]) / scale);
   const b = readFileSync(dir + f), n = b.readUInt32LE(12), json = JSON.parse(b.subarray(20, 20 + n).toString()), bin = b.subarray(20 + n);
   let node = json.nodes.findIndex(x => x.name === NAME);
   if (node < 0) { node = json.nodes.push({ name: NAME }) - 1; json.nodes.find(x => x.name === root.getName()).children.push(node); }

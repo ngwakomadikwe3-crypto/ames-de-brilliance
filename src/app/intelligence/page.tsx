@@ -284,7 +284,7 @@ export default function IntelligencePage() {
         {/* Footer */}
         <div className="text-center pt-8 border-t border-[rgba(255,255,255,0.08)]">
           <p className="text-[10px] text-[#A6A6AB] font-light">
-            Compiled from licensed dealer data. Not investment advice.
+            Compiled from dealer data. Not investment advice.
           </p>
           <p className="text-[10px] text-[#A6A6AB] font-light mt-1">
             &copy; {new Date().getFullYear()} HOUSEofAMES &middot; Gaborone, Botswana

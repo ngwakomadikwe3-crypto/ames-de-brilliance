@@ -26,7 +26,7 @@ def save(path, doc, binary):
 folder = base/'demo-pave-solitaire/web'
 for path in sorted((base/'gallery-cuts').glob('*/stone-amethyst.glb')):
     cut = path.parent.name
-    ring, binary = read(folder/'solitaire-all-blue.glb')
+    ring, binary = read(folder/'solitaire-all-blue-v2.glb')
     shape, data = read(path)
     centre = next(n for n in ring['nodes'] if n['name'] == 'Solitaire diamond')
     prim = ring['meshes'][centre['mesh']]['primitives'][0]
@@ -37,41 +37,90 @@ for path in sorted((base/'gallery-cuts').glob('*/stone-amethyst.glb')):
     # Preserve the authored outline's proportions and seat the girdle at the original height.
     width = max(span(original, i) for i in (0, 2))
     setting_width = width
-    width *= 1.18
+    # Every cut lies along the finger (z), as the marquise and radiant already did: turn the ones drawn across it.
+    data = bytearray(data)
+    if span(incoming, 0) > span(incoming, 2)*1.15:
+        for k in range(incoming['count']*2):   # positions, then normals
+            x, y, z = struct.unpack_from('<3f', data, k*12)
+            struct.pack_into('<3f', data, k*12, -z, y, x)
+        low, high = incoming['min'], incoming['max']
+        incoming.update(min=[-high[2], low[1], low[0]], max=[-low[2], high[1], high[0]])
+    # a long cut of the same weight measures longer than the round; the others keep the approved round's width
+    if span(incoming, 2) > span(incoming, 0)*1.15: width *= 1.18
     scale = [width/max(span(incoming, 0), span(incoming, 2))]*3
     scale[1] = span(original, 1)/span(incoming, 1)
     centre['scale'] = scale
     offset = [(original['max'][i]+original['min'][i] - scale[i]*(incoming['max'][i]+incoming['min'][i]))/2 for i in range(3)]
     # Bake the offset into local positions before the authored node rotation.
-    data = bytearray(data)
     for k in range(incoming['count']):
         xyz = struct.unpack_from('<3f', data, k*12)
         struct.pack_into('<3f',data,k*12,*(xyz[i]+offset[i]/scale[i] for i in range(3)))
     for key in ('min','max'):
         incoming[key] = [v+offset[i]/scale[i] for i,v in enumerate(incoming[key])]
-    # Align the fancy cut with the shank. Seat the four claws on its actual
-    # silhouette on their respective diagonals, including the heart's shoulders.
-    def fit_setting(doc, node):
+    # Claws: the approved solitaire's own claw, its thickness and height kept, carried out to this cut's edge and stood
+    # where a setter puts them: the corners of a square cut, round an oval, and on every point (pear, marquise, heart).
+    points = [struct.unpack_from('<3f', data, k*12) for k in range(incoming['count'])]
+    def reach(angle):
+        """How far the stone's outline stands from the centre in a direction (radians from x towards z), in metres."""
+        c, s, far = math.cos(angle), math.sin(angle), 0
+        for k in range(0, len(points), 3):
+            tri = [(p[0]*scale[0], p[2]*scale[2]) for p in points[k:k+3]]
+            for (ax, az), (bx, bz) in zip(tri, tri[1:]+tri[:1]):
+                u, v = az*c-ax*s, bz*c-bx*s
+                if u*v > 0 or abs(u-v) < 1e-12: continue
+                t = u/(u-v); far = max(far, (ax+t*(bx-ax))*c+(az+t*(bz-az))*s)
+        return far
+    half_x, half_z = span(incoming, 0)*scale[0]/2, span(incoming, 2)*scale[2]/2
+    corner = math.degrees(math.atan2(half_z, half_x))
+    # which end is the point: the outline is narrower just off it
+    point = 1 if reach(math.radians(60))+reach(math.radians(120)) < reach(math.radians(-60))+reach(math.radians(-120)) else -1
+    plan = dict(Pear=[90, 12, 168, 232, 308], Heart=[90, 8, 172, 236, 304], Marquise=[90, 270, 38, 142, 218, 322]).get(cut) or [corner, 180-corner, 180+corner, 360-corner]
+    angles = [math.radians(a if cut not in ('Pear', 'Heart') else a*point) for a in plan]
+    model = next(n for n in ring['nodes'] if n['name'] == 'Claw 3')['mesh']
+    source = ring['meshes'][model]['primitives'][0]
+    def vectors(key):
+        acc = ring['accessors'][source['attributes'][key]]; view = ring['bufferViews'][acc['bufferView']]
+        at, step = view.get('byteOffset', 0)+acc.get('byteOffset', 0), view.get('byteStride', 12)
+        return [struct.unpack_from('<3f', binary, at+k*step) for k in range(acc['count'])]
+    idx = ring['accessors'][source['indices']]
+    at = ring['bufferViews'][idx['bufferView']].get('byteOffset', 0)+idx.get('byteOffset', 0)
+    indices = binary[at:at+idx['count']*2]
+    base_p, base_n, root, girdle, round_edge = vectors('POSITION'), vectors('NORMAL'), .00998, .01428, setting_width/2
+    claw_data, claw_parts = bytearray(), []
+    for angle in angles:
+        out, c, s_ = reach(angle)-round_edge, math.cos(angle), math.sin(angle)
+        placed = []
+        for x, y, z in base_p:
+            t = min(1, max(0, (y-root)/(girdle-root))); r, side = (x+z)/math.sqrt(2)+out*t*t*(3-2*t), (z-x)/math.sqrt(2)
+            placed.append((r*c-side*s_, y, r*s_+side*c))
+        turned = [((x+z)/math.sqrt(2)*c-(z-x)/math.sqrt(2)*s_, y, (x+z)/math.sqrt(2)*s_+(z-x)/math.sqrt(2)*c) for x, y, z in base_n]
+        # stored as 32-bit: the accessor's bounds must be the stored values exactly
+        placed = [struct.unpack('<3f', struct.pack('<3f', *v)) for v in placed]
+        claw_parts.append((len(claw_data), list(map(min, zip(*placed))), list(map(max, zip(*placed)))))
+        for v in placed+turned: claw_data.extend(struct.pack('<3f', *v))
+    index_at = len(claw_data); claw_data.extend(indices); claw_data.extend(bytes(-len(claw_data) % 4))
+    def fit_setting(doc, node, buffer, offset):
+        """This cut's claws and rail in a ring; the claw geometry lies in the given buffer from the offset."""
         node.pop('rotation', None)
-        points = [struct.unpack_from('<3f', data, k*12) for k in range(incoming['count'])]
-        for claw in (n for n in doc['nodes'] if n.get('name','').startswith('Claw ')):
-            quadrant = int(claw['name'].split()[-1])
-            sx, sz = [(1,-1),(-1,-1),(-1,1),(1,1)][quadrant]
-            reach = 0
-            for k in range(0,len(points),3):
-                triangle = points[k:k+3]
-                for a,b in zip(triangle,triangle[1:]+triangle[:1]):
-                    u,v = sx*a[0]-sz*a[2], sx*b[0]-sz*b[2]
-                    if u*v>0 or abs(u-v)<1e-12: continue
-                    x = sx*(a[0]+u/(u-v)*(b[0]-a[0]))
-                    reach = max(reach, math.sqrt(2)*x*scale[0])
-            if reach:
-                factor = .69*reach/(setting_width/2)
-                claw['scale']=[factor,.68,factor]
-                claw['translation']=[0,.0032,0]
+        old = [n for n in doc['nodes'] if n.get('name', '').startswith('Claw ')]
+        material = doc['meshes'][old[0]['mesh']]['primitives'][0].get('material')
+        count, views, accessors = len(base_p), doc['bufferViews'], doc['accessors']
+        views.append(dict(buffer=buffer, byteOffset=offset+index_at, byteLength=len(indices)))
+        accessors.append(dict(bufferView=len(views)-1, componentType=5123, count=idx['count'], type='SCALAR')); faces = len(accessors)-1
+        parent = next((n['children'] for n in doc['nodes'] if doc['nodes'].index(old[0]) in n.get('children', [])), doc['scenes'][doc.get('scene', 0)]['nodes'])
+        for k, (start, low, high) in enumerate(claw_parts):
+            views.append(dict(buffer=buffer, byteOffset=offset+start, byteLength=count*24))
+            accessors.append(dict(bufferView=len(views)-1, componentType=5126, count=count, type='VEC3', min=low, max=high))
+            accessors.append(dict(bufferView=len(views)-1, byteOffset=count*12, componentType=5126, count=count, type='VEC3'))
+            doc['meshes'].append(dict(primitives=[dict(attributes=dict(POSITION=len(accessors)-2, NORMAL=len(accessors)-1), indices=faces, material=material)]))
+            if k < len(old): claw = old[k]
+            else:
+                claw = dict(name=f'Claw {k}', extras=dict(old[0].get('extras', {}))); parent.append(len(doc['nodes'])); doc['nodes'].append(claw)
+            claw['mesh'] = len(doc['meshes'])-1; claw.pop('scale', None); claw.pop('translation', None)
         rail = next(n for n in doc['nodes'] if n.get('name') == 'Gallery rail')
-        rail['scale'] = [.68,1,.68]
-    fit_setting(ring,centre)
+        rail['scale'] = [half_x/round_edge, 1, half_z/round_edge]
+    data += bytes(-len(data) % 4)
+    fit_setting(ring,centre,0,len(binary)+len(data))
     start = len(ring['bufferViews'])
     for view in shape['bufferViews']:
         ring['bufferViews'].append(dict(view, byteOffset=len(binary)+view.get('byteOffset',0)))
@@ -80,8 +129,8 @@ for path in sorted((base/'gallery-cuts').glob('*/stone-amethyst.glb')):
     prim.clear()
     prim.update(attributes={'POSITION':first,'NORMAL':first+1},material=next(i for i,m in enumerate(ring['materials']) if 'Ice blue' in m['name']))
     centre['extras']['ames_cut'] = cut.lower()
-    ring['buffers'][0]['byteLength'] = len(binary)+len(data)
-    save(folder/('solitaire-'+cut.lower()+'.glb'),ring,binary+data)
+    ring['buffers'][0]['byteLength'] = len(binary)+len(data)+len(claw_data)
+    save(folder/('solitaire-'+cut.lower()+'.glb'),ring,binary+data+claw_data)
 
     # Share the fitted centre mesh across all gemstone rings, retaining each stone's material.
     samples = base/'jewellery-samples'
@@ -91,17 +140,17 @@ for path in sorted((base/'gallery-cuts').glob('*/stone-amethyst.glb')):
     for k in range(incoming['count']):
         x, _, z = struct.unpack_from('<3f',data,k*12)
         uv.extend(struct.pack('<2f',(x-incoming['min'][0])/span(incoming,0),(z-incoming['min'][2])/span(incoming,2)))
-    (samples/(cut+'.bin')).write_bytes(data+uv)
+    (samples/(cut+'.bin')).write_bytes(data+uv+claw_data)
     for sample in samples.glob('stone-*-ring.gltf'):
         variant = json.loads(sample.read_text())
         for resource in variant['buffers'] + variant.get('images',[]):
             if 'uri' in resource: resource['uri'] = '../'+resource['uri']
         n = next(n for n in variant['nodes'] if n['name']=='Solitaire diamond')
         n['scale'] = scale
-        fit_setting(variant,n)
         n['extras'].pop('ames_cut',None)
         buf = len(variant['buffers'])
-        variant['buffers'].append(dict(uri='../'+cut+'.bin',byteLength=len(data)+len(uv)))
+        variant['buffers'].append(dict(uri='../'+cut+'.bin',byteLength=len(data)+len(uv)+len(claw_data)))
+        fit_setting(variant,n,buf,len(data)+len(uv))
         start = len(variant['bufferViews'])
         variant['bufferViews'].extend(dict(v,buffer=buf) for v in shape['bufferViews'])
         variant['bufferViews'].append(dict(buffer=buf,byteOffset=len(data),byteLength=len(uv)))

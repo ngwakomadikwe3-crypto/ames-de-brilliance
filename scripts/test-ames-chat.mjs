@@ -18,9 +18,9 @@ test('Chat adapter loads the current contract and resolves stage assets', async 
   const content = await loadChatStageContent(undefined, mockFetch);
   assert.equal(content.contract.type, 'jewelry');
   assert.equal(content.contract.presentation, 'interactive');
-  assert.equal(content.stageUrl, '/ames-engine/demo-pave-solitaire/web/solitaire-all-blue.glb');   // the current solitaire model
+  assert.equal(content.stageUrl, '/ames-engine/demo-pave-solitaire/web/solitaire-all-blue-v2.glb');   // the current solitaire model
   // the chat's poster is a still of its own 3D stage, with the zoom it was taken at: the hand-over to 3D does not jump
-  assert.equal(content.posterUrl, '/ames-engine/demo-pave-solitaire/web/poster-chat-v4.webp');
+  assert.equal(content.posterUrl, '/ames-engine/demo-pave-solitaire/web/poster-chat-v5.webp');
   assert.ok(content.contract.posterZoom > 0);
   assert.equal(content.contract.rotationEnabled, false);
   assert.equal(content.contract.defaultView, 'three_quarter');
@@ -203,8 +203,8 @@ test('solitaire Chat and Boutique resolve the same revision and GLB, each stage 
   assert.equal(chat.contract.revisionId, 'demo-pave-solitaire:1');
   assert.equal(piece.revisionId, chat.contract.revisionId);
   assert.equal(piece.interactiveGlb, chat.stageUrl);
-  assert.ok(piece.poster.endsWith('/web/poster-v5.webp'));   // (v5: the blue stone the piece is shown with, Dec 2026)
-  assert.ok(chat.posterUrl.endsWith('/web/poster-chat-v4.webp'));   // camera-specific posters, as the stages frame the piece differently
+  assert.ok(piece.poster.endsWith('/web/poster-v6.webp'));   // (v5: the blue stone the piece is shown with, Dec 2026)
+  assert.ok(chat.posterUrl.endsWith('/web/poster-chat-v5.webp'));   // camera-specific posters, as the stages frame the piece differently
 });
 
 test('API default context matches the interactive solitaire and can explicitly restore the concept diamond', async () => {

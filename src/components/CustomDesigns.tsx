@@ -148,12 +148,12 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     );
   if (mode === 'photos' || !design.glb) return <DesignGallery design={design} wear={wear} eager={eager} />;
   return (
-    // data-broad: the watch roll is as broad as it is tall; on a tall phone stage the camera (already at its farthest)
-    // cropped its sides, so its 3D is drawn a size smaller (globals.css). Every other piece keeps its framing.
+    // data-broad: the Watch Roll's stage, with its own spotlight (globals.css). The model says how much room it needs,
+    // open and closed (scripts/frame-open-roll.mjs); ?v= so a browser never keeps a roll framed the old way.
     <div ref={host} className="relative h-full w-full" data-broad={design.category === 'accessory' || undefined}>
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
-      <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
+      <EngineJewelryViewer src={(live || design.glb) + (design.category === 'accessory' ? '?v=2' : '')} poster={`/atelier/designs/${design.code}/tile-v3.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
         opticsProfile="mounted-gem-studio" staged={design.staged} style={{ width: '100%', height: '100%' }} />
     </div>
   );
@@ -182,6 +182,8 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
   );
 }
 
+/** Choices that are about fit, fastening or what a stone is, not how the piece looks from the front. */
+const NOT_A_LOOK = new Set(['size', 'wrist', 'chain', 'length', 'back', 'stones', 'family', 'engrave']);
 const TRY_ON_CATEGORIES = new Set(['watch', 'bracelet', 'earrings', 'necklace']);   // hand twin, portrait twin
 
 /** The design detail and custom-order configuration. */
@@ -195,6 +197,8 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   const stage = useRef<HTMLDivElement>(null);
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
+  // choices about looks that this model cannot show: said plainly beside them, so nobody expects to see them change
+  const unseen = design.options.filter(o => !NOT_A_LOOK.has(o.key) && o.choices.every(c => designLiveUrl(design, { ...choice, [o.key]: c }) === live));
   const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   const canLiveTryOn = !!design.glb && liveTryOnFor(design.category);   // watches and bracelets: the live camera try-on
   return (
@@ -227,6 +231,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
             ))}
           </div>
           {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />}
+          {unseen.length > 0 && <p className="mt-4 text-xs leading-5" style={{ color: '#ffffff' }} data-unseen-choices>{t('The 3D piece does not change for')}: {unseen.map(o => t(o.label)).join(', ')}. {t('Yours is made as you choose.')}</p>}
           <HouseStonesNote />
         </MakeItYours>
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v3.webp`} setting={design.category} options={configuration} choice={choice} />}>

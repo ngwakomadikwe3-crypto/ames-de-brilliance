@@ -19,11 +19,11 @@ test('a link opens Accessories by its key or by the name on its tab', () => {
   assert.equal(categoryKey('nothing'), null); assert.equal(categoryKey(null), null);
 });
 
-test('a roll for one or two watches is framed with room for its open lid; larger rolls are left alone', () => {
+test('every roll is framed with room for its open lid, whatever its size', () => {
   for (const f of readdirSync('public/atelier/designs/A1').filter(n => n.endsWith('.glb'))) {
     const b = readFileSync('public/atelier/designs/A1/' + f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
-    const marks = j.nodes.filter(n => typeof n.extras?.ames_focus === 'number'), small = /-[12]\.glb$/.test(f);
-    assert.equal(marks.length, small ? 1 : 0, f); assert.equal(b.readUInt32LE(8), b.length, f + ': whole file');
+    const marks = j.nodes.filter(n => typeof n.extras?.ames_focus === 'number');
+    assert.equal(marks.length, 1, f); assert.ok(marks[0].extras.ames_focus >= 200, f + ': room for the corner-on view'); assert.equal(b.readUInt32LE(8), b.length, f + ': whole file');
   }
 });
 

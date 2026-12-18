@@ -6,8 +6,8 @@
   "visualApproval": "pending",
   "type": "jewelry",
   "presentation": "interactive",
-  "stageAsset": "web/solitaire-all-blue.glb",
-  "poster": "web/poster-chat-v4.webp",
+  "stageAsset": "web/solitaire-all-blue-v2.glb",
+  "poster": "web/poster-chat-v5.webp",
   "rotationEnabled": false,
   "defaultView": "three_quarter",
   "supportedViewerActions": [
@@ -23,8 +23,8 @@
     "unitMeaning": "Authored concept; not measured inventory.",
     "manufacturingReady": false
   },
-  "heroImage": "web/poster-v5.webp",
-  "macroImage": "web/detail-v5.webp",
+  "heroImage": "web/poster-v6.webp",
+  "macroImage": "web/poster-v6.webp",
   "visualModes": [
     "interactive",
     "side"

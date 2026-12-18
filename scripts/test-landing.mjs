@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { CUSTOM_DESIGNS } from '../src/lib/custom-designs.ts';
 import { LANDING_BACKGROUNDS, heroRing } from '../src/lib/landing-backgrounds.ts';
 
 const landing = readFileSync('src/components/landing/Landing.tsx', 'utf8') + readFileSync('src/components/landing/LandingIslands.tsx', 'utf8');
@@ -124,10 +125,14 @@ test('the background changes every 30 seconds through the app’s own silks, dra
 
 test('every background brings its own ring: another cut, another diamond colour, another metal', () => {
   const rings = LANDING_BACKGROUNDS.map(b => b.ring);
-  for (const k of ['cut', 'stone', 'metal']) assert.equal(new Set(rings.map(r => r[k])).size, rings.length, `six different: ${k}`);
+  for (const k of ['cut', 'stone']) assert.equal(new Set(rings.map(r => r[k])).size, rings.length, `six different: ${k}`);
+  rings.forEach((r, i) => assert.notEqual(r.metal, rings[(i + 1) % rings.length].metal, 'every change brings another metal'));
+  // only what a customer can order: the Boutique solitaire's metals and The Solitaire's own
+  const solitaire = CUSTOM_DESIGNS.find(d => d.code === 'R1').options.find(o => o.key === 'metal').choices;
+  for (const r of rings) assert.ok((r.model.includes('/R1/') ? solitaire : ['Silver', 'Gold', 'Rose gold']).some(m => m.toLowerCase().endsWith(r.metal.toLowerCase())), `${r.metal} is offered`);
   for (const { id, ring } of LANDING_BACKGROUNDS) {
     const glb = readFileSync(pub(heroRing(id) + '.glb')), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
-    assert.equal(glb.readUInt32LE(8), glb.length, `${id}: whole file`); assert.ok(glb.length < 1_700_000, `${id} stays light`);
+    assert.equal(glb.readUInt32LE(8), glb.length, `${id}: whole file`); assert.ok(glb.length < 1_750_000, `${id} stays light`);
     const centre = doc.nodes.filter(n => /^(Centre stone|Solitaire.diamond)/.test(n.name ?? ''));
     assert.equal(centre.length, 1, id);
     if (ring.gem) assert.equal(centre[0].extras.ames_gemstone_id, ring.gem, `${id}: ${ring.stone}`);

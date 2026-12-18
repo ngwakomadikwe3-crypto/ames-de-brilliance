@@ -1365,11 +1365,6 @@ html[data-silk] body:not(:has(.ames-app-shell)) ::placeholder{color:color-mix(in
 /* muted text is the silk's ink, softened: the fixed grey (#6e6c69) read faint on every silk */
 html[data-silk] body:not(:has(.ames-app-shell)) :is(.text-muted, .text-muted\/50){color:color-mix(in srgb, var(--site-ink) 76%, transparent)!important}
 html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:color-mix(in srgb, var(--site-ink) 30%, transparent)!important}
-/* The watch roll (data-broad): on a portrait stage its 3D is drawn at 80 %, seated low, so the whole roll shows with
-   room each side; the ••• and back bubbles stay where every piece has them (Dec 2026 audit). */
-@media (max-aspect-ratio: 1/1) {
-  .ames-app-shell [data-broad] [data-ames-engine-host] canvas { transform: scale(.8); transform-origin: 50% 70%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 78%, transparent 97%), linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
-}
 /* The accessory's stage (data-broad, the Watch Roll): a soft spotlight behind the piece, so every leather stands out
    from every silk: a light glow on the dark silks (a black roll on Dark), a gentle shade on White (a cream roll). */
 .ames-app-shell [data-broad] { isolation: isolate; }

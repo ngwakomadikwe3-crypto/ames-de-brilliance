@@ -81,14 +81,8 @@ for (const [setting, asset] of Object.entries(templates)) {
   for (const stone of [...registry, ...(setting === 'ring' ? [{ id: 'ice-blue' }] : [])]) {
     const blue = stone.id === 'ice-blue';
     const doc = blue ? unpack(await readFile(input)).doc : structuredClone(template);
-    if(setting==='ring'){
-      const centre=doc.nodes.find(node=>node.name==='Solitaire diamond');
-      centre.scale=(centre.scale||[1,1,1]).map((v,i)=>i===1?v:v*1.18);
-      for(const claw of doc.nodes.filter(node=>node.name?.startsWith('Claw '))){
-        claw.scale=[.73,.68,.73];
-        claw.translation=[0,.0032,0]; // Compress each claw about its 10 mm base.
-      };
-    }
+    // the ring keeps the approved solitaire's own stone size and claws (they were once shrunk below the stone, which
+    // then seemed to float: Dec 2026). The other cuts get theirs in build-diamond-designs.py.
     let material, mode, id;
     if (stone.id === 'ice-blue') {
       material = doc.materials.find(m => m.name.includes('Ice blue'));
@@ -150,7 +144,7 @@ for (const [setting, asset] of Object.entries(templates)) {
       const header = Buffer.from(original.subarray(0,20));
       header.writeUInt32LE(20 + padded.length + tail.length,8);
       header.writeUInt32LE(padded.length,12);
-      await writeFile(base + '/' + asset + '/web/solitaire-all-blue.glb',Buffer.concat([header,padded,tail]));
+      await writeFile(base + '/' + asset + '/web/solitaire-all-blue-v2.glb',Buffer.concat([header,padded,tail]));
       continue;
     }
     await writeFile(output + '/' + stone.id + '-' + setting + '.gltf', JSON.stringify(doc));

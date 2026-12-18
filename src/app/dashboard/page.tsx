@@ -1,4 +1,5 @@
 "use client";
+import { paymentLines } from '@/lib/bank-details';
 import VideoCategoryEditor from "../../components/VideoCategoryEditor";
 import Link from "next/link";
 
@@ -2033,7 +2034,7 @@ function IntelligenceTab() {
 
   function buildInvoiceMsg(o: any) {
     const chargeStr = o.charge ? "$" + o.charge.toLocaleString() : "price on request";
-    return "Hello " + (o.buyer_name || "") + ",\n\nThank you for your interest in our " + (o.tier_label || o.tier) + " service.\n\nReport: " + o.product_name + "\nCharge: " + chargeStr + "\n\nBank Details:\nBank: First National Bank Botswana\nAccount Name: [ACCOUNT NAME]\nAccount Number: 62XXXXXXXXXX\nBranch: 28-XXX-XXX\nSWIFT: FIRNBWGX\n\nPlease use your company name as reference.\nOnce payment is confirmed, your report will be delivered within one business day.\n\nCompiled from licensed dealer data. Not investment advice.";
+    return "Hello " + (o.buyer_name || "") + ",\n\nThank you for your interest in our " + (o.tier_label || o.tier) + " service.\n\nReport: " + o.product_name + "\nCharge: " + chargeStr + "\n\n" + paymentLines() + "\nOnce payment is confirmed, your report will be delivered within one business day.\n\nCompiled from dealer data. Not investment advice.";
   }
 
   function buildOrderWaUrl(o: any) {

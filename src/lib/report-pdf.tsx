@@ -43,7 +43,7 @@ export function ReportPDF({ data, prose }: { data: ReportData; prose: string }) 
             <path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="0.8" fill="none" />
           </svg>
           <Text style={styles.title}>AMES INTELLIGENCE</Text>
-          <Text style={styles.subtitle}>Licensed Diamond Dealer � Botswana</Text>
+          <Text style={styles.subtitle}>Diamond house · Botswana</Text>
           {data.tierLabel ? <Text style={{ fontSize: 9, color: "#A6A6AB", marginBottom: 10, textAlign: "center" }}>{data.tierLabel}</Text> : null}
           <Text style={styles.issue}>{data.issueLabel}</Text>
         </View>
@@ -55,7 +55,7 @@ export function ReportPDF({ data, prose }: { data: ReportData; prose: string }) 
           ))}
           {data.stones.priceMin !== null && (
             <Text style={styles.tableRow}>
-              {"Price range: $" + (data.stones.priceMin?.toLocaleString() || "0") + " � $" + (data.stones.priceMax?.toLocaleString() || "N/A")}
+              {"Price range: $" + (data.stones.priceMin?.toLocaleString() || "0") + " – $" + (data.stones.priceMax?.toLocaleString() || "N/A")}
               {data.stones.priceMedian !== null ? " (median: $" + data.stones.priceMedian.toLocaleString() + ")" : ""}
             </Text>
           )}
@@ -91,7 +91,7 @@ export function ReportPDF({ data, prose }: { data: ReportData; prose: string }) 
           })}
         </View>
         <Text style={styles.footer} fixed>
-          Compiled from licensed dealer data. Not investment advice.
+          Compiled from dealer data. Not investment advice.
         </Text>
       </Page>
     </Document>

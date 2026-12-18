@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const SAMPLE_MD = `# AMES Intelligence — Sample\n**Ground Report · ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}**\n\n> This is a free sample. Subscribe for the full report.\n\n## Market Overview\nBotswana remains the world's premier source of high-quality diamonds. This quarter saw steady demand in the 1–3 carat D–F VS range, with collectors showing particular interest in stones with documented Botswana origin.\n\n## On the Ground\nCutting activity in Gaborone continues at capacity. Qualified cutters report strong demand for calibrated melee and medium-sized solitaire rough. Polished inventory at licensed dealers remains below pre-pandemic levels.\n\n## Demand Signals\nEnquiries through the AMES desk this quarter: 42% engagement, 28% self-purchase, 18% gifting, 12% collection. Average budget: $3,200–$18,000. Colour preference: D–F. Clarity: VS1–VVS2.\n\n## Compliance Notes\nKimberley Process certification remains current for all Botswana-origin stones. AMES maintains full chain-of-custody documentation from mine to market.\n\n---\n*Compiled from licensed dealer data. Not investment advice.*`;
+const SAMPLE_MD = `# AMES Intelligence — Sample\n**Ground Report · ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}**\n\n> This is a free sample. Subscribe for the full report.\n\n## Market Overview\nBotswana remains the world's premier source of high-quality diamonds. This quarter saw steady demand in the 1–3 carat D–F VS range, with collectors showing particular interest in stones with documented Botswana origin.\n\n## On the Ground\nCutting activity in Gaborone continues at capacity. Qualified cutters report strong demand for calibrated melee and medium-sized solitaire rough. Polished inventory at dealers remains below pre-pandemic levels.\n\n## Demand Signals\nEnquiries through the AMES desk this quarter: 42% engagement, 28% self-purchase, 18% gifting, 12% collection. Average budget: $3,200–$18,000. Colour preference: D–F. Clarity: VS1–VVS2.\n\n## Compliance Notes\nKimberley Process certification remains current for all Botswana-origin stones. AMES maintains full chain-of-custody documentation from mine to market.\n\n---\n*Compiled from dealer data. Not investment advice.*`;
 
 export async function GET() {
   const { default: pdf } = await import("@react-pdf/renderer");
@@ -29,7 +29,7 @@ export async function GET() {
       <Page size="A4" style={styles.page}>
         <View style={styles.cover} fixed={false}>
           <Text style={styles.title}>AMES INTELLIGENCE</Text>
-          <Text style={styles.subtitle}>Licensed Diamond Dealer · Botswana</Text>
+          <Text style={styles.subtitle}>Diamond house · Botswana</Text>
           <Text style={styles.issue}>Sample — {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}</Text>
         </View>
         {body.map((s, i) => (
@@ -40,7 +40,7 @@ export async function GET() {
             ))}
           </View>
         ))}
-        <Text style={styles.footer} fixed>Compiled from licensed dealer data. Not investment advice.</Text>
+        <Text style={styles.footer} fixed>Compiled from dealer data. Not investment advice.</Text>
       </Page>
     </Document>
   );

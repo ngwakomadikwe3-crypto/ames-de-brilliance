@@ -25,7 +25,7 @@ export const placeName = (category: string) => PLACE_NAME[category] ?? category;
 
 /** A house piece's picture for its card: the studio poster the Boutique tiles use. */
 const posterOf = (p: BoutiqueLike) =>
-  p.assetId === 'demo-pave-solitaire' ? '/ames-engine/demo-pave-solitaire/web/poster-feature-v5.webp'   // the blue stone it is shown with (Dec 2026)
+  p.assetId === 'demo-pave-solitaire' ? '/ames-engine/demo-pave-solitaire/web/poster-feature-v6.webp'   // the blue stone it is shown with (Dec 2026)
   : ['ames-pear-drop-earrings', 'ames-tennis-bracelet'].includes(p.assetId) ? `/ames-engine/${p.assetId}/web/poster-v2.webp` : p.thumbnail || p.heroImage || p.poster || '';
 
 /** A Boutique piece as a design a collection can hold: its own model and picture, the house metals, and its stones
