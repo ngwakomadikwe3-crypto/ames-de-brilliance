@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { LEGAL, contactLines } from '../src/lib/legal-details.ts';
 import { paymentLines, BANK_DETAILS } from '../src/lib/bank-details.ts';
 const read = f => readFileSync(f, 'utf8'), web = 'public/ames-engine/demo-pave-solitaire/web/';
 const sources = readdirSync('src', { recursive: true }).filter(f => /\.tsx?$/.test(f)).map(f => [f, read('src/' + f)]);
@@ -50,4 +51,27 @@ test('no page or record points at a picture of the ring that is gone', () => {
   const all = [...sources, ...readdirSync(app).map(f => [f, read(app + f)]), ['house', read('src/lib/boutique-house-pieces.json')]];
   for (const [f, s] of all) for (const [p] of s.matchAll(/(?:poster|detail)-?[a-z]*-v\d+\.webp/g))
     if (s.includes('demo-pave-solitaire/web/' + p)) assert.ok(existsSync(web + p), `${f}: ${p}`);
+});
+
+test('the legal pages cite the law in force, claim no licence, show no placeholder, and rough diamonds are not on offer', () => {
+  const page = p => read(`src/app/${p}/page.tsx`), legal = ['terms', 'privacy', 'compliance', 'request'].map(page).join('');
+  assert.match(page('privacy'), /Data Protection Act, 2024/); assert.ok(!/Act,? 2018|dealer licence|Kimberley/i.test(legal));
+  for (const k of ['Information and Data Protection Commission', 'within one month', 'outside Botswana', 'Dify', 'Appwrite', 'Vercel', 'DeepSeek']) assert.ok(page('privacy').includes(k), k);
+  for (const k of ['within six months', 'within seven days', 'Competition and Consumer Authority', '20%']) assert.ok(page('terms').includes(k), k);
+  assert.ok(contactLines().every(l => l && !/\[|TODO|undefined/.test(l)) && contactLines().some(l => l.includes('WhatsApp')));
+  assert.ok(contactLines({ ...LEGAL, email: 'a@b.c' }).includes('Email: a@b.c'));
+  assert.match(read('src/app/api/sourcing/route.ts'), /rough\/i\.test\(d\("type"\)\)/);
+});
+
+test('soft goods and watches look like what they are: every roll keeps its grain and its soft shadow', () => {
+  const dir = 'public/atelier/designs/A1/';
+  for (const f of readdirSync(dir).filter(n => n.endsWith('.glb'))) {
+    const b = readFileSync(dir + f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+    for (const n of ['Case body', 'Case body lining', 'Case lid', 'Case lid lining', 'Watch bolsters']) {
+      const a = j.meshes[j.nodes.find(x => x.name === n).mesh].primitives[0].attributes;
+      assert.ok('TEXCOORD_0' in a && 'COLOR_0' in a, `${f} ${n}: run restore-roll-grain.mjs, then bake-roll-shadow.mjs`);
+    }
+  }
+  const { predev, prebuild } = JSON.parse(read('package.json')).scripts;
+  for (const s of [predev, prebuild]) assert.ok(s.indexOf('prepare-ostrich-leather') < s.indexOf('prepare-fine-leather') && s.includes('prepare-watch-depth'));
 });

@@ -8,6 +8,9 @@ export async function POST(request: NextRequest) {
     const d = (k: string) => (formData.get(k) as string) || "";
     const consent = formData.get("consent") === "on" || formData.get("consent") === "true";
     const declaration = formData.get("declaration") === "on" || formData.get("declaration") === "true";
+    // the House holds no dealer licence, so it takes no request for rough diamonds (18 Dec 2026)
+    if (/rough/i.test(d("type"))) return NextResponse.json({ error: "HOUSEofAMES does not deal in rough diamonds." }, { status: 400 });
+    if (!consent) return NextResponse.json({ error: "Please accept the Terms and Privacy Policy." }, { status: 400 });
     const saved = await addRequest({
       buyer_name: d("name"), company: d("company"), country: d("country"),
       contact: d("contact"), type: d("type"), shape: d("shape"),

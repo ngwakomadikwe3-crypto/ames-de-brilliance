@@ -1,45 +1,22 @@
-import AppAccountShell from "@/components/AppAccountShell";
+import LegalPage, { type LegalSection } from "@/components/LegalPage";
+
+export const metadata = { title: "Terms of Use \u00b7 HOUSEofAMES" };
+
+const SECTIONS: LegalSection[] = [
+  {"title": "Who we are", "text": ["HOUSEofAMES designs and makes jewellery to order in Botswana. We are a jewellery house, not a diamond dealer: we do not buy or sell rough diamonds."], "contact": true},
+  {"title": "What you see here", "text": ["The 3D pieces and pictures show the design and the choices you make. Natural stones differ from one another, and a screen can shift colour, so a finished piece may vary slightly from its image. Where the 3D does not show a choice, the page says so. The written quote describes exactly what we will make."]},
+  {"title": "Your quote and your order", "text": ["Made-to-order prices are personal. You send us your design; we send back a written quote with a description of the piece, the full price with any tax, delivery and other costs, the time it will take and how long the quote is valid.", "You can check and correct everything before you accept. There is no order until you accept the quote."]},
+  {"title": "Paying", "text": ["A deposit of 20% of the quoted price confirms your order, and the balance is due as your quote states. This website does not take card payments. Payment details come to you directly from HOUSEofAMES; if you are ever unsure they are ours, ask us on WhatsApp before you pay."]},
+  {"title": "Making and delivery", "text": ["We make your piece in the time your quote gives. If we miss that time, you may cancel by giving us seven days’ written notice and we will refund what you have paid. If we cannot make the piece at all, we will tell you at once and refund you within 30 days."]},
+  {"title": "Changing your mind", "text": ["A piece made to your own design, size or engraving is personal to you, so it cannot be returned simply because you have changed your mind. If you cancel before we have started work or bought materials for it, we return your deposit in full. After that we return your deposit less what we have already spent on your piece, and show you the costs.", "A ready-made piece ordered online can be returned, unworn, within seven days of reaching you. You pay only the direct cost of sending it back, and we refund you within 30 days."]},
+  {"title": "If something is wrong", "text": ["If a piece is faulty, is not what was agreed or is not of proper quality, return it to us within six months of delivery. We will repair it, replace it or refund you, at our cost. This applies to made-to-order pieces too, and is in addition to your other rights in law.", "Wear, accidental damage and work done by someone else are not faults, though we will always look at the piece and advise you."]},
+  {"title": "Stones and certificates", "text": ["Your quote states each main stone’s type, size and quality, and whether it has a report from a grading laboratory. Jewellery is made to be worn: we do not give investment advice or promise that a piece will gain value."]},
+  {"title": "Your designs and ours", "text": ["The designs, 3D models, pictures and words on this site belong to HOUSEofAMES or those who license them to us. Anything you send us stays yours; you let us use it to prepare your quote and make your piece. Please send only pictures you have the right to share."]},
+  {"title": "Our responsibility", "text": ["We are responsible for the loss our mistakes cause you, as the law provides. We do not exclude liability where the law does not allow it, including for faulty goods. We cannot promise the website will never be interrupted."]},
+  {"title": "Complaints and the law", "text": ["Tell us first; we want to put it right. In Botswana you may also complain to the Competition and Consumer Authority.", "Botswana law governs these terms and its courts may hear any dispute. If you live in another country, you keep any consumer rights that your own law does not allow a contract to remove."]},
+  {"title": "Changes", "text": ["We may update these terms and will show the new date here. The terms in force when you accept your quote are the ones that apply to your order."]},
+];
 
 export default function TermsPage() {
-  return (
-    <AppAccountShell title="Terms of Use">
-
-      <div className="ames-editorial-copy">
-        <div>
-          <h3 className="font-bold mb-1">1. Invitation to Treat</h3>
-          <p>All listings, descriptions, and advertisements on this website constitute invitations to treat and are not offers to sell. All listings are subject to prior sale and written confirmation by HOUSEofAMES.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">2. Specifications and Certificates</h3>
-          <p>Specifications, grades, weights, and images provided on this website are indicative only and are based on information provided by suppliers and grading laboratories. The final sale of any diamond is governed solely by the written sales contract and the stone&apos;s grading certificate as issued by the relevant grading laboratory (GIA, IGI, HRD, or other). No representation is made that any description or image on this site is accurate, complete, or current.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">3. No Investment Advice</h3>
-          <p>HOUSEofAMES does not provide investment advice. Nothing on this website constitutes a recommendation or representation that diamonds will appreciate in value, maintain their value, or are suitable as an investment. Purchasers should seek independent financial advice before making any purchase decision.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">4. Limitation of Liability</h3>
-          <p>To the maximum extent permitted by the laws of the Republic of Botswana, HOUSEofAMES shall not be liable for any direct, indirect, incidental, consequential, or special damages arising out of or in connection with the use of this website or the purchase of any goods, including but not limited to loss of profits, data, or business opportunities.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">5. No Payment Functionality</h3>
-          <p>This website does not process payments of any kind. All financial transactions are conducted separately in accordance with the terms of the applicable written sales contract.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">6. Governing Law and Jurisdiction</h3>
-          <p>These terms are governed by and construed in accordance with the laws of the Republic of Botswana. Any dispute arising out of or in connection with these terms or the use of this website shall be subject to the exclusive jurisdiction of the courts of the Republic of Botswana.</p>
-        </div>
-
-        <div>
-          <h3 className="font-bold mb-1">7. Amendments</h3>
-          <p>HOUSEofAMES reserves the right to amend these terms at any time without prior notice. Continued use of this website following any amendment constitutes acceptance of the amended terms.</p>
-        </div>
-      </div>
-    </AppAccountShell>
-  );
+  return <LegalPage title="Terms of Use" intro="These terms cover this website and the jewellery you order from HOUSEofAMES. Nothing in them takes away a right the law gives you." sections={SECTIONS} />;
 }

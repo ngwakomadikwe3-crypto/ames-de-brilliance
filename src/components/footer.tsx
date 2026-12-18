@@ -27,9 +27,8 @@ export default function Footer() {
         <div className="flex gap-3 pt-1">
           <a href="/terms" className="underline" style={{ color: text }}>Terms of Use</a>
           <a href="/privacy" className="underline" style={{ color: text }}>Privacy</a>
-          <a href="/compliance" className="underline" style={{ color: text }}>Compliance</a>
+          <a href="/compliance" className="underline" style={{ color: text }}>Our standards</a>
         </div>
-        <div>Contact the HOUSEofAMES desk for transaction documentation and compliance enquiries.</div>
         <div>© 2026 HOUSEofAMES</div>
       </div>
     </footer>

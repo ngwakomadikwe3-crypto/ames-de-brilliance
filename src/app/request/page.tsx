@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 export default function RequestPage() {
-  const [stoneType, setStoneType] = useState("");
+  const [stoneType, setStoneType] = useState("Polished");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -16,21 +16,15 @@ export default function RequestPage() {
     if (!d("country")) errs.country = "Required";
     if (!d("contact").trim()) errs.contact = "Required";
     if (!d("type")) errs.type = "Required";
-    if (!d("shape") && stoneType !== "rough") errs.shape = "Required";
+    if (!d("shape")) errs.shape = "Required";
     if (!d("caratMin")) errs.caratMin = "Required";
     if (!d("caratMax")) errs.caratMax = "Required";
     if (d("caratMin") && d("caratMax") && parseFloat(d("caratMin")) > parseFloat(d("caratMax"))) errs.caratMax = "Max must be >= Min";
     if (!d("color")) errs.color = "Required";
-    if (!d("clarity") && stoneType !== "rough") errs.clarity = "Required";
-    if (!d("certification") && stoneType !== "rough") errs.certification = "Required";
-
-    if (stoneType === "rough") {
-      if (!d("kpLicence").trim()) errs.kpLicence = "KP licence number required for rough";
-      if (!d("kpCountry").trim()) errs.kpCountry = "Issuing country required";
-    }
+    if (!d("clarity")) errs.clarity = "Required";
+    if (!d("certification")) errs.certification = "Required";
 
     if (!(form.elements.namedItem("consent") as HTMLInputElement)?.checked) errs.consent = "You must agree to the Terms and Privacy Policy";
-    if (stoneType === "rough" && !(form.elements.namedItem("declaration") as HTMLInputElement)?.checked) errs.declaration = "You must confirm the declaration";
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -82,40 +76,13 @@ export default function RequestPage() {
         </Field>
         <Field label="WhatsApp or Email" error={errors.contact}><input name="contact" className="field-input" placeholder="+267 or email@address" /></Field>
         <Field label="Type" error={errors.type}>
-          <select name="type" className="field-input" defaultValue="" onChange={(e) => setStoneType(e.target.value)}>
+          <select name="type" className="field-input" defaultValue="Polished" onChange={(e) => setStoneType(e.target.value)}>
             <option value="" disabled>Select...</option>
-            <option value="Rough">Rough</option><option value="Polished">Polished</option>
+            <option value="Polished">Polished diamond</option>
           </select>
         </Field>
 
-        {stoneType === "rough" ? (
-          <>
-            <Field label="Carat Range" group>
-              <div className="flex items-center gap-2">
-                <input name="caratMin" type="number" step="0.01" min="0.01" aria-label="Minimum carats" placeholder="Min" className="field-input w-full" />
-                <span className="text-[11px] text-muted">to</span>
-                <input name="caratMax" type="number" step="0.01" min="0.01" aria-label="Maximum carats" placeholder="Max" className="field-input w-full" />
-                <span className="text-[10px] text-muted">ct</span>
-              </div>
-            </Field>
-            <Field label="Color" error={errors.color}>
-              <input name="color" className="field-input" placeholder="e.g. Near colourless, D, Yellowish" />
-            </Field>
-            <Field label="Notes"><textarea name="notes" rows={3} className="field-input resize-none" placeholder="Category preference, crystal form, clarity notes, quantity..." /></Field>
-
-            <div className="border border-border p-3 bg-surface">
-              <p className="text-[11px] font-bold mb-2">Kimberley Process — Required for Rough Diamonds</p>
-              <div className="space-y-3">
-                <Field label="KP Import Licence Number" error={errors.kpLicence}>
-                  <input name="kpLicence" className="field-input" placeholder="e.g. KP-BW-2026-0042" />
-                </Field>
-                <Field label="KP Licence Issuing Country" error={errors.kpCountry}>
-                  <input name="kpCountry" className="field-input" placeholder="e.g. Belgium" />
-                </Field>
-              </div>
-            </div>
-          </>
-        ) : stoneType === "polished" ? (
+        {stoneType === "Polished" ? (
           <>
             <Field label="Shape" error={errors.shape}>
               <select name="shape" className="field-input" defaultValue="">
@@ -161,23 +128,11 @@ export default function RequestPage() {
           <label className="flex items-start gap-2 cursor-default">
             <input type="checkbox" name="consent" className="mt-0.5" />
             <span className="text-[10px] leading-relaxed">
-              I have read and agree to the <a href="/terms" target="_blank" className="underline">Terms of Use</a> and <a href="/privacy" target="_blank" className="underline">Privacy Policy</a> of HOUSEofAMES. I understand that my data will be processed in accordance with the Botswana Data Protection Act 2018.
+              I agree to the <a href="/terms" target="_blank" className="underline">Terms of Use</a> and have read the <a href="/privacy" target="_blank" className="underline">Privacy Policy</a> of HOUSEofAMES.
             </span>
           </label>
           {errors.consent && <p className="text-[10px] text-red-600 mt-1">{errors.consent}</p>}
         </div>
-
-        {stoneType === "rough" && (
-          <div>
-            <label className="flex items-start gap-2 cursor-default">
-              <input type="checkbox" name="declaration" className="mt-0.5" />
-              <span className="text-[10px] leading-relaxed">
-                I declare that the information provided in this request is true, complete, and accurate to the best of my knowledge. I hold a valid Kimberley Process import licence and understand that rough diamonds will only be sold against a valid KP certificate.
-              </span>
-            </label>
-            {errors.declaration && <p className="text-[10px] text-red-600 mt-1">{errors.declaration}</p>}
-          </div>
-        )}
 
         <button type="submit" disabled={submitting} className="w-full min-h-12 rounded-full bg-white text-[#0c3b2e] border border-[#0c3b2e]/15 shadow-sm text-[13px] font-medium mt-1 disabled:opacity-50">
           {submitting ? "Submitting..." : "Submit"}

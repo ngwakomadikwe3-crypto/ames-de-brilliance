@@ -195,7 +195,7 @@ export default function Landing() {
         <nav aria-label="Legal" className="lp-footer-links">
           <Link prefetch={false} href="/terms">Terms of Use</Link>
           <Link prefetch={false} href="/privacy">Privacy</Link>
-          <Link prefetch={false} href="/compliance">Compliance</Link>
+          <Link prefetch={false} href="/compliance">Our standards</Link>
           <span className="lp-language" data-landing-language><LanguageSetting menu /></span>
         </nav>
       </div>
