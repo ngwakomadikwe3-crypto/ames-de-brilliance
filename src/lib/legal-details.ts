@@ -8,7 +8,7 @@ export const LEGAL = {
   address: 'Gaborone, Botswana',   // the full street or plot address goes here
   email: '',                 // a mailbox that is read: customers and the regulator may write to it
   whatsapp: '+267 72 839 152',
-  updated: '18 December 2026',
+  updated: '19 December 2026',
 };
 export const contactLines = (l: typeof LEGAL = LEGAL): string[] => [
   l.registeredName && l.registeredName !== l.name ? `${l.registeredName}, trading as ${l.name}` : l.name,

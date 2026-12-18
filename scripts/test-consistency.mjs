@@ -75,3 +75,8 @@ test('soft goods and watches look like what they are: every roll keeps its grain
   const { predev, prebuild } = JSON.parse(read('package.json')).scripts;
   for (const s of [predev, prebuild]) assert.ok(s.indexOf('prepare-ostrich-leather') < s.indexOf('prepare-fine-leather') && s.includes('prepare-watch-depth'));
 });
+
+test('the House says who makes the jewellery: the company it works with, not itself (the owner, 19 Dec 2026)', () => {
+  for (const p of ['terms', 'compliance']) assert.match(read(`src/app/${p}/page.tsx`), /made and supplied by the jewellery company we work with/, p);
+  for (const [f, s] of sources) assert.ok(!/HOUSEofAMES (designs and )?makes|we make your piece/i.test(s), f);
+});
