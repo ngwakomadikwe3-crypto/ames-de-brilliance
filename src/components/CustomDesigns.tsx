@@ -22,7 +22,7 @@ import FittingHand from './FittingHand';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import SampleQuote from './SampleQuote';
 import { useAtelierLanguage } from './AtelierLanguage';
-import { designConfiguration, type CustomDesign, type DesignImage, type WearState } from '../lib/custom-designs';
+import { designConfiguration, type CustomDesign, type DesignImage, type WearState, whoFor } from '../lib/custom-designs';
 
 /** AVIF, then WebP, then the PNG master. Lazy unless it is the first thing on screen. */
 export function DesignPicture({ image, alt, eager, sizes = '(min-width: 760px) 360px, 50vw', style }: { image: DesignImage; alt: string; eager?: boolean; sizes?: string; style?: React.CSSProperties }) {
@@ -174,7 +174,7 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
       </div>
       <div className="flex flex-col items-center gap-1 px-0.5 pt-1">
         <p className="ames-piece-name" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 22, color: '#ffffff' }}>{t(design.name)}</p>
-        <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}</span>
+        <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}<span data-who-for-tile>{' · '}{t(whoFor(design))}</span></span>
       </div>
     </button>
     {design.fresh && <span data-new-design className="pointer-events-none absolute left-2 top-2 z-10 rounded-full border border-white/50 px-2.5 py-0.5" style={{ fontSize: 11, color: '#ffffff' }}>{t('New')}</span>}

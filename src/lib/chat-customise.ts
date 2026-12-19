@@ -3,7 +3,7 @@
 // and the app turns it into one of the house designs with those choices, ready to see in 3D and to save. Every choice
 // is checked against the design's own options, so nothing is invented. A follow-up ("make it platinum", "and a pear
 // cut") changes the piece the customer is already designing. Dependency-light (the tests import it directly).
-import { CUSTOM_DESIGNS, designConfiguration, type CustomDesign, type DesignOption } from './custom-designs';
+import { CUSTOM_DESIGNS, designConfiguration, genders, type CustomDesign, type Gender, type DesignOption } from './custom-designs';
 
 export interface ChatCustomisation {
   code: string;                      // the design's code
@@ -46,6 +46,9 @@ const KINDS: [RegExp, CustomDesign['category']][] = [[/ rings? /, 'ring'], [/ ea
 const WEARER: [RegExp, 'girls' | 'boys' | 'women' | 'men'][] = [[/ (daughter|girl|niece|granddaughter|little girl)(?:'s|s)? /, 'girls'], [/ (son|boy|nephew|grandson|little boy)(?:'s|s)? /, 'boys'],
   [/ (grandmother|grandma|granny|nkuku|mme mogolo)(?:'s|s)? /, 'women'], [/ (grandfather|grandpa|rremogolo)(?:'s|s)? /, 'men']];
 
+const GROWN: [RegExp, Gender][] = [[/ (husband|boyfriend|fianc[eé]|father|dad|brother|uncle|man|men|mens|him|gentleman|groom)(?:'s|s)? /, 'men'],
+  [/ (wife|girlfriend|fianc[eé]e|mother|mum|mom|sister|aunt|woman|women|womens|her|lady|ladies|bride)(?:'s|s)? /, 'women']];
+
 const METALS: [RegExp, string][] = [[/ platinum /, 'Platinum'], [/ white gold /, '18k white gold'], [/ (rose|pink|red) gold /, '18k rose gold'],
   [/ (yellow )?gold /, '18k yellow gold'], [/ (sterling )?silver /, '925 silver, rhodium plated']];
 const CUTS = ['round', 'oval', 'cushion', 'princess', 'emerald', 'pear', 'marquise', 'asscher', 'radiant', 'heart'];
@@ -65,6 +68,9 @@ function findDesign(text: string): CustomDesign | null {
   }
   const kind = KINDS.find(([re]) => re.test(text))?.[1];
   if (!kind) return null;
+  // a grown man or woman: the general design usually made for them ("a watch for my husband", "a ring for her")
+  const adult = wearer ? null : GROWN.find(([re]) => re.test(text))?.[1];
+  if (adult) { const general = CUSTOM_DESIGNS.filter(d => d.category === kind && !d.audience && genders(d).includes(adult)); const d = general.find(x => genders(x).length === 1) ?? general[0]; if (d) return d; }
   return (wearer && CUSTOM_DESIGNS.find(d => d.category === kind && d.wearer === wearer)) || CUSTOM_DESIGNS.find(d => d.category === kind && !d.audience) || null;
 }
 

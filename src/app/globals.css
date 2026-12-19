@@ -1069,6 +1069,11 @@ body:has(.ames-account-shell) > footer { display: none; }
 .ames-app-shell [data-boutique-panel]:has(:is([data-piece-of-week],[data-wishlist-news])) [data-boutique-scroll] { padding-bottom:88px; }
 /* Kids and Seniors open on their wearer switch (Girls/Boys, Women/Men): it sits below the page tabs, not under them */
 .ames-app-shell .ames-compact-collection:first-child:has([data-wearer-option]) { padding-top:clamp(92px,13dvh,112px); }
+/* the other tabs open on who it is for (age, then gender), below the page tabs too; a featured piece then fills what is left */
+.ames-app-shell [data-who-for] { padding-top:clamp(92px,13dvh,112px); }
+.ames-app-shell [data-featured-piece] [data-who-for] ~ .ames-compact-collection[data-boutique-group] { height:calc(100% - clamp(92px,13dvh,112px) - 100px); }
+.ames-app-shell [data-featured-piece] [data-who-for] ~ .ames-compact-collection[data-custom-designs] { height:auto; }
+.ames-app-shell [data-featured-piece] [data-who-for] ~ .ames-compact-collection > .grid > .relative > span.absolute { top:8px; }
 /* on a phone the bar stops short of the page-turn corner, so its × is never under the corner */
 @media (max-width:640px) { [data-piece-of-week] { width:auto; margin-left:1rem; margin-right:3.75rem; } }
 .ames-app-shell [data-featured-piece] .ames-piece-tile .ames-piece-image { flex:1 1 auto; height:auto; min-height:80px; }

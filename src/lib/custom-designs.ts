@@ -568,9 +568,44 @@ export const designsForWearer = (wearer: Wearer) => KINDS
   .map(kind => ({ ...kind, designs: CUSTOM_DESIGNS.filter(d => d.wearer === wearer && d.category === kind.key) }))
   .filter(kind => kind.designs.length > 0);
 
+/** Who each general design is usually made for (the owner, 19 Dec 2026: "categorize all jewelry by gender and age"). A design
+ *  not listed here suits women and men alike. A guide for browsing only: anyone may order any piece. The house's to change. */
+const FOR_WOMEN = new Set(['W3', 'W4', 'B2', 'B3', 'B5', 'B6', 'N1', 'N2', 'N3', 'N5', 'N6', 'E1', 'E2', 'E4', 'E5', 'R1', 'R2', 'R7', 'R8', 'R9', 'R10', 'R13', 'A4',
+  'demo-pave-solitaire', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace']);
+const FOR_MEN = new Set(['W5', 'R5', 'A3']);
+export type Age = 'adults' | 'kids' | 'seniors';
+export type Gender = 'women' | 'men';
+export const AGES: { key: Age; label: string }[] = [{ key: 'adults', label: 'Adults' }, { key: 'kids', label: 'Kids' }, { key: 'seniors', label: 'Seniors' }];
+/** The gender choices for an age, in its own words. */
+export const gendersFor = (age: Age): { key: 'all' | Gender; label: string }[] => age === 'kids'
+  ? [{ key: 'all', label: 'All' }, { key: 'women', label: 'Girls' }, { key: 'men', label: 'Boys' }]
+  : [{ key: 'all', label: 'All' }, { key: 'women', label: 'Women' }, { key: 'men', label: 'Men' }];
+/** The genders a piece is shown under: one, or both. Takes a design or a Boutique piece's asset id. */
+export function genders(d: Pick<CustomDesign, 'code' | 'wearer'>): Gender[] {
+  if (d.wearer) return [d.wearer === 'girls' || d.wearer === 'women' ? 'women' : 'men'];
+  return FOR_WOMEN.has(d.code) ? ['women'] : FOR_MEN.has(d.code) ? ['men'] : ['women', 'men'];
+}
+export const ageOf = (d: Pick<CustomDesign, 'audience'>): Age => d.audience ?? 'adults';
+/** "Women", "Men", "Women and men", "Girls", "Boys": said under each tile. */
+export const whoFor = (d: Pick<CustomDesign, 'code' | 'wearer' | 'audience'>) => {
+  const g = genders(d), names = gendersFor(ageOf(d)).filter(x => g.includes(x.key as Gender)).map(x => x.label);
+  return names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()}` : names[0];
+};
+
+/** The Accessories tab's shelves, in order: what is worn, what goes with a suit, what hangs on a bag, what keeps watches. */
+export const ACCESSORY_SHELVES: { label: string; codes: string[] }[] = [
+  { label: 'Brooches and hair', codes: ['A2', 'A4'] }, { label: 'For a suit', codes: ['A3', 'S8'] },
+  { label: 'For bags and keys', codes: ['A5'] }, { label: 'For your watches', codes: ['A1'] },
+];
+
 /** A Boutique tab's designs: Kids and Seniors gather their own; the other tabs show the general designs. */
 /** One category's designs, the new ones first. */
 export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience)
+  .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
+/** One category's designs for an age and a gender. Cufflinks are sold with the accessories, and suit any grown man. */
+export const designsFor = (category: string, age: Age, gender: 'all' | Gender) => CUSTOM_DESIGNS
+  .filter(d => (d.category === category || category === 'accessory' && d.category === 'cufflinks') && (ageOf(d) === age || d.category === 'cufflinks' && age === 'adults')
+    && (gender === 'all' || genders(d).includes(gender)))
   .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
 
 /** Every render a design should have, and which are still to come (shown to staff, never faked for customers). */

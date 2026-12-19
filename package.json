@@ -54,6 +54,7 @@
     "test:creation": "node --experimental-strip-types --test scripts/test-creation.mjs",
     "test:deposit": "node --experimental-strip-types --test scripts/test-deposit.mjs",
     "test:watches": "node --test scripts/test-watches.mjs",
+    "test:who-for": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-who-for.mjs",
     "test:landing": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-landing.mjs",
     "test:studio-finish": "node --test scripts/test-studio-finish.mjs",
     "test:try-on-off": "node --test scripts/test-try-on-off.mjs",

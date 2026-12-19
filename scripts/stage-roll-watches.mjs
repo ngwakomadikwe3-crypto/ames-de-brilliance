@@ -18,7 +18,11 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 export const STAGED = 'Staged watches', BOLSTERS = 'Watch bolsters';
 const WATCH = 'public/atelier/designs/W1/W1-classic-pave-watch.glb';
 // mm, from scripts/ames-pieces/watch-case.mjs: pillow pitch, the lining's inner radius, the lid's lining radius
-const PITCH = 70, LINING = 44.5, LID_INNER = 45.4, BOLSTER_LEN = 56;
+const LINING = 44.5, LID_INNER = 45.4;
+// one cushion a watch, together filling the roll from end wall to end wall (the owner, 19 Dec 2026: "fit the cushion and
+// watch nicely inside the watch roll"; a 56 mm cushion had stood loose in an 86 mm room): the room inside is 70 mm a watch
+// and 14.4 more, less half a millimetre at each end
+const pitchOf = count => (70 * count + 13.4) / count, GAP = .5;
 const TILT = -90 * Math.PI / 180, Q = [Math.sin(TILT / 2), 0, 0, Math.cos(TILT / 2)];   // dial (+z) up (+y); 12 o'clock to the back
 
 const drop = (node) => { const all = []; node.traverse(n => all.push(n)); all.forEach(n => n.dispose()); };
@@ -48,8 +52,8 @@ function vertices(node) {
  *  running out from under the bracelet, a piped seam at each end and a round end panel gathered into it. room(u, k) is
  *  how far out the suede may come there before it meets the watch. In the roll root's millimetres. */
 const noise = k => { const v = Math.sin(k * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-function bolster(x0, section, yc, room) {
-  const NT = 252, TAU = 2 * Math.PI, half = BOLSTER_LEN / 2, SEAM = half - 4.5, CORD = .85;
+function bolster(x0, section, yc, room, len) {
+  const NT = 252, TAU = 2 * Math.PI, half = len / 2, SEAM = half - 3.1, CORD = .85;
   const at = t => { const q = ((t / TAU) % 1 + 1) % 1 * section.length, k = Math.floor(q), f = q - k; return section[k % section.length] * (1 - f) + section[(k + 1) % section.length] * f; };
   // the creases: about twenty-six soft folds round the sleeve, each with its own place, depth and reach, a different set per side
   const folds = [-1, 1].map(side => Array.from({ length: 26 }, (_, k) => { const n = q => noise(k * 7 + q + side * 91);
@@ -59,10 +63,15 @@ function bolster(x0, section, yc, room) {
   const BAND = 9.5;                                                     // half the bracelet's width, where the sleeve is held
   const radius = (u, t) => {
     const a = Math.abs(u), v = Math.min(1, Math.max(0, (a - BAND) / (SEAM - BAND)));
-    const full = 3.1 * Math.sin(Math.PI * Math.min(1, v * .92 + .02)) ** .7 * (a > BAND ? 1 : 0);      // stuffed either side
+    // stuffed either side of the bracelet until it meets the lining all round, front, back and beneath; above, it rises
+    // beside the case and no higher, so the lid closes over it
+    const sy = Math.sin(t), wall = -yc * sy + Math.sqrt(Math.max(0, (LINING - .5) ** 2 - (yc * Math.cos(t)) ** 2)), ease = q => { const c = Math.min(1, Math.max(0, q)); return c * c * (3 - 2 * c); };
+    // the filled shape: the lining's round below, a level, softly rounded top; the two run into each other with no edge
+    const TOP = 14, over = sy > .02 ? (TOP - yc) / sy : 1e4, shape = (wall ** -4.5 + over ** -4.5) ** (-1 / 4.5), shoulder = ease((a - BAND) / 15);
+    const full = Math.max(0, shape + .4 - at(t)) * shoulder - 3.2 * Math.max(0, (a - (SEAM - 8)) / 8) ** 2.2;
     const lump = .35 * Math.sin(2 * t + u * .11 + 1.3) + .28 * Math.sin(3 * t - u * .17) + .2 * Math.sin(5 * t + u * .23 + .6);
     const gather = v > .55 ? .2 * ((v - .55) / .45) ** 2 * Math.sin(38 * t + 2.4 * Math.sin(5 * t)) : 0;  // drawn into the piping
-    const r = at(t) + full + lump * Math.min(1, a / BAND) - crease(u, t, BAND) - gather - .9 * v ** 6;
+    const r = at(t) + full + lump * Math.min(1, a / BAND) - 1.15 * crease(u, t, BAND) - gather;
     return Math.min(r, room(u, t));
   };
   const P = [], UV = [], I = [], N = [];
@@ -77,11 +86,11 @@ function bolster(x0, section, yc, room) {
     for (let i = 0; i <= nu; i++) for (let m = 0; m < 3; m++) { const a = i * r * 3 + m, b = a + NT * 3; acc[a] = acc[b] = acc[a] + acc[b]; }   // the sleeve closes without a line
     for (let q = 0; q < acc.length; q += 3) { const l = Math.hypot(acc[q], acc[q + 1], acc[q + 2]) || 1; N.push(acc[q] / l, acc[q + 1] / l, acc[q + 2] / l); } for (const q of own) I.push(q); };
   const mean = section.reduce((q, v) => q + v, 0) / section.length, ring = (u, t, rad) => [x0 + u, yc + rad * Math.sin(t), rad * Math.cos(t)];
-  patch(104, (f, t) => { const u = -SEAM + 2 * SEAM * f; return ring(u, t, radius(u, t)); }, (f, t) => [(-SEAM + 2 * SEAM * f) / 256 + .5, t * mean / 256 + .5], true);
+  patch(150, (f, t) => { const u = -SEAM + 2 * SEAM * f; return ring(u, t, radius(u, t)); }, (f, t) => [(-SEAM + 2 * SEAM * f) / 256 + .5, t * mean / 256 + .5], true);
   for (const side of [-1, 1]) {
     const edge = t => radius(side * SEAM, t);
     // the end panel: pulled in at the seam, full in the middle, gathers running in from the edge
-    patch(26, (f, t) => { const r = edge(t) * (1 - f), swell = 4.1 * Math.sin(Math.PI / 2 * Math.min(1, f * 1.5)) ** .75, pleat = .4 * Math.max(0, 1 - f * 2.6) ** 1.5 * Math.min(1, f * 12) * Math.sin(38 * t + 2.4 * Math.sin(5 * t));
+    patch(26, (f, t) => { const r = edge(t) * (1 - f), swell = 2.7 * Math.sin(Math.PI / 2 * Math.min(1, f * 1.5)) ** .75, pleat = .4 * Math.max(0, 1 - f * 2.6) ** 1.5 * Math.min(1, f * 12) * Math.sin(38 * t + 2.4 * Math.sin(5 * t));
       return ring(side * (SEAM + swell + pleat), t, r); }, (f, t) => [edge(t) * (1 - f) * Math.cos(t) / 256 + .5, edge(t) * (1 - f) * Math.sin(t) / 256 + .25], side > 0);
     // the piping: a covered cord sewn round the seam
     patch(12, (f, t) => { const a = TAU * f, calm = [-3, -2, -1, 0, 1, 2, 3].reduce((q, o) => q + edge(t + o * .055), 0) / 7, out = Math.min(calm + .25, room(side * SEAM, t) - CORD); return ring(side * (SEAM + .15 + CORD * Math.cos(a)), t, out + CORD * Math.sin(a)); }, (f, t) => [f * .02 + .1, t * mean / 256], side < 0);
@@ -114,7 +123,7 @@ for (const file of files) {
 
   let first, fit;
   for (let i = 0; i < count; i++) {
-    const x = (i - (count - 1) / 2) * PITCH, holder = doc.createNode(`${STAGED} ${i + 1}`).setRotation(Q).setTranslation([x, 0, 0]);
+    const x = (i - (count - 1) / 2) * pitchOf(count), holder = doc.createNode(`${STAGED} ${i + 1}`).setRotation(Q).setTranslation([x, 0, 0]);
     staged.addChild(holder);
     for (const part of [...(i ? first : watchRoot).listChildren()]) {
       const node = i ? cloneTree(doc, part) : part, e = { ...node.getExtras() };
@@ -148,10 +157,10 @@ for (const file of files) {
         for (const du of [-2, 0, 2]) for (const dk of [-1, 0, 1]) r = Math.min(r, near2.get(key(u + du, k + dk)) ?? Infinity);
         const sy = Math.sin(t), wall = -yc * sy + Math.sqrt(Math.max(0, (LINING - .5) ** 2 - (yc * Math.cos(t)) ** 2)); return Math.min(r - .3, wall); };
       // eased: the least of each neighbourhood, then its mean, so the suede never steps and never comes closer than it may
-      const NU = 61, NA = 144, W = 3, grid = Array.from({ length: NU }, (_, i) => Array.from({ length: NA }, (_, j) => Math.min(LINING, raw(i - 30, j / NA * 2 * Math.PI))));
+      const NU = 95, NA = 144, W = 3, grid = Array.from({ length: NU }, (_, i) => Array.from({ length: NA }, (_, j) => Math.min(LINING, raw(i - 47, j / NA * 2 * Math.PI))));
       const pass = (g, f) => g.map((row, i) => row.map((_, j) => { const q = []; for (let a = -W; a <= W; a++) for (let b = -W; b <= W; b++) q.push(g[Math.min(NU - 1, Math.max(0, i + a))][(j + b + NA) % NA]); return f(q); }));
       const easy = pass(pass(grid, q => Math.min(...q)), q => q.reduce((a, b) => a + b, 0) / q.length);
-      const room = (u, t) => { const a = Math.min(NU - 1.001, Math.max(0, u + 30)), b = ((t / (2 * Math.PI) % 1 + 1) % 1) * NA, i = Math.floor(a), j = Math.floor(b) % NA, f = a - i, g = b - Math.floor(b), k = (j + 1) % NA;
+      const room = (u, t) => { const a = Math.min(NU - 1.001, Math.max(0, u + 47)), b = ((t / (2 * Math.PI) % 1 + 1) % 1) * NA, i = Math.floor(a), j = Math.floor(b) % NA, f = a - i, g = b - Math.floor(b), k = (j + 1) % NA;
         return (easy[i][j] * (1 - g) + easy[i][k] * g) * (1 - f) + (easy[i + 1][j] * (1 - g) + easy[i + 1][k] * g) * f; };
       fit = { lift, section, yc, room, a: Math.max(...section), b: (top - bottom) / 2, gap: [Math.min(...gap), gap.reduce((q, v) => q + v, 0) / NT] };
     }
@@ -161,7 +170,7 @@ for (const file of files) {
 
   // The bolsters, one a watch, in a taupe suede.
   const mesh = doc.createMesh('Suede watch bolsters'), buf = doc.getRoot().listBuffers()[0];
-  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * PITCH, fit.section, fit.yc, fit.room));
+  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * pitchOf(count), fit.section, fit.yc, fit.room, pitchOf(count) - GAP));
   const P = [], N = [], UV = [], I = []; let off = 0;
   for (const g of parts) { for (const [to, from, add] of [[P, g.P, 0], [N, g.N, 0], [UV, g.UV, 0], [I, g.I, off]]) for (const q of from) to.push(q + add); off += g.P.length / 3; }
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);

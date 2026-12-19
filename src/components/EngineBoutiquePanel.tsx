@@ -27,7 +27,7 @@ import { DropHint } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
-import { CUSTOM_DESIGNS, WEARERS, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
+import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, genders, gendersFor, type Age, type CustomDesign, type Gender, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
 import CreationCarousel, { type Creation } from './CreationCarousel';
@@ -164,6 +164,16 @@ function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedColle
   );
 }
 
+/** One row of choices as a pill (age, gender): the same control as Kids' and Seniors' halves. */
+function WhoRow<T extends string>({ label, name, choices, value, onPick }: { label: string; name: string; choices: { key: T; label: string }[]; value: T; onPick: (key: T) => void }) {
+  const { t } = useAtelierLanguage();
+  return <div role="radiogroup" aria-label={t(label)} data-who={name} className="flex w-max max-w-full rounded-full p-1" style={{ border: '1px solid rgba(255,255,255,0.35)' }}>
+    {choices.map(c => { const on = c.key === value;
+      return <button key={c.key} type="button" role="radio" aria-checked={on} data-who-option={c.key} onClick={() => onPick(c.key)}
+        className="rounded-full px-4 py-1.5" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 14, minWidth: 78, background: on ? '#ffffff' : 'transparent', color: on ? '#0c3b2e' : '#ffffff' }}>{t(c.label)}</button>; })}
+  </div>;
+}
+
 export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAskSame, onAskDesign }: { highlightAssetId: string | null; openDesign?: { id: number; code: string; choice: Record<string, string> } | null; onAskSame: (piece: BoutiquePiece) => void; onAskDesign?: (design: { code: string; name: string }) => void }) {
   const {t}=useAtelierLanguage();
   const [pieces, setPieces] = useState<BoutiquePiece[]>(() => (housePieces as BoutiquePiece[]).filter(piece => showCustomerJewelry(piece.assetId)));
@@ -173,6 +183,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   const [design, setDesign] = useState<CustomDesign | null>(null);
   // Kids and Seniors each split in two (girls and boys, women and men): the half being browsed, per tab
   const [wearer, setWearer] = useState<Record<'kids' | 'seniors', Wearer>>({ kids: 'girls', seniors: 'women' });
+  // every other jewellery tab is sorted by age and gender (19 Dec 2026); the choice is kept from tab to tab
+  const [age, setAge] = useState<Age>('adults'), [gender, setGender] = useState<'all' | Gender>('all');
   const [designChoice, setDesignChoice] = useState<Record<string, string> | undefined>();   // a design opened from a wishlist or shared link, in its choices
   const wishlist = useWishlist();
   useWishlistPriceWatch();
@@ -252,7 +264,10 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
     const d = openDesign && CUSTOM_DESIGNS.find(x => x.code === openDesign.code);
     if (d && openDesign) queueMicrotask(() => { setMenu(false); setCategory(d.audience ?? d.category); setCollection(null); setSelected(null); setDesignChoice(readChoice(JSON.stringify(openDesign.choice), d.options)); setDesign(d); });
   }, [openDesign]);
-  const filtered = boutiqueByCategory(pieces, category);
+  const sorted = BOUTIQUE_CATEGORIES.some(c => c.key === category) && !['collections', 'kids', 'seniors'].includes(category);
+  const shown = sorted ? designsFor(category, age, gender) : [];
+  // the ready pieces are all for adults; a jeweller's own listing says nothing of gender, so it shows under both
+  const filtered = boutiqueByCategory(pieces, category).filter(p => !sorted || age === 'adults' && (gender === 'all' || genders({ code: p.assetId }).includes(gender)));
   const groups = boutiqueGroups(filtered);
   const menuRef = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null);
   // a tap anywhere outside the category list closes it
@@ -281,7 +296,11 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
         onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : undefined}
         onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
-        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-featured-design={category !== 'collections' && groups.length === 0 && designsInCategory(category).length === 1 || undefined} data-boutique-scroll>
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
+          {sorted && <div data-who-for className="flex flex-col items-center gap-2 px-4 pb-2 pt-4">
+            <WhoRow label="Age" name="age" choices={AGES} value={age} onPick={setAge} />
+            <WhoRow label="Who it is for" name="gender" choices={gendersFor(age)} value={gender} onPick={setGender} />
+          </div>}
           {category === 'wishlist' && <WishlistView onOpen={openWish} />}
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
             <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
@@ -291,7 +310,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
             <h3 className="mb-3 mt-6 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Or begin with a house collection')}</h3>
             <div className="grid gap-4 sm:grid-cols-2">{activeCollections().map(c => <CollectionCard key={c.id} entry={c} onOpen={() => setCollection(c)} />)}</div>
           </section>}
-          {category !== 'collections' && category !== 'wishlist' && groups.length === 0 && designsInCategory(category).length === 0 && <div className="h-full flex items-center justify-center px-8 text-center" style={{ color: '#ffffff', fontSize: 13 }}>No pieces in this category yet.</div>}
+          {category !== 'collections' && category !== 'wishlist' && groups.length === 0 && (sorted ? shown : designsInCategory(category)).length === 0 && <div data-none-yet className="flex items-center justify-center px-8 py-16 text-center" style={{ color: '#ffffff', fontSize: 14 }}>{t('Nothing here yet for this choice. Try another age, or choose All.')}</div>}
           {groups.map((group, index) => <section key={`${category}-${index}`} data-boutique-group={index}
             className="ames-compact-collection px-4 sm:px-8 mx-auto"
             style={{ maxWidth: 760 }}>
@@ -312,11 +331,14 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
               </div>
             </div>)}
           </section>}
-          {category !== 'kids' && category !== 'seniors' && designsInCategory(category).length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
-            <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Made to order')}</h3>
-            <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-              {designsInCategory(category).map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
-            </div>
+          {shown.length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
+            {(category === 'accessory' ? ACCESSORY_SHELVES.map(x => ({ label: x.label, designs: x.codes.flatMap(c => shown.filter(d => d.code === c)) })) : [{ label: 'Made to order', designs: shown }])
+              .filter(shelf => shelf.designs.length > 0).map(shelf => <div key={shelf.label} data-shelf={shelf.label} className="mb-8">
+                <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t(shelf.label)}</h3>
+                <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
+                  {shelf.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
+                </div>
+              </div>)}
           </section>}
         </div>
       </>}

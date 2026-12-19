@@ -31,7 +31,7 @@ test('every roll (6 leathers x 1-4 pillows) carries one watch a pillow, in one g
 
 test('the cushion is solid: its faces look outward (inside out, one saw through it to its far wall)', () => {
   const src = readFileSync('scripts/stage-roll-watches.mjs', 'utf8');
-  assert.match(src, /the cushion is inside out/); assert.match(src, /raw\(i - 30/);
+  assert.match(src, /the cushion is inside out/); assert.match(src, /raw\(i - 47/);
 });
 
 test('the Watch Roll design says what it stages; the viewer offers to take it out and put it back', () => {
