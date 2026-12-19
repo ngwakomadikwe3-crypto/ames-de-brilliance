@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 E3, and the watch roll A1): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 E3, the watch roll A1, and the new designs R11 R12 N3 B3 E4): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -9,7 +9,7 @@ import { RING_STONES } from './design-live';
 import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json' with { type: 'json' };
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1'
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'N3' | 'B3' | 'E4'
   | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
@@ -31,6 +31,8 @@ export interface CustomDesign {
   /** The design's own 3D model, when built. Until then the renders are the design. */
   glb: string | null;
   options: DesignOption[];
+  /** A new design: shown first in its category, and marked New. */
+  fresh?: boolean;
   /** Made for a particular wearer (Dec 2026): these appear under their own Boutique tab, Kids or Seniors. */
   audience?: 'kids' | 'seniors';
   /** Within Kids and Seniors, who it is for (Dec 2026: girls and boys, women and men, every kind of jewellery for each). */
@@ -335,6 +337,38 @@ const DESIGNS: CustomDesign[] = [
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['45 cm', '40 cm', '50 cm'] },
       { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
   },
+  // --- The new designs (the owner, 19 Dec 2026: "build the best new designs"): scripts/blender/order/moderns_to_app.py and
+  // scripts/blender/create_bold_chain.py. Each was checked for casting before it was shown here.
+  {
+    code: 'R11', name: 'The East West', category: 'ring', fresh: true, ...kids('R11', 'east-west-ring'),
+    summary: 'An emerald cut turned on its side, lying low across the finger, held all round in one even wall of polished metal that grows out of the band.',
+    alt: { front: 'The East West ring: an emerald cut set sideways in a polished bezel', back: 'The East West ring: the broad band narrowing under the hand' },
+    options: [METAL, RING_SIZE, { key: 'centre', label: 'Centre size', choices: ['1.5 ct', '1 ct', '2 ct'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'R12', name: 'The Dome', category: 'ring', fresh: true, ...kids('R12', 'dome-ring'),
+    summary: 'A bold, generous ring: the band swells into a smooth dome and one round stone sits down in it, inside a heavy polished collar.',
+    alt: { front: 'The Dome ring: a round stone in a wide domed band', back: 'The Dome ring: the band narrowing under the hand' },
+    options: [METAL, RING_SIZE, { key: 'centre', label: 'Centre size', choices: ['1 ct', '0.75 ct', '1.5 ct'] }, STONES, CENTRE_STONE],
+  },
+  {
+    code: 'N3', name: 'The Bold Chain', category: 'necklace', fresh: true, ...kids('N3', 'bold-chain'),
+    summary: 'Long oval links of solid metal, fullest at the front and easing toward the back. There is no clasp to see: one of the links opens on a small hinge.',
+    alt: { front: 'The Bold Chain necklace: long oval links, largest at the front', back: 'The Bold Chain necklace: the hinged link that opens it' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['45 cm', '42 cm', '50 cm', '55 cm'] }],
+  },
+  {
+    code: 'B3', name: 'The Ridge Cuff', category: 'bracelet', fresh: true, engravable: true, ...kids('B3', 'ridge-cuff'),
+    summary: 'A sculpted open cuff, broad at the front and slim at the ends, with a single ridge crossing it on the slant so the light breaks along one line.',
+    alt: { front: 'The Ridge Cuff: a broad open cuff with one slanting ridge', back: 'The Ridge Cuff: the open back, for sliding on' },
+    options: [METAL, WRIST],
+  },
+  {
+    code: 'E4', name: 'The Dome Hoops', category: 'earrings', fresh: true, ...kids('E4', 'dome-hoops'),
+    summary: 'A pair of sculpted hoops, full and rounded at the front and tapering to the ear, where a fine hinged wire closes them.',
+    alt: { front: 'The Dome Hoops: full, rounded hoops that taper to the ear', back: 'The Dome Hoops: the hinged ear wire' },
+    options: [METAL, { key: 'size', label: 'Size', choices: ['20 mm', '16 mm', '25 mm'] }],
+  },
 ];
 
 /** The look each design opens in (the owner, 19 Dec 2026: "too outdated all of it", "shiny fake silver"; every piece had
@@ -352,6 +386,11 @@ const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
   R8: { metal: '18k yellow gold', pair: 'Round and oval' },
   R9: { metal: '18k rose gold' },
   R10: { metal: '18k rose gold', cut: 'Cushion', accent: 'Morganite' },
+  R11: { metal: '18k yellow gold' },
+  R12: { metal: '18k yellow gold', accent: 'Aquamarine' },
+  N3: { metal: '18k yellow gold' },
+  B3: { metal: '18k yellow gold' },
+  E4: { metal: '18k yellow gold' },
   W1: { metal: '18k yellow gold' },
   W2: { metal: '18k rose gold' },
   B1: { metal: '18k yellow gold' },
@@ -400,7 +439,9 @@ export const designsForWearer = (wearer: Wearer) => KINDS
   .filter(kind => kind.designs.length > 0);
 
 /** A Boutique tab's designs: Kids and Seniors gather their own; the other tabs show the general designs. */
-export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience);
+/** One category's designs, the new ones first. */
+export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience)
+  .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
 
 /** Every render a design should have, and which are still to come (shown to staff, never faked for customers). */
 export function missingImages(design: CustomDesign) {

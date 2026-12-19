@@ -177,6 +177,7 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
         <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}</span>
       </div>
     </button>
+    {design.fresh && <span data-new-design className="pointer-events-none absolute left-2 top-2 z-10 rounded-full border border-white/50 px-2.5 py-0.5" style={{ fontSize: 11, color: '#ffffff' }}>{t('New')}</span>}
     <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" whole kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v4.webp`} setting={design.category}
       options={designConfiguration(design, Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])))} /></span>
     </div>

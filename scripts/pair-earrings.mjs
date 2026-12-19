@@ -7,14 +7,16 @@
 // shared by both earrings was prepared twice and the diamonds turned milky white). They share materials and keep
 // their part names, so Make it yours (the metal, the centre stone's "accent") changes both. Idempotent: a model
 // already in pairs is left as it is.
-//   node scripts/pair-earrings.mjs <glb> [<glb> ...]
+// --mirror: a hoop has a front, so the right one is turned the other way (x to -x), a true left and right.
+//   node scripts/pair-earrings.mjs [--mirror] <glb> [<glb> ...]
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-for (const file of process.argv.slice(2)) {
+const mirror = process.argv.includes('--mirror');
+for (const file of process.argv.slice(2).filter(a => a !== '--mirror')) {
   const doc = await io.read(file);
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   const roots = scene.listChildren();
@@ -45,7 +47,9 @@ for (const file of process.argv.slice(2)) {
     return n;
   };
   for (const [name, side] of [['Earring left', -1], ['Earring right', 1]]) {
-    const holder = doc.createNode(name).setTranslation([side * offset, 0, 0]).setRotation(rotation);
+    const holder = doc.createNode(name).setTranslation([side * offset, 0, 0])
+      // a turn of a about the upright becomes 180 - a: [0, sin(a/2), 0, cos(a/2)] with its sine and cosine exchanged
+      .setRotation(mirror && side > 0 ? [0, rotation[3], 0, rotation[1]] : rotation);
     const inner = copy(piece, side > 0); inner.setRotation([0, 0, 0, 1]);   // the holder carries the turn upright; the right earring gets its own meshes
     holder.addChild(inner); scene.addChild(holder);
   }

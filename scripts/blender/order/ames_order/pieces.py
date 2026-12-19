@@ -1085,6 +1085,9 @@ TEMPLATES = {'solitaire': solitaire, 'bezel': bezel, 'three_stone': three_stone,
 # the templates for children and older wearers (Dec 2026)
 from .young_and_golden import TEMPLATES as _YOUNG_AND_GOLDEN  # noqa: E402
 TEMPLATES.update(_YOUNG_AND_GOLDEN)
+# the new house designs (19 Dec 2026)
+from .moderns import TEMPLATES as _MODERNS  # noqa: E402
+TEMPLATES.update(_MODERNS)
 
 
 def build(spec):

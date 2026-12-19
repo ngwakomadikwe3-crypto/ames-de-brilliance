@@ -88,6 +88,8 @@ def export(code, title, spec, facing, path):
         root.rotation_euler = (math.pi / 2, 0, 0)
     elif facing == 'bangle':                # the house bangle's axis (the wrist) runs across the view
         root.rotation_euler = (0, 0, math.pi / 2)
+    elif facing == 'hoop':                  # as a hoop sits on the ear: its full front to the viewer, turned a little out
+        root.rotation_euler = (0, 0, math.radians(-58))
     root.scale = (.001, .001, .001)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
@@ -99,21 +101,25 @@ def export(code, title, spec, facing, path):
     return res, None
 
 
-repo = os.path.abspath(os.path.join(HERE, '../../..'))
-only = [a for a in sys.argv[1:] if a in DESIGNS]
-report_path = os.path.join(HERE, 'young_and_golden-report.json')
-report = json.load(open(report_path)) if os.path.exists(report_path) else {}   # a partial run keeps the others' results
-for code, (slug, title, spec, facing) in DESIGNS.items():
-    if only and code not in only:
-        continue
-    url = f'/atelier/designs/{code}/{code}-{slug}.glb'
-    try:
-        res, err = export(code, title, spec, facing, os.path.join(repo, 'public' + url))
-    except Exception as e:
-        import traceback; traceback.print_exc()
-        res, err = None, [str(e).splitlines()[-1][:200]]
-    if err:
-        print('FAIL', code, err, flush=True); report[code] = {'errors': err}; continue
-    report[code] = {'glb': url, 'weight_g': round(res['weight_chosen_g'], 2), 'stones': res['stones'], 'notes': res.get('notes', [])}
-    print('wrote', code, url, res['stones'], 'stones', round(res['weight_chosen_g'], 2), 'g', flush=True)
-json.dump(report, open(report_path, 'w'), indent=1)
+def run(designs, report_name, only=()):
+    repo = os.path.abspath(os.path.join(HERE, '../../..'))
+    report_path = os.path.join(HERE, report_name)
+    report = json.load(open(report_path)) if os.path.exists(report_path) else {}   # a partial run keeps the others' results
+    for code, (slug, title, spec, facing) in designs.items():
+        if only and code not in only:
+            continue
+        url = f'/atelier/designs/{code}/{code}-{slug}.glb'
+        try:
+            res, err = export(code, title, spec, facing, os.path.join(repo, 'public' + url))
+        except Exception as e:
+            import traceback; traceback.print_exc()
+            res, err = None, [str(e).splitlines()[-1][:200]]
+        if err:
+            print('FAIL', code, err, flush=True); report[code] = {'errors': err}; continue
+        report[code] = {'glb': url, 'weight_g': round(res['weight_chosen_g'], 2), 'stones': res['stones'], 'notes': res.get('notes', [])}
+        print('wrote', code, url, res['stones'], 'stones', round(res['weight_chosen_g'], 2), 'g', flush=True)
+    json.dump(report, open(report_path, 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    run(DESIGNS, 'young_and_golden-report.json', [a for a in sys.argv[1:] if a in DESIGNS])

@@ -28,9 +28,12 @@ const ALIASES: Record<string, string[]> = {
   R4: ['wedding band', 'wedding ring', 'plain band'], R5: ['signet ring', 'signet'], R6: ['bezel ring', 'bezel'],
   R7: ['trilogy', 'three stone', 'three stone ring', 'trinity ring'], R8: ['toi et moi', 'two stone', 'two stone ring', 'you and me ring'],
   R9: ['hidden halo'], R10: ['split band', 'split shank'], A1: ['watch roll', 'watch case', 'leather roll'],
+  R11: ['east west', 'east west ring', 'sideways emerald', 'sideways ring'], R12: ['dome ring', 'the dome', 'bombe ring', 'chunky ring', 'chunky gold ring', 'bold ring'],
+  N3: ['bold chain', 'chunky chain', 'gold chain', 'chain necklace', 'link necklace', 'chunky necklace'], B3: ['ridge cuff', 'sculpted cuff', 'cuff bracelet', 'gold cuff', 'cuff'],
+  E4: ['dome hoops', 'hoops', 'hoop earrings', 'huggies', 'chunky hoops'],
   K1: ['little star studs', 'star studs'], K2: ['first bangle', 'baby bangle'], K3: ['little heart', 'heart necklace', 'heart pendant'], K4: ['growing ring'],
   K5: ['first signet'], K6: ['explorer bangle'], K7: ['little shield', 'shield pendant'], K8: ['little dome studs', 'dome studs'],
-  S1: ['comfort band'], S2: ['easy cuff', 'cuff'], S3: ['lever back drop', 'lever back earrings', 'leverback'], S4: ['family ring', "mother's ring", 'mothers ring'],
+  S1: ['comfort band'], S2: ['easy cuff'], S3: ['lever back drop', 'lever back earrings', 'leverback'], S4: ['family ring', "mother's ring", 'mothers ring'],
   S5: ["gentleman's signet", 'gentlemans signet', 'mens signet', "men's signet"], S6: ["gentleman's cuff", 'gentlemans cuff', 'mens cuff', "men's cuff"], S7: ['medallion'], S8: ['cufflinks', 'cuff links'], S9: ['family pendant'],
 };
 // a kind of jewellery named without a design: the house's first design of that kind (for a child or an older wearer when the message says so)

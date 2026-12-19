@@ -1,0 +1,33 @@
+{
+ "R11": {
+  "glb": "/atelier/designs/R11/R11-east-west-ring.glb",
+  "weight_g": 11.33,
+  "stones": 1,
+  "notes": [
+   "east-west bezel: 1.00 mm wall all round, 0.70 mm lip above the girdle"
+  ]
+ },
+ "R12": {
+  "glb": "/atelier/designs/R12/R12-dome-ring.glb",
+  "weight_g": 16.82,
+  "stones": 1,
+  "notes": []
+ },
+ "B3": {
+  "glb": "/atelier/designs/B3/B3-ridge-cuff.glb",
+  "weight_g": 52.87,
+  "stones": 0,
+  "notes": [
+   "open cuff, no clasp: slides on from the side; the ends are rounded",
+   "664 sampled thin spots at the cuff's rolled edges (rounded, by design)"
+  ]
+ },
+ "E4": {
+  "glb": "/atelier/designs/E4/E4-dome-hoops.glb",
+  "weight_g": 7.73,
+  "stones": 0,
+  "notes": [
+   "ear wire: a separate hard wire on a hinge in production; shown closed"
+  ]
+ }
+}

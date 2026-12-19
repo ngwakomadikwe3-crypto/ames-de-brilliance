@@ -202,6 +202,17 @@ design('R9', 'The Hidden Halo', [('Metal', M), ('Centre size', SIZE5), ('Number 
 design('R10', 'The Split Band', [('Metal', M), ('Centre cut', ['Round', 'Cushion']), ('Centre size', SIZE5)] + STN + [('Centre stone', STONES)],
        ring(.28, 130, lambda o: CT[o['Centre size']]), free=20)
 
+# the new designs (Dec 2026): weights from scripts/blender/order/moderns-report.json and create_bold_chain.py
+design('R11', 'The East West', [('Metal', M), ('Centre size', ['1.5 ct', '1 ct', '2 ct'])] + STN + [('Centre stone', STONES)],
+       ring(11.33 / 15.5, 180, lambda o: CT[o['Centre size']]), free=20)
+design('R12', 'The Dome', [('Metal', M), ('Centre size', ['1 ct', '0.75 ct', '1.5 ct'])] + STN + [('Centre stone', STONES)],
+       ring(16.82 / 15.5, 180, lambda o: CT[o['Centre size']]), free=20)
+design('N3', 'The Bold Chain', [('Metal', M), ('Length', ['45 cm', '42 cm', '50 cm', '55 cm'])],
+       lambda o: retail(o['Metal'], 99.2 / 15.5 * int(o['Length'][:2]) / 45, 320, 0, 0))
+design('B3', 'The Ridge Cuff', [('Metal', M)], lambda o: retail(o['Metal'], 52.87 / 15.5, 240, 0, 0), free=8)
+design('E4', 'The Dome Hoops', [('Metal', M), ('Size', ['20 mm', '16 mm', '25 mm'])],
+       lambda o: retail(o['Metal'], 2 * 7.73 / 15.5 * {'20 mm': 1, '16 mm': .64, '25 mm': 1.56}[o['Size']], 140, 0, 0))
+
 # the Watch Roll: leather goods, priced as such
 design('A1', 'The Watch Roll', [('Leather', ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream']), ('Watches it holds', ['One watch', 'Two watches', 'Three watches', 'Four watches'])],
        lambda o: 180 + 45 * ['One watch', 'Two watches', 'Three watches', 'Four watches'].index(o['Watches it holds']))
