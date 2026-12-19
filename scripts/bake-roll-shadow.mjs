@@ -30,7 +30,7 @@ for (const f of readdirSync(dir).filter(n => n.endsWith('.glb') && n.includes(on
       for (let i = 0; i < P.getCount(); i++) { o.fromArray(P.getElement(i, [])).applyMatrix4(m); nn.fromArray(N.getElement(i, [])).transformDirection(nm); q.setFromUnitVectors(z, nn); ray.origin.copy(o).addScaledVector(nn, .35);
         let open = 0; for (const w of dirs) { ray.direction.copy(d.copy(w).applyQuaternion(q)); const hit = bvh.raycastFirst(ray, DoubleSide); open += hit && hit.distance < REACH ? (hit.distance / REACH) ** 1.5 * .6 : 1; }
         // light bounces about inside pale suede, so it never goes black
-        const v = Math.round(255 * ((n.getName() === 'Watch bolsters' ? .5 : .3) + (n.getName() === 'Watch bolsters' ? .5 : .7) * Math.pow(open / RAYS, .75))); col.set([v, v, v, 255], i * 4); }
+        const v = Math.round(255 * ((n.getName() === 'Watch bolsters' ? .34 : .3) + (n.getName() === 'Watch bolsters' ? .66 : .7) * Math.pow(open / RAYS, .75))); col.set([v, v, v, 255], i * 4); }
       out.push(col); }
     cache.set(size, out); lid.setRotation(rest);
   }

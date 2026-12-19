@@ -9,11 +9,15 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from young_and_golden_to_app import D, run  # noqa: E402
 
+C = lambda **k: D(two_colours=True, **k)   # noqa: E731  the centre stone and the others take their own colours
+ROUND = lambda mm: {'cut': 'ROUND', 'stone': 'DIAMOND', 'size': mm}   # noqa: E731
 DESIGNS = {
-    'R11': ('east-west-ring', 'The East West', D(piece='east_west', size='N', stone={'cut': 'EMERALD', 'stone': 'DIAMOND', 'size': 8.0}), 'ring'),
-    'R12': ('dome-ring', 'The Dome', D(piece='dome_ring', size='N', stone={'cut': 'ROUND', 'stone': 'DIAMOND', 'size': 6.5}), 'ring'),
-    'B3': ('ridge-cuff', 'The Ridge Cuff', D(piece='ridge_cuff', cuff={'inner_w': 60.0, 'inner_h': 48.0, 'gap': 26.0, 'broad': 21.0, 'slim': 8.0, 'thickness': 1.05, 'ridge': 2.2}), 'bangle'),
-    'E4': ('dome-hoops', 'The Dome Hoops', D(piece='dome_hoop', hoop={'r': 8.2, 'width': 7.2, 'thickness': 3.8}), 'hoop'),
+    'R11': ('horizon-ring', 'The Horizon', C(piece='horizon', size='N', stone={'cut': 'EMERALD', 'stone': 'DIAMOND', 'size': 7.4}), 'ring'),
+    'R12': ('night-sky-ring', 'The Night Sky', C(piece='night_sky', size='N', stone=ROUND(5.2)), 'ring'),
+    'R13': ('cluster-ring', 'The Cluster', C(piece='cluster', size='N', stone={'cut': 'OVAL', 'stone': 'DIAMOND', 'size': 8.0}), 'ring'),
+    'B3': ('river-cuff', 'The River Cuff', C(piece='river_cuff', stone=ROUND(5.5)), 'bangle'),
+    'E4': ('graduated-hoops', 'The Graduated Hoops', C(piece='grad_hoop', stone=ROUND(3.8)), 'hoop'),
+    'E5': ('long-drop', 'The Long Drop', C(piece='long_drop', stone={'cut': 'EMERALD', 'stone': 'DIAMOND', 'size': 9.0}), 'stud'),
 }
 
 if __name__ == '__main__':

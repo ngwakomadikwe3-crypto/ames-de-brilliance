@@ -43,26 +43,49 @@ function vertices(node) {
   walk(node, false); return out;
 }
 
-/** A soft suede bolster along x, with cushioned ends. Its section is the inside of the bracelet itself (section: the
- *  radius every 5 degrees about the loop's centre), so the bracelet lies on the suede all the way round, as a watch
- *  fastened over a cushion does, and the case rests on its top. In the roll root's millimetres. */
-function bolster(x0, section, yc) {
-  const NX = 40, NT = 72, END = 9, len = BOLSTER_LEN, P = [], UV = [], I = [];
-  const mean = section.reduce((q, v) => q + v, 0) / section.length;
-  for (let i = 0; i <= NX; i++) {
-    const u = -len / 2 + len * i / NX, d = Math.max(0, Math.abs(u) - (len / 2 - END)) / END, s = Math.sqrt(Math.max(0, 1 - d * d)) * .985 + .015;
-    for (let j = 0; j <= NT; j++) {
-      const t = 2 * Math.PI * j / NT;
-      const rad = section[j % NT] * s; P.push(x0 + u, yc + rad * Math.sin(t), rad * Math.cos(t)); UV.push(u / 256 + .5, (t * mean) / 256 + .5);
-    }
+/** A stuffed suede cushion along x (the owner, 19 Dec 2026: "the cushion inside is not realistic"; it had been one smooth
+ *  drum). Made as a saddler makes one: a sleeve drawn tight where the bracelet holds it and full on either side, creases
+ *  running out from under the bracelet, a piped seam at each end and a round end panel gathered into it. room(u, k) is
+ *  how far out the suede may come there before it meets the watch. In the roll root's millimetres. */
+const noise = k => { const v = Math.sin(k * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+function bolster(x0, section, yc, room) {
+  const NT = 252, TAU = 2 * Math.PI, half = BOLSTER_LEN / 2, SEAM = half - 4.5, CORD = .85;
+  const at = t => { const q = ((t / TAU) % 1 + 1) % 1 * section.length, k = Math.floor(q), f = q - k; return section[k % section.length] * (1 - f) + section[(k + 1) % section.length] * f; };
+  // the creases: about twenty-six soft folds round the sleeve, each with its own place, depth and reach, a different set per side
+  const folds = [-1, 1].map(side => Array.from({ length: 26 }, (_, k) => { const n = q => noise(k * 7 + q + side * 91);
+    return { t: (k + .75 * (n(1) - .5)) / 26 * TAU, w: .045 + .05 * n(2), d: .35 + .75 * n(3) ** 1.5, reach: 5 + 9 * n(4), lean: (n(5) - .5) * .02 }; }));
+  const crease = (u, t, from) => { let q = 0; const a = Math.abs(u) - from; for (const f of folds[u < 0 ? 0 : 1]) { let g = t - f.t - f.lean * a; g -= TAU * Math.round(g / TAU);
+    const along = Math.max(0, 1 - Math.abs(a - 1.5) / f.reach); q += f.d * Math.exp(-((g / f.w) ** 2)) * along * along * (3 - 2 * along); } return q; };
+  const BAND = 9.5;                                                     // half the bracelet's width, where the sleeve is held
+  const radius = (u, t) => {
+    const a = Math.abs(u), v = Math.min(1, Math.max(0, (a - BAND) / (SEAM - BAND)));
+    const full = 3.1 * Math.sin(Math.PI * Math.min(1, v * .92 + .02)) ** .7 * (a > BAND ? 1 : 0);      // stuffed either side
+    const lump = .35 * Math.sin(2 * t + u * .11 + 1.3) + .28 * Math.sin(3 * t - u * .17) + .2 * Math.sin(5 * t + u * .23 + .6);
+    const gather = v > .55 ? .2 * ((v - .55) / .45) ** 2 * Math.sin(38 * t + 2.4 * Math.sin(5 * t)) : 0;  // drawn into the piping
+    const r = at(t) + full + lump * Math.min(1, a / BAND) - crease(u, t, BAND) - gather - .9 * v ** 6;
+    return Math.min(r, room(u, t));
+  };
+  const P = [], UV = [], I = [], N = [];
+  const patch = (nu, pos, uv, flip, out) => { const base = P.length / 3, r = NT + 1;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= NT; j++) { P.push(...pos(i / nu, TAU * j / NT)); UV.push(...uv(i / nu, TAU * j / NT)); }
+    const own = []; let outward = 0; for (let i = 0; i < nu; i++) for (let j = 0; j < NT; j++) { const p = base + i * r + j; own.push(...(flip ? [p, p + r, p + 1, p + 1, p + r, p + r + 1] : [p, p + 1, p + r, p + 1, p + r + 1, p + r])); }
+    const acc = new Float64Array((nu + 1) * r * 3);
+    for (let k = 0; k < own.length; k += 3) { const [A, B, C] = [own[k], own[k + 1], own[k + 2]].map(q => q * 3), u = [0, 1, 2].map(q => P[B + q] - P[A + q]), v = [0, 1, 2].map(q => P[C + q] - P[A + q]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const q of [A, B, C]) for (let m = 0; m < 3; m++) acc[q - base * 3 + m] += n[m];
+      outward += out ? out(A / 3, n) : n[0] * (P[A] - x0) + n[1] * (P[A + 1] - yc) + n[2] * P[A + 2]; }
+    if (!(outward > 0)) throw Error('the cushion is inside out');   // it was, until 19 Dec 2026: one saw through it to its far wall
+    for (let i = 0; i <= nu; i++) for (let m = 0; m < 3; m++) { const a = i * r * 3 + m, b = a + NT * 3; acc[a] = acc[b] = acc[a] + acc[b]; }   // the sleeve closes without a line
+    for (let q = 0; q < acc.length; q += 3) { const l = Math.hypot(acc[q], acc[q + 1], acc[q + 2]) || 1; N.push(acc[q] / l, acc[q + 1] / l, acc[q + 2] / l); } for (const q of own) I.push(q); };
+  const mean = section.reduce((q, v) => q + v, 0) / section.length, ring = (u, t, rad) => [x0 + u, yc + rad * Math.sin(t), rad * Math.cos(t)];
+  patch(104, (f, t) => { const u = -SEAM + 2 * SEAM * f; return ring(u, t, radius(u, t)); }, (f, t) => [(-SEAM + 2 * SEAM * f) / 256 + .5, t * mean / 256 + .5], true);
+  for (const side of [-1, 1]) {
+    const edge = t => radius(side * SEAM, t);
+    // the end panel: pulled in at the seam, full in the middle, gathers running in from the edge
+    patch(26, (f, t) => { const r = edge(t) * (1 - f), swell = 4.1 * Math.sin(Math.PI / 2 * Math.min(1, f * 1.5)) ** .75, pleat = .4 * Math.max(0, 1 - f * 2.6) ** 1.5 * Math.min(1, f * 12) * Math.sin(38 * t + 2.4 * Math.sin(5 * t));
+      return ring(side * (SEAM + swell + pleat), t, r); }, (f, t) => [edge(t) * (1 - f) * Math.cos(t) / 256 + .5, edge(t) * (1 - f) * Math.sin(t) / 256 + .25], side > 0);
+    // the piping: a covered cord sewn round the seam
+    patch(12, (f, t) => { const a = TAU * f, calm = [-3, -2, -1, 0, 1, 2, 3].reduce((q, o) => q + edge(t + o * .055), 0) / 7, out = Math.min(calm + .25, room(side * SEAM, t) - CORD); return ring(side * (SEAM + .15 + CORD * Math.cos(a)), t, out + CORD * Math.sin(a)); }, (f, t) => [f * .02 + .1, t * mean / 256], side < 0);
   }
-  for (let i = 0; i < NX; i++) for (let j = 0; j < NT; j++) { const r = NT + 1, p = i * r + j; I.push(p, p + 1, p + r, p + 1, p + r + 1, p + r); }
-  const nrm = new Float32Array(P.length);
-  for (let k = 0; k < I.length; k += 3) { const [A, B, C] = [I[k], I[k + 1], I[k + 2]].map(q => q * 3);
-    const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const q of [A, B, C]) { nrm[q] += nx; nrm[q + 1] += ny; nrm[q + 2] += nz; } }
-  // faces point outward (checked on the top row: the normal there points up)
-  const N = []; for (let q = 0; q < nrm.length; q += 3) { const l = Math.hypot(nrm[q], nrm[q + 1], nrm[q + 2]) || 1; N.push(nrm[q] / l, nrm[q + 1] / l, nrm[q + 2] / l); }
   return { P, N, UV, I };
 }
 
@@ -78,7 +101,7 @@ for (const file of files) {
   // a dark one vanished in the shade and the watch seemed to float).
   const suede = doc.getRoot().listMaterials().find(m => m.getName() === 'Cream suede bolster')
     ?? lining.clone().setName('Cream suede bolster');
-  suede.setBaseColorFactor([.56, .47, .35, 1]);
+  suede.setBaseColorFactor([.68, .57, .42, 1]);
 
   const watch = await io.read(WATCH), before = new Set(doc.getRoot().listScenes());
   mergeDocuments(doc, watch);
@@ -118,7 +141,19 @@ for (const file of files) {
       const section = tight.map((_, k) => Math.min(tight[k] + .15, [-2, -1, 0, 1, 2].reduce((q, o) => q + tight[(k + o + NT) % NT], 0) / 5));
       if (section.some(v => !(v > 10 && v < 45))) throw Error(file + ': the cushion has no sound section ' + section.map(v => v.toFixed(1)));
       const gap = filled.map((v, k) => v - section[k]);
-      fit = { lift, section, yc, a: Math.max(...section), b: (top - bottom) / 2, gap: [Math.min(...gap), gap.reduce((q, v) => q + v, 0) / NT] };
+      // how far out the suede may come beside the watch: under the case, the clasp and the lining itself
+      const near2 = new Map(), key = (u, k) => Math.round(u / 2) * 100 + (k % NT + NT) % NT;
+      for (const [vx, y, z] of lifted) { const k = Math.round(Math.atan2(y - yc, z) / (2 * Math.PI) * NT + NT) % NT, q = key(vx - x, k), d = Math.hypot(y - yc, z); near2.set(q, Math.min(near2.get(q) ?? Infinity, d)); }
+      const raw = (u, t) => { const f = t / (2 * Math.PI) * NT, k = Math.round(f); let r = Infinity;
+        for (const du of [-2, 0, 2]) for (const dk of [-1, 0, 1]) r = Math.min(r, near2.get(key(u + du, k + dk)) ?? Infinity);
+        const sy = Math.sin(t), wall = -yc * sy + Math.sqrt(Math.max(0, (LINING - .5) ** 2 - (yc * Math.cos(t)) ** 2)); return Math.min(r - .3, wall); };
+      // eased: the least of each neighbourhood, then its mean, so the suede never steps and never comes closer than it may
+      const NU = 61, NA = 144, W = 3, grid = Array.from({ length: NU }, (_, i) => Array.from({ length: NA }, (_, j) => Math.min(LINING, raw(i - 30, j / NA * 2 * Math.PI))));
+      const pass = (g, f) => g.map((row, i) => row.map((_, j) => { const q = []; for (let a = -W; a <= W; a++) for (let b = -W; b <= W; b++) q.push(g[Math.min(NU - 1, Math.max(0, i + a))][(j + b + NA) % NA]); return f(q); }));
+      const easy = pass(pass(grid, q => Math.min(...q)), q => q.reduce((a, b) => a + b, 0) / q.length);
+      const room = (u, t) => { const a = Math.min(NU - 1.001, Math.max(0, u + 30)), b = ((t / (2 * Math.PI) % 1 + 1) % 1) * NA, i = Math.floor(a), j = Math.floor(b) % NA, f = a - i, g = b - Math.floor(b), k = (j + 1) % NA;
+        return (easy[i][j] * (1 - g) + easy[i][k] * g) * (1 - f) + (easy[i + 1][j] * (1 - g) + easy[i + 1][k] * g) * f; };
+      fit = { lift, section, yc, room, a: Math.max(...section), b: (top - bottom) / 2, gap: [Math.min(...gap), gap.reduce((q, v) => q + v, 0) / NT] };
     }
     holder.setTranslation([x, fit.lift, 0]);
   }
@@ -126,9 +161,9 @@ for (const file of files) {
 
   // The bolsters, one a watch, in a taupe suede.
   const mesh = doc.createMesh('Suede watch bolsters'), buf = doc.getRoot().listBuffers()[0];
-  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * PITCH, fit.section, fit.yc));
+  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * PITCH, fit.section, fit.yc, fit.room));
   const P = [], N = [], UV = [], I = []; let off = 0;
-  for (const g of parts) { P.push(...g.P); N.push(...g.N); UV.push(...g.UV); I.push(...g.I.map(q => q + off)); off += g.P.length / 3; }
+  for (const g of parts) { for (const [to, from, add] of [[P, g.P, 0], [N, g.N, 0], [UV, g.UV, 0], [I, g.I, off]]) for (const q of from) to.push(q + add); off += g.P.length / 3; }
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
   mesh.addPrimitive(doc.createPrimitive().setMaterial(suede)
     .setAttribute('POSITION', acc('VEC3', new Float32Array(P))).setAttribute('NORMAL', acc('VEC3', new Float32Array(N)))

@@ -1,33 +1,74 @@
 {
  "R11": {
-  "glb": "/atelier/designs/R11/R11-east-west-ring.glb",
-  "weight_g": 11.33,
-  "stones": 1,
-  "notes": [
-   "east-west bezel: 1.00 mm wall all round, 0.70 mm lip above the girdle"
-  ]
- },
- "R12": {
-  "glb": "/atelier/designs/R12/R12-dome-ring.glb",
-  "weight_g": 16.82,
-  "stones": 1,
+  "glb": "/atelier/designs/R11/R11-horizon-ring.glb",
+  "weight_g": 10.38,
+  "stones": 5,
   "notes": []
  },
+ "R12": {
+  "glb": "/atelier/designs/R12/R12-night-sky-ring.glb",
+  "weight_g": 18.62,
+  "stones": 25,
+  "notes": [
+   "Star 1: flush set, table 0.08 mm under the surface",
+   "Star 2: flush set, table 0.08 mm under the surface",
+   "Star 3: flush set, table 0.08 mm under the surface",
+   "Star 4: flush set, table 0.08 mm under the surface",
+   "Star 5: flush set, table 0.08 mm under the surface",
+   "Star 6: flush set, table 0.08 mm under the surface",
+   "Star 7: flush set, table 0.08 mm under the surface",
+   "Star 8: flush set, table 0.08 mm under the surface",
+   "Star 9: flush set, table 0.08 mm under the surface",
+   "Star 10: flush set, table 0.08 mm under the surface",
+   "Star 11: flush set, table 0.08 mm under the surface",
+   "Star 12: flush set, table 0.08 mm under the surface",
+   "Star 13: flush set, table 0.08 mm under the surface",
+   "Star 14: flush set, table 0.08 mm under the surface",
+   "Star 15: flush set, table 0.08 mm under the surface",
+   "Star 16: flush set, table 0.08 mm under the surface",
+   "Star 17: flush set, table 0.08 mm under the surface",
+   "Star 18: flush set, table 0.08 mm under the surface",
+   "Star 19: flush set, table 0.08 mm under the surface",
+   "Star 20: flush set, table 0.08 mm under the surface",
+   "Star 21: flush set, table 0.08 mm under the surface",
+   "Star 22: flush set, table 0.08 mm under the surface",
+   "Star 23: flush set, table 0.08 mm under the surface",
+   "Star 24: flush set, table 0.08 mm under the surface",
+   "273 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "R13": {
+  "glb": "/atelier/designs/R13/R13-cluster-ring.glb",
+  "weight_g": 11.81,
+  "stones": 7,
+  "notes": [
+   "23 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
  "B3": {
-  "glb": "/atelier/designs/B3/B3-ridge-cuff.glb",
-  "weight_g": 52.87,
-  "stones": 0,
+  "glb": "/atelier/designs/B3/B3-river-cuff.glb",
+  "weight_g": 56.89,
+  "stones": 19,
   "notes": [
    "open cuff, no clasp: slides on from the side; the ends are rounded",
-   "664 sampled thin spots at the cuff's rolled edges (rounded, by design)"
+   "312 sampled thin spots at the cuff's rolled edges (rounded, by design)"
   ]
  },
  "E4": {
-  "glb": "/atelier/designs/E4/E4-dome-hoops.glb",
-  "weight_g": 7.73,
-  "stones": 0,
+  "glb": "/atelier/designs/E4/E4-graduated-hoops.glb",
+  "weight_g": 10.26,
+  "stones": 12,
   "notes": [
-   "ear wire: a separate hard wire on a hinge in production; shown closed"
+   "ear wire: a separate hard wire on a hinge in production; shown closed",
+   "71 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "E5": {
+  "glb": "/atelier/designs/E5/E5-long-drop.glb",
+  "weight_g": 3.82,
+  "stones": 3,
+  "notes": [
+   "the two joints are small hinges in production; shown hanging straight"
   ]
  }
 }

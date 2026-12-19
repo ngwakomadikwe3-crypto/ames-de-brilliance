@@ -202,16 +202,17 @@ design('R9', 'The Hidden Halo', [('Metal', M), ('Centre size', SIZE5), ('Number 
 design('R10', 'The Split Band', [('Metal', M), ('Centre cut', ['Round', 'Cushion']), ('Centre size', SIZE5)] + STN + [('Centre stone', STONES)],
        ring(.28, 130, lambda o: CT[o['Centre size']]), free=20)
 
-# the new designs (Dec 2026): weights from scripts/blender/order/moderns-report.json and create_bold_chain.py
-design('R11', 'The East West', [('Metal', M), ('Centre size', ['1.5 ct', '1 ct', '2 ct'])] + STN + [('Centre stone', STONES)],
-       ring(11.33 / 15.5, 180, lambda o: CT[o['Centre size']]), free=20)
-design('R12', 'The Dome', [('Metal', M), ('Centre size', ['1 ct', '0.75 ct', '1.5 ct'])] + STN + [('Centre stone', STONES)],
-       ring(16.82 / 15.5, 180, lambda o: CT[o['Centre size']]), free=20)
-design('N3', 'The Bold Chain', [('Metal', M), ('Length', ['45 cm', '42 cm', '50 cm', '55 cm'])],
-       lambda o: retail(o['Metal'], 99.2 / 15.5 * int(o['Length'][:2]) / 45, 320, 0, 0))
-design('B3', 'The Ridge Cuff', [('Metal', M)], lambda o: retail(o['Metal'], 52.87 / 15.5, 240, 0, 0), free=8)
-design('E4', 'The Dome Hoops', [('Metal', M), ('Size', ['20 mm', '16 mm', '25 mm'])],
-       lambda o: retail(o['Metal'], 2 * 7.73 / 15.5 * {'20 mm': 1, '16 mm': .64, '25 mm': 1.56}[o['Size']], 140, 0, 0))
+# the new designs (Dec 2026): weights from scripts/blender/order/moderns-report.json and create_horizon_necklace.py; carats as built
+TWO = [('Centre stone', STONES), ('Side stone colour', STONES)]
+design('R11', 'The Horizon', [('Metal', M), ('Centre size', ['1.5 ct', '1 ct', '2 ct'])] + STN + TWO,
+       ring(10.38 / 15.5, 220, lambda o: CT[o['Centre size']], [(.45, 2), (.17, 2)]), free=20)
+design('R12', 'The Night Sky', [('Metal', M)] + STN + TWO, ring(18.62 / 15.5, 200, lambda o: .53, [(.05, 6), (.025, 10), (.01, 8)]), free=20)
+design('R13', 'The Cluster', [('Metal', M)] + STN + TWO, ring(11.81 / 15.5, 240, lambda o: .95, [(.45, 1), (.32, 1), (.17, 1), (.12, 1), (.07, 1), (.04, 1)]), free=20)
+design('N3', 'The Horizon Necklace', [('Metal', M), ('Length', ['45 cm', '42 cm', '50 cm'])] + STN + TWO,
+       ring(lambda o: (42.0 + (int(o['Length'][:2]) - 45) * .75) / 15.5, 650, lambda o: 2.1, [(1.6, 2), (1.1, 2), (.7, 2), (.45, 2), (.27, 2)]))
+design('B3', 'The River Cuff', [('Metal', M)] + STN + TWO, ring(56.89 / 15.5, 420, lambda o: .62, [(.5, 4), (.3, 6), (.1, 8)]), free=8)
+design('E4', 'The Graduated Hoops', [('Metal', M)] + STN + TWO, ring(2 * 10.26 / 15.5, 320, lambda o: .42, [(.16, 22)]))
+design('E5', 'The Long Drop', [('Metal', M)] + STN + TWO, lambda o: ring(2 * 3.82 / 15.5, 260, lambda o: 2.3, [(.35, 2), (.08, 2)])(o) + stone(o['Centre stone'], 2.3, 1, stone_or(o['Centre stone'], o['Stones'])), free=2)   # a pair: two centre stones
 
 # the Watch Roll: leather goods, priced as such
 design('A1', 'The Watch Roll', [('Leather', ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream']), ('Watches it holds', ['One watch', 'Two watches', 'Three watches', 'Four watches'])],

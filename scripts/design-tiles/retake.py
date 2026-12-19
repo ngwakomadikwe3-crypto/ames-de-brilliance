@@ -18,7 +18,7 @@ async def main():
       await pg.add_style_tag(content='header,footer,nextjs-portal,[data-viewer-more],button{display:none!important} html,body{background:transparent!important} .ames-object-display::before,.ames-object-display::after{content:none!important}')
       await pg.evaluate("for (const e of [document.documentElement, document.body, ...document.querySelectorAll('main,[data-finish-lab]')]) e.style.setProperty('background', 'transparent', 'important')")
       await pg.wait_for_timeout(6000)
-      for _ in range(2 if code in ('N1', 'N2', 'N3') else 0):                       # a long necklace: step back until its drop shows
+      for _ in range(2 if code in ('N1', 'N2', 'N3') else 1 if code == 'R13' else 0):                       # a long necklace: step back until its drop shows
         await pg.mouse.move(500, 500); await pg.mouse.wheel(0, 600); await pg.wait_for_timeout(400)
       await pg.wait_for_timeout(5000)
       im = Image.open(io.BytesIO(await pg.screenshot(omit_background=True))).convert('RGBA')

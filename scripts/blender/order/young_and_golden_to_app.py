@@ -81,7 +81,7 @@ def export(code, title, spec, facing, path):
             continue
         g['ames_optical_mode'] = 'closed-dielectric-visual'
         g['ames_gemstone_id'] = g.get('ames_gemstone_id', 'stone-diamond')
-        if not g.name.endswith('accent'):
+        if not g.name.endswith('accent') and not (spec.get('two_colours') and not g.name.startswith('Centre stone')):
             g.name = g.name.split('.')[0] + ' accent'           # every stone takes the stone choice
     root['ames_design'] = {'code': code, 'name': title, 'weight_g': res['weight_chosen_g'], 'stones': res['stones']}
     if facing == 'stud':                    # built table-up: stand it upright, the stone to the viewer (-Y)

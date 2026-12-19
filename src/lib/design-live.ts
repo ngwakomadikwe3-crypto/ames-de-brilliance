@@ -34,6 +34,7 @@ export function designLiveUrl(design: Pick<CustomDesign, 'glb' | 'category' | 'c
   const side = choice.side && choice.side !== 'Diamond' ? ACCENT_GEM[choice.side] : undefined;
   if (side) q.set('side', side);
   if (design.category === 'watch' && /leather/i.test(choice.strap ?? '')) q.set('leather', 'cognac');
+  if (design.code === 'A1') q.set('v', '3');   // the rolls keep their file names: a new version is fetched, not taken from the browser's store
   const s = q.toString();
   return s ? `${glb}${glb.includes('?') ? '&' : '?'}${s}` : glb;
 }
