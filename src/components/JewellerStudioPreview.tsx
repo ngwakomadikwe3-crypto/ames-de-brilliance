@@ -5,7 +5,7 @@ export default function JewellerStudioPreview({direct=false}:{direct?:boolean}) 
   const [step, setStep] = useState(direct?1:0);
   const [maker,setMaker] = useState(direct?"Sample atelier":''), [piece,setPiece] = useState(direct?"Pear drop earrings":''), [details,setDetails] = useState(direct?"White gold, pear-cut diamonds, 30 mm drop.":'');
   const [supplier,setSupplier] = useState(direct?"Sample manufacturer":''), [quote,setQuote] = useState(direct?"4000":''), [markup,setMarkup] = useState(direct?"25":'');
-  const [image,setImage] = useState(direct?"/ames-engine/ames-pear-drop-earrings/web/poster-v2.webp":''), [feedback,setFeedback] = useState('');
+  const [image,setImage] = useState(direct?"/ames-engine/ames-pear-drop-earrings/web/poster-v7.webp":''), [feedback,setFeedback] = useState('');
   useEffect(() => () => { if(image.startsWith("blob:")) URL.revokeObjectURL(image); }, [image]);
   const label = ['Your studio','Upload a piece','Staff review','Customer storefront'][step];
   const retail = new Intl.NumberFormat('en-BW',{style:'currency',currency:'BWP'}).format(Number(quote)*(1+Number(markup)/100));

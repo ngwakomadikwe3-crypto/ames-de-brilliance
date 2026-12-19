@@ -7,7 +7,7 @@
   "type": "jewelry",
   "presentation": "interactive",
   "stageAsset": "web/solitaire-all-blue-v2.glb",
-  "poster": "web/poster-chat-v5.webp",
+  "poster": "web/poster-v7.webp",
   "rotationEnabled": false,
   "defaultView": "three_quarter",
   "supportedViewerActions": [
@@ -23,8 +23,8 @@
     "unitMeaning": "Authored concept; not measured inventory.",
     "manufacturingReady": false
   },
-  "heroImage": "web/poster-v6.webp",
-  "macroImage": "web/poster-v6.webp",
+  "heroImage": "web/poster-v7.webp",
+  "macroImage": "web/poster-v7.webp",
   "visualModes": [
     "interactive",
     "side"

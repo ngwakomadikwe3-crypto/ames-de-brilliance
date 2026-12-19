@@ -13,9 +13,9 @@ const WATCHES = {
   W4: 'public/atelier/designs/W4/W4-emerald-cushion-watch.glb',
   W5: 'public/atelier/designs/W5/W5-deco-watch.glb',
   W6: 'public/atelier/designs/W6/W6-snow-watch.glb',
-  ICED: 'public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb',
-  RECT: 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb',
-  SLIM: 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb',
+  ICED: 'public/ames-engine/ames-iced-watch/web/watch-iced-v3.glb',
+  RECT: 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb',
+  SLIM: 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb',
 };
 const json = f => { const b = readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
 
@@ -46,7 +46,7 @@ test('the iced watch: coloured pavé, the Boutique on the new model and poster',
   for (const g of ['stone-diamond', 'house-pink-sapphire', 'house-yellow-sapphire']) assert.ok(gems.has(g), g);
   for (const name of ['house-pink-sapphire', 'house-yellow-sapphire']) assert.ok(j.materials.find(m => m.name === name)?.extensions?.KHR_materials_volume, `${name} has its colour`);
   const listing = JSON.parse(readFileSync('public/ames-engine/ames-iced-watch/app/boutique.json', 'utf8'));
-  assert.equal(listing.interactiveGlb, 'web/watch-iced-v2.glb'); assert.equal(listing.poster, 'web/poster-v5.webp');   // the square iced watch, re-rendered Dec 2026
+  assert.equal(listing.interactiveGlb, 'web/watch-iced-v3.glb'); assert.equal(listing.poster, 'web/poster-v7.webp');   // the square iced watch, re-rendered Dec 2026
 });
 test('the bracelet tapers and its links are thin (shared parts)', () => {
   const parts = readFileSync('scripts/blender/ames_watch_parts.py', 'utf8');
@@ -73,7 +73,7 @@ test('Gemstones: the watch setting uses the house models, set with the chosen st
   for (const [code, min] of [['W1', 20], ['W2', 10], ['RECT', 10], ['SLIM', 10]])
     assert.ok(json(WATCHES[code]).nodes.filter(n => n.extras?.ames_band_gem && n.extras.ames_gemstone_id).length >= min, `${code} has main stones to set`);
   const panel = readFileSync('src/components/EngineCataloguePanel.tsx', 'utf8');
-  for (const f of ['watch-gem-rect-v2.glb', 'watch-gem-slim-v2.glb', 'W1-classic-pave-watch.glb', 'W2-square-boutique-watch.glb']) assert.ok(panel.includes(f), f);
+  for (const f of ['watch-gem-rect-v3.glb', 'watch-gem-slim-v3.glb', 'W1-classic-pave-watch.glb', 'W2-square-boutique-watch.glb']) assert.ok(panel.includes(f), f);
   assert.ok(panel.includes("'?gem='+stone.id+(mixed?'':'&gems=all')"));
   const engine = readFileSync('node_modules/ames-engine/src/engine/jewelry/PhysicalStudioModel.tsx', 'utf8');
   assert.ok(engine.includes('amesGemParam') && engine.includes("q.delete('gem')"), 'run scripts/prepare-gem-param.mjs');

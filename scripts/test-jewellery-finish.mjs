@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const json = f => { const b = readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
 const WATCHES = ['public/atelier/designs/W1/W1-classic-pave-watch.glb', 'public/atelier/designs/W2/W2-square-boutique-watch.glb',
-  'public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb'];
+  'public/ames-engine/ames-iced-watch/web/watch-iced-v3.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb'];
 
 test('every house watch: white lacquer dial, no dial pavé, satin case back, Altair bracelet finish', () => {
   for (const f of WATCHES) {

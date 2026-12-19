@@ -13,8 +13,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const SATIN = 'Brushed white gold | satin case back';
 const files = process.argv.slice(2).length ? process.argv.slice(2) : [
   'public/atelier/designs/W1/W1-classic-pave-watch.glb', 'public/atelier/designs/W2/W2-square-boutique-watch.glb',
-  'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb',
-  'public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb'];
+  'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb', 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb',
+  'public/ames-engine/ames-iced-watch/web/watch-iced-v3.glb'];
 
 for (const file of files) {
   const doc = await io.read(file);

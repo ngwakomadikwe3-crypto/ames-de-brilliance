@@ -564,9 +564,10 @@ export const KINDS: { key: CustomDesign['category']; label: string }[] = [
   { key: 'bracelet', label: 'Bracelets' }, { key: 'cufflinks', label: 'Cufflinks' }, { key: 'watch', label: 'Watches' },
 ];
 /** One wearer's designs, grouped by kind of jewellery (only the kinds that have a design). */
-export const designsForWearer = (wearer: Wearer) => KINDS
-  .map(kind => ({ ...kind, designs: CUSTOM_DESIGNS.filter(d => d.wearer === wearer && d.category === kind.key) }))
-  .filter(kind => kind.designs.length > 0);
+export const designsForWearer = (wearer: Wearer) => {
+  const [age, gender] = ({ girls: ['kids', 'women'], boys: ['kids', 'men'], women: ['seniors', 'women'], men: ['seniors', 'men'] } as const)[wearer];
+  return [...KINDS.filter(k => k.key !== 'cufflinks'), { key: 'accessory' as const, label: 'Accessories' }].map(kind => ({ ...kind, designs: designsFor(kind.key, age, gender) })).filter(kind => kind.designs.length > 0);
+};
 
 /** Who each general design is usually made for (the owner, 19 Dec 2026: "categorize all jewelry by gender and age"). A design
  *  not listed here suits women and men alike. A guide for browsing only: anyone may order any piece. The house's to change. */
@@ -587,9 +588,42 @@ export function genders(d: Pick<CustomDesign, 'code' | 'wearer'>): Gender[] {
 }
 export const ageOf = (d: Pick<CustomDesign, 'audience'>): Age => d.audience ?? 'adults';
 /** "Women", "Men", "Women and men", "Girls", "Boys": said under each tile. */
-export const whoFor = (d: Pick<CustomDesign, 'code' | 'wearer' | 'audience'>) => {
-  const g = genders(d), names = gendersFor(ageOf(d)).filter(x => g.includes(x.key as Gender)).map(x => x.label);
+export const whoFor = (d: Pick<CustomDesign, 'code' | 'wearer' | 'audience'>, age: Age = ageOf(d)) => {
+  const edit = age === ageOf(d) ? null : GENDERS.filter(g => Object.values(EDIT).some(e => e[age][g].includes(d.code)));
+  const g = edit?.length ? edit : genders(d), names = gendersFor(age).filter(x => g.includes(x.key as Gender)).map(x => x.label);
   return names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()}` : names[0];
+};
+
+const GENDERS: Gender[] = ['women', 'men'];
+/** The Boutique in order, and equal (the owner, 19 Dec 2026: "fix the order of jewelry in all categories and make sure they
+ *  are equal for both men, women, kids and seniors"). In every category women, men, girls, boys and older women and men
+ *  each see the same number of pieces, the house classics first. A piece may stand in several lists; what a child is shown
+ *  from the general designs also comes in children's sizes (CHILD_SIZES). `all` is the whole adult range, in order. */
+export const EDIT: Record<string, { all: string[] } & Record<Age, Record<Gender, string[]>>> = {
+  ring: { all: ['R1', 'R2', 'R9', 'R7', 'R8', 'R10', 'R6', 'R3', 'R4', 'R13', 'R11', 'R12', 'R5'],
+    adults: { women: ['R1', 'R2', 'R9', 'R7', 'R8', 'R4'], men: ['R4', 'R5', 'R3', 'R6', 'R11', 'R12'] },
+    kids: { women: ['K4', 'S4', 'S1', 'R3', 'R6', 'R12'], men: ['K5', 'S1', 'S4', 'R4', 'R6', 'R12'] },
+    seniors: { women: ['S4', 'S1', 'R4', 'R3', 'R6', 'R11'], men: ['S5', 'S1', 'R4', 'R3', 'R6', 'R11'] } },
+  necklace: { all: ['N2', 'N1', 'N4', 'N3', 'N7', 'N5', 'N6'],
+    adults: { women: ['N2', 'N1', 'N3', 'N5', 'N6'], men: ['S7', 'N7', 'N4', 'N2', 'S9'] },
+    kids: { women: ['K3', 'K7', 'N2', 'N7', 'S9'], men: ['K7', 'K3', 'S7', 'N7', 'S9'] },
+    seniors: { women: ['S9', 'S7', 'N2', 'N1', 'N7'], men: ['S7', 'S9', 'N7', 'N4', 'N2'] } },
+  earrings: { all: ['E3', 'E2', 'E4', 'E1', 'E5'],
+    adults: { women: ['E3', 'E2', 'E4', 'E1', 'E5'], men: ['E3', 'K1', 'K8', 'E2', 'E4'] },
+    kids: { women: ['K1', 'K8', 'E3', 'S3', 'E2'], men: ['K8', 'K1', 'E3', 'E2', 'E4'] },
+    seniors: { women: ['S3', 'E3', 'K1', 'E2', 'E4'], men: ['E3', 'K1', 'K8', 'E2', 'E4'] } },
+  bracelet: { all: ['B1', 'B4', 'B2', 'B6', 'B3', 'B5', 'B7'],
+    adults: { women: ['B1', 'B2', 'B6', 'B3', 'B5'], men: ['S6', 'B4', 'B7', 'B1', 'S2'] },
+    kids: { women: ['K2', 'K6', 'B1', 'B4', 'S2'], men: ['K6', 'K2', 'B4', 'B7', 'S6'] },
+    seniors: { women: ['S2', 'B1', 'B4', 'B2', 'B6'], men: ['S6', 'S2', 'B4', 'B7', 'B1'] } },
+  watch: { all: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'],
+    adults: { women: ['W1', 'W2', 'W3', 'W4'], men: ['W5', 'W6', 'W1', 'W2'] },
+    kids: { women: ['W3', 'W1', 'W4', 'W2'], men: ['W2', 'W5', 'W6', 'W1'] },
+    seniors: { women: ['W1', 'W3', 'W2', 'W4'], men: ['W1', 'W5', 'W2', 'W6'] } },
+  accessory: { all: ['A2', 'A4', 'A3', 'S8', 'A5', 'A1'],
+    adults: { women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
+    kids: { women: ['A4', 'A2', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
+    seniors: { women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] } },
 };
 
 /** The Accessories tab's shelves, in order: what is worn, what goes with a suit, what hangs on a bag, what keeps watches. */
@@ -603,10 +637,25 @@ export const ACCESSORY_SHELVES: { label: string; codes: string[] }[] = [
 export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d => category === 'kids' || category === 'seniors' ? d.audience === category : d.category === category && !d.audience)
   .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
 /** One category's designs for an age and a gender. Cufflinks are sold with the accessories, and suit any grown man. */
-export const designsFor = (category: string, age: Age, gender: 'all' | Gender) => CUSTOM_DESIGNS
-  .filter(d => (d.category === category || category === 'accessory' && d.category === 'cufflinks') && (ageOf(d) === age || d.category === 'cufflinks' && age === 'adults')
-    && (gender === 'all' || genders(d).includes(gender)))
-  .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
+export const designsFor = (category: string, age: Age, gender: 'all' | Gender) => {
+  const edit = EDIT[category]; if (!edit) return [];
+  const codes = gender !== 'all' ? edit[age][gender] : age === 'adults' ? edit.all : [...new Set([...edit[age].women, ...edit[age].men])];
+  return codes.map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d);
+};
+
+/** Children's sizes for the general designs the kids' lists share, after the sizes each already has. */
+const CHILD_SIZES: Partial<Record<string, (label: string, choices: string[]) => string[]>> = {
+  size: (label, has) => /Ring size/.test(label) ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : has.includes('Small') ? ['Child'] : [],
+  wrist: () => ['12 cm', '13 cm', '14 cm'], chain: () => ['35 cm', '38 cm'],
+  length: (label, has) => has.some(c => parseInt(c) >= 40) ? ['35 cm', '38 cm'] : ['13 cm', '14 cm', '15 cm'],
+};
+for (const code of new Set(Object.values(EDIT).flatMap(e => [...e.kids.women, ...e.kids.men]))) {
+  const d = CUSTOM_DESIGNS.find(x => x.code === code); if (!d || d.audience === 'kids') continue;
+  d.options = d.options.map(o => {          // a new list: the size lists are shared with designs no child is shown
+    const more = CHILD_SIZES[o.key]?.(o.label, o.choices).filter(c => !o.choices.includes(c)) ?? [], unsure = o.choices[0] === 'Not sure yet' ? 1 : 0;
+    return !more.length ? o : { ...o, choices: unsure ? [o.choices[0], ...more, ...o.choices.slice(1)] : [...o.choices, ...more] };
+  });
+}
 
 /** Every render a design should have, and which are still to come (shown to staff, never faked for customers). */
 export function missingImages(design: CustomDesign) {

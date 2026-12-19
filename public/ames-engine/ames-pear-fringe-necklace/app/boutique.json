@@ -6,10 +6,10 @@
   "visualApproval": "pending",
   "category": "necklace",
   "name": "Pear-drop fringe necklace",
-  "thumbnail": "web/poster-v3.webp",
-  "heroImage": "web/poster-v3.webp",
+  "thumbnail": "web/poster-v7.webp",
+  "heroImage": "web/poster-v7.webp",
   "interactiveGlb": "web/pear-fringe-necklace-v3.glb",
-  "poster": "web/poster-v3.webp",
+  "poster": "web/poster-v7.webp",
   "essentialSpecs": {
     "physicalScaleConfirmed": false,
     "unitMeaning": "Authored concept; not measured inventory.",

@@ -22,7 +22,6 @@ import FittingHand from './FittingHand';
 import { useJewelleryStones } from './useJewelleryStones';
 import { availableStones, gemstonesAvailable, lotForRequest, lotLabel, lotsFor, quantityLabel, sizeLabel, type JewelleryStone } from '../lib/jewellery-stones';
 import type { PublicStoneRecord } from '../lib/stone-verification';
-import illustratedPosters from '../lib/loose-gemstone-posters.json';
 import registry from '../lib/house-gemstones.json';
 import { LOOSE_LIBRARY } from '../lib/gem-gallery-list';
 import { houseScript } from '../lib/script-font';
@@ -32,10 +31,9 @@ import { GEMSTONE_FACTS, mohsLabel } from '../lib/gemstone-facts';
 type GalleryStone = { id: string; name: string; form: string; cut: string; category: string; defaultColors: string[]; aliases: string[] };
 // Bumped whenever the gallery stones are rebuilt: phones keep /ames-engine files for days, so a new version
 // must have a new address to be fetched at once.
-const GALLERY_VERSION = '13';   // 13: emerald cuts made convex (traced, not glass); two-colour Ametrine (Dec 2026)
+const GALLERY_VERSION = '14';   // 14: every stone photographed afresh, path traced (19 Dec 2026); 13: emerald cuts made convex (traced, not glass); two-colour Ametrine (Dec 2026)
 const looseLibraryEntries: GalleryStone[] = LOOSE_LIBRARY;
 const existingLooseIds = new Set(['stone-paraiba-tourmaline', 'stone-tsavorite-garnet', 'stone-demantoid-garnet']);
-const loosePosters: Record<string, string> = illustratedPosters;
 const libraryOnlyIds = new Set(looseLibraryEntries.map(stone => stone.id));
 const looseOnly = (stone: GalleryStone) => existingLooseIds.has(stone.id) || libraryOnlyIds.has(stone.id);
 // Diamonds lead the gallery (white first, then the natural fancy colours); every other stone follows A–Z.
@@ -53,7 +51,7 @@ function matches(stone: CatalogueStone, term: string, species: string) {
 
 /** The Gemstones catalogue's watches: the house watches built in Blender (scripts/build-watches.sh), by case shape. */
 const WATCH_SHAPES: Record<string, string> = {
-  Original: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', Slim: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb',
+  Original: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb', Slim: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb',
   Square: '/atelier/designs/W2/W2-square-boutique-watch.glb', Round: '/atelier/designs/W1/W1-classic-pave-watch.glb',
 };
 export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,question:string)=>void}) {
@@ -94,7 +92,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
       ? <div className="mt-2 text-sm" data-house-lots>{t('Available for made-to-order jewellery')}: {lotsFor(houseStones, gem.id).map(lotLabel).join('; ')}. {t('Ask SAME to have it made into a piece.')}</div>
       : <p className="mt-2">Loose gemstone only. No jewellery available.</p>}
     <p className="mt-2 text-sm">{gem.defaultColors.join(', ')}</p>
-    <EngineJewelryViewer key={gem.id} src={`/ames-engine/${gem.id}/web/jewelry.glb?v=${GALLERY_VERSION}`} poster={loosePosters[gem.id] ?? `/ames-engine/${gem.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt={gem.name} autoLoad opticsProfile="gemstone-studio" cameraPreset="gemstone" turntableEnabled style={{ height: 380 }} />
+    <EngineJewelryViewer key={gem.id} src={`/ames-engine/${gem.id}/web/jewelry.glb?v=${GALLERY_VERSION}`} poster={`/ames-engine/${gem.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt={gem.name} autoLoad opticsProfile="gemstone-studio" cameraPreset="gemstone" turntableEnabled style={{ height: 380 }} />
     <button type="button" className="ames-pill my-2 min-h-11 rounded-full px-4 text-sm"
       aria-label={`Ask SAME about ${gem.name}`}
       onClick={() => onAskSame(gem.id, `Tell me about ${gem.name} as a loose gemstone.`)}>
@@ -138,7 +136,7 @@ function GemShowcase({stones,onOpen,available}:{stones:GalleryStone[];onOpen:(st
   const {t}=useAtelierLanguage();
   return <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 lg:grid-cols-6" aria-label="Choose a gemstone">
     {stones.map(stone=><button key={stone.id} type="button" className="ames-stone-option" onClick={()=>onOpen(stone)}>
-      <img src={loosePosters[stone.id] ?? `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
+      <img src={`/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
       <span>{t(stone.name)}</span>
       {available.has(stone.id) ? <small data-available-to-set>{t('Available to set')}</small> : looseOnly(stone) && <small>Loose gemstone only</small>}
     </button>)}
@@ -158,7 +156,7 @@ function AvailableToSet({ stones, onOpen }: { stones: JewelleryStone[]; onOpen: 
     {inGallery.length > 0 && <div className="-mx-6 mt-2 flex gap-3 overflow-x-auto px-6 pb-1">
       {inGallery.map(stone => { const mine = lots.filter(l => l.gemstone === stone.id), total = mine.every(l => l.quantity !== null) ? mine.reduce((n, l) => n + (l.quantity ?? 0), 0) : null;
         return <button key={stone.id} type="button" className="ames-stone-option w-[104px] shrink-0" onClick={() => onOpen(stone)} data-available-stone={stone.id}>
-          <img src={loosePosters[stone.id] ?? `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
+          <img src={`/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
           <span>{t(stone.name)}</span>
           <small>{[...new Set(mine.flatMap(l => l.shapes))].slice(0, 3).join(', ')}{total !== null ? ` · ${total}` : ''}</small>
         </button>; })}

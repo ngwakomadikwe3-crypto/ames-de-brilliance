@@ -1,7 +1,7 @@
-# Design tile cut-outs (tile-v4.webp): capture each design in the live viewer on black (dev server, /dev/finish-lab),
+# Design tile cut-outs (tile-v5.webp): capture each design in the live viewer on black (dev server, /dev/finish-lab),
 # then cutout.py turns brightness into opacity, so on the dark silk the tile shows exactly the live render.
 #   python3 scripts/design-tiles/capture.py <CODE> /atelier/designs/<CODE>/<file>.glb front|three_quarter lab/tile.png
-#   python3 scripts/design-tiles/cutout.py lab/tile.png public/atelier/designs/<CODE>/tile-v4.webp
+#   python3 scripts/design-tiles/cutout.py lab/tile.png public/atelier/designs/<CODE>/tile-v5.webp
 import asyncio, sys
 from playwright.async_api import async_playwright
 # tile.py code glb preset out

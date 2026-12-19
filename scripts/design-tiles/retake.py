@@ -1,4 +1,4 @@
-"""Retake a design's Boutique tile (tile-v4.webp) from the live viewer, cut out with its true transparency, so dark
+"""Retake a design's Boutique tile (tile-v5.webp) from the live viewer, cut out with its true transparency, so dark
 leather and deep metal stay solid (cutout.py reads opacity from brightness). Dev server on port 3100, then:
   python3 scripts/design-tiles/retake.py W1=/atelier/designs/W1/W1-classic-pave-watch.glb@front ..."""
 import asyncio, io, sys
@@ -26,7 +26,7 @@ async def main():
       a = im.split()[-1].point(lambda v: 255 if v > 150 else 0); box = a.getbbox()
       im = im.crop(box); s = 880 / max(im.size); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
       tile = Image.new('RGBA', (900, 900)); tile.paste(im, ((900 - im.width) // 2, (900 - im.height) // 2))
-      tile.save(f'public/atelier/designs/{code}/tile-v4.webp', quality=90, method=6); print(code, box, flush=True)
+      tile.save(f'public/atelier/designs/{code}/tile-v5.webp', quality=90, method=6); print(code, box, flush=True)
       await pg.context.close()
     await b.close()
 asyncio.run(main())

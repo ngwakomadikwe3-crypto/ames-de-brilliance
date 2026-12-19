@@ -41,7 +41,7 @@ test('Kids and Seniors: built from scratch, split into girls and boys, women and
     assert.ok(audience === 'kids' ? ['girls', 'boys'].includes(wearer) : ['women', 'men'].includes(wearer), code + ' wearer');
     (kinds[wearer] ??= new Set()).add(category);
     assert.ok(existsSync(`public/atelier/designs/${code}/${code}-${file}.glb`), code + ' model');
-    assert.ok(existsSync(`public/atelier/designs/${code}/tile-v4.webp`), code + ' tile');
+    assert.ok(existsSync(`public/atelier/designs/${code}/tile-v5.webp`), code + ' tile');
   }
   // every wearer has a ring, a necklace and a bracelet, and earrings (or, for men, cufflinks)
   for (const w of ['girls', 'boys', 'women', 'men'])

@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   // Models, posters and studio light change by new file names (watch-v2.glb ...), so
   // browsers may keep them a week and refresh in the background after that. The JSON
   // indexes stay uncached so new pieces appear at once.
+  // A wishlist kept on a phone remembers each design's earlier picture: it opens as today's photograph.
+  async redirects() { return [{ source: '/atelier/designs/:code/tile-v4.webp', destination: '/atelier/designs/:code/tile-v5.webp', permanent: false }]; },
   async headers() {
     return [{ source: '/ames-engine/:path(.*\\.(?:glb|webp|hdr|jpg|png))', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }] },
       // Hand and face tracking for try-on: versioned file names (hand-v1.task …), kept a week like the models.

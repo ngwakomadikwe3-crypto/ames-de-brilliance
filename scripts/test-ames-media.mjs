@@ -19,7 +19,7 @@ test('engine items keep exact asset identity and approval state', async () => {
   assert.ok(records.every(record => record.product.assetId === record.assetId));
   assert.ok(records.every(isMediaReview));
   assert.equal(records.filter(record => record.mediaType === 'video').length, 4);
-  assert.equal(records[0].poster, '/ames-engine/ames-pear-drop-earrings/web/poster-v4.webp');
+  assert.equal(records[0].poster, '/ames-engine/ames-pear-drop-earrings/web/poster-v7.webp');
 });
 
 test('search uses supplied name and category without invented metal or shape', async () => {

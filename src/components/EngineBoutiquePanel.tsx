@@ -27,7 +27,7 @@ import { DropHint } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
-import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, genders, gendersFor, type Age, type CustomDesign, type Gender, type Wearer } from '../lib/custom-designs';
+import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, gendersFor, type Age, type CustomDesign, type Gender, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
 import CreationCarousel, { type Creation } from './CreationCarousel';
@@ -52,8 +52,7 @@ function PieceTile({ piece, single, onOpen }: { piece: BoutiquePiece; single: bo
     <button type="button" onClick={onOpen} onPointerDown={() => warmModel(piece.interactiveGlb)} onPointerEnter={() => warmModel(piece.interactiveGlb)} data-boutique-tile={piece.assetId} aria-label={`Open ${piece.name}`}
       className="ames-piece-tile text-center flex flex-col min-h-0 w-full">
       <div className="ames-piece-image w-full flex items-center justify-center overflow-hidden">
-        <img src={['demo-pave-solitaire','ames-pear-drop-earrings','ames-tennis-bracelet'].includes(piece.assetId)
-          ? '/ames-engine/'+piece.assetId+'/web/'+(piece.assetId==='ames-tennis-bracelet'?'poster-tile.webp':piece.assetId==='demo-pave-solitaire'?'poster-feature-v6.webp':'poster-v2.webp') : piece.thumbnail || piece.heroImage}
+        <img src={piece.thumbnail || piece.heroImage}
           alt={piece.name} className="h-full w-full object-contain" style={{objectFit:'contain',objectViewBox:'inset(0)',objectPosition:'center bottom'}} />
         <style>{`.ames-piece-tile .ames-piece-image,.ames-piece-tile .ames-object-display{background:transparent!important;box-shadow:none!important;border:none!important}.ames-piece-tile .ames-piece-image::before,.ames-piece-tile .ames-piece-image::after,.ames-piece-tile .ames-object-display::before,.ames-piece-tile .ames-object-display::after{content:none!important}`}</style>
       </div>
@@ -147,7 +146,7 @@ function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedColle
               <button type="button" onClick={() => onOpen(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${t('Open')} ${c.name}`}>
                 <span className="flex shrink-0 -space-x-4">{designs.slice(0, 3).map(d => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v4.webp`} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
+                  <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v5.webp`} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{c.name}</span>
                   <span className="block truncate text-[11px] text-white/75">{designs.length} {t(designs.length === 1 ? 'piece' : 'pieces')} · {t(c.gem)}{c.metal ? ` · ${t(c.metal)}` : ''}</span>
@@ -266,8 +265,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   }, [openDesign]);
   const sorted = BOUTIQUE_CATEGORIES.some(c => c.key === category) && !['collections', 'kids', 'seniors'].includes(category);
   const shown = sorted ? designsFor(category, age, gender) : [];
-  // the ready pieces are all for adults; a jeweller's own listing says nothing of gender, so it shows under both
-  const filtered = boutiqueByCategory(pieces, category).filter(p => !sorted || age === 'adults' && (gender === 'all' || genders({ code: p.assetId }).includes(gender)));
+  // the ready pieces open the whole adult range; the lists for women, men, kids and seniors are equal, design for design
+  const filtered = boutiqueByCategory(pieces, category).filter(() => !sorted || age === 'adults' && gender === 'all');
   const groups = boutiqueGroups(filtered);
   const menuRef = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null);
   // a tap anywhere outside the category list closes it
@@ -327,7 +326,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
             {designsForWearer(wearer[category]).map(kind => <div key={kind.key} data-wearer-kind={kind.key} className="mb-8">
               <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t(kind.label)}</h3>
               <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-                {kind.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
+                {kind.designs.map(d => <DesignTile key={d.code} design={d} age={category} onOpen={() => setDesign(d)} />)}
               </div>
             </div>)}
           </section>}
@@ -336,9 +335,10 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
               .filter(shelf => shelf.designs.length > 0).map(shelf => <div key={shelf.label} data-shelf={shelf.label} className="mb-8">
                 <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t(shelf.label)}</h3>
                 <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-                  {shelf.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
+                  {shelf.designs.map(d => <DesignTile key={d.code} design={d} age={age} onOpen={() => setDesign(d)} />)}
                 </div>
               </div>)}
+            {gender !== 'all' && <button type="button" data-see-all onClick={() => setGender('all')} className="mx-auto mb-4 block min-h-11 rounded-full px-6 text-sm" style={{ border: '1px solid rgba(255,255,255,0.35)', color: '#ffffff' }}>{t('See all')}</button>}
           </section>}
         </div>
       </>}

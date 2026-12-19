@@ -21,10 +21,10 @@ done
 node scripts/finish-watch-gems.mjs "$tmp/ICED.glb" > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W1.glb" public/atelier/designs/W1/W1-classic-pave-watch.glb > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W2.glb" public/atelier/designs/W2/W2-square-boutique-watch.glb > /dev/null
-node scripts/pack-design-glb.mjs "$tmp/ICED.glb" public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb > /dev/null
-node scripts/pack-design-glb.mjs "$tmp/RECT.glb" public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb > /dev/null
-node scripts/pack-design-glb.mjs "$tmp/SLIM.glb" public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/ICED.glb" public/ames-engine/ames-iced-watch/web/watch-iced-v3.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/RECT.glb" public/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb > /dev/null
+node scripts/pack-design-glb.mjs "$tmp/SLIM.glb" public/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb > /dev/null
 # case backs satin, not mirror (a mirror back read as dark glass)
 node scripts/finish-watch-backs.mjs > /dev/null
-ls -la public/atelier/designs/W1/W1-classic-pave-watch.glb public/atelier/designs/W2/W2-square-boutique-watch.glb public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb public/ames-engine/ames-iced-watch/web/watch-gem-*.glb | awk '{print $5, $9}'
+ls -la public/atelier/designs/W1/W1-classic-pave-watch.glb public/atelier/designs/W2/W2-square-boutique-watch.glb public/ames-engine/ames-iced-watch/web/watch-iced-v3.glb public/ames-engine/ames-iced-watch/web/watch-gem-*.glb | awk '{print $5, $9}'
 rm -rf "$tmp"

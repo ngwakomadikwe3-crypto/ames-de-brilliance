@@ -16,5 +16,5 @@ test('an invite lets its guest in until it lapses; a forged or cancelled one doe
 
 test('only the door, the invite link, staff sign-in and scheduled jobs are open', () => {
   for (const p of ['/private', '/invite', '/login', '/api/auth/login', '/api/cron/follow-ups', '/_next/static/x.js']) assert.ok(isOpenPath(p), p);
-  for (const p of ['/', '/designs/R1', '/api/ames', '/atelier/designs/R1/tile-v4.webp', '/app']) assert.ok(!isOpenPath(p), p);
+  for (const p of ['/', '/designs/R1', '/api/ames', '/atelier/designs/R1/tile-v5.webp', '/app']) assert.ok(!isOpenPath(p), p);
 });

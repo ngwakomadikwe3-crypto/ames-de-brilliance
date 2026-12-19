@@ -27,12 +27,12 @@ export function livePieces(category: LiveCategory): LivePiece[] {
   }
   if (category === 'watch') {
     // the iced watch's other case shapes (the Gemstones catalogue's watches)
-    out.push({ id: 'ames-iced-watch-rect', name: 'AMES iced watch, rectangular', glb: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb', image: '/atelier/live/iced-watch-rect.webp', category });
-    out.push({ id: 'ames-iced-watch-slim', name: 'AMES iced watch, slim', glb: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb', image: '/atelier/live/iced-watch-slim.webp', category });
+    out.push({ id: 'ames-iced-watch-rect', name: 'AMES iced watch, rectangular', glb: '/ames-engine/ames-iced-watch/web/watch-gem-rect-v3.glb', image: '/atelier/live/iced-watch-rect.webp', category });
+    out.push({ id: 'ames-iced-watch-slim', name: 'AMES iced watch, slim', glb: '/ames-engine/ames-iced-watch/web/watch-gem-slim-v3.glb', image: '/atelier/live/iced-watch-slim.webp', category });
   }
   for (const d of CUSTOM_DESIGNS) {
     if (d.category !== category || !d.glb) continue;
-    out.push({ id: d.code, name: d.name, glb: d.glb, image: `/atelier/designs/${d.code}/tile-v4.webp`, category });
+    out.push({ id: d.code, name: d.name, glb: d.glb, image: `/atelier/designs/${d.code}/tile-v5.webp`, category });
   }
   const seen = new Set<string>();
   return out.filter(p => !seen.has(p.glb) && seen.add(p.glb));

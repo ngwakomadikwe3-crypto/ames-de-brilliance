@@ -22,7 +22,7 @@ import FittingHand from './FittingHand';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import SampleQuote from './SampleQuote';
 import { useAtelierLanguage } from './AtelierLanguage';
-import { designConfiguration, type CustomDesign, type DesignImage, type WearState, whoFor } from '../lib/custom-designs';
+import { designConfiguration, type Age, type CustomDesign, type DesignImage, type WearState, whoFor } from '../lib/custom-designs';
 
 /** AVIF, then WebP, then the PNG master. Lazy unless it is the first thing on screen. */
 export function DesignPicture({ image, alt, eager, sizes = '(min-width: 760px) 360px, 50vw', style }: { image: DesignImage; alt: string; eager?: boolean; sizes?: string; style?: React.CSSProperties }) {
@@ -57,7 +57,7 @@ export function DesignThumb({ design, sizes, eager }: { design: CustomDesign; si
   </div>;
   if (design.glb) return <div className="ames-piece-image flex h-full w-full items-center justify-center" style={{ aspectRatio: 'auto' }} data-design-thumb>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} width={900} height={900} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className="h-full w-full object-contain" />
+    <img src={`/atelier/designs/${design.code}/tile-v5.webp`} alt={design.alt.front} width={900} height={900} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className="h-full w-full object-contain" />
   </div>;
   return design.images.front ? <DesignPicture image={design.images.front} alt={design.alt.front} eager={eager} sizes={sizes} /> : <ImageToCome label={`${design.name}: image on its way`} />;
 }
@@ -143,7 +143,7 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     return (
       <div className="relative flex h-full w-full flex-col items-center justify-center" data-design-fallback={design.code}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} className="min-h-0 w-full flex-1 object-contain" />
+        <img src={`/atelier/designs/${design.code}/tile-v5.webp`} alt={design.alt.front} className="min-h-0 w-full flex-1 object-contain" />
         {canRun3D() && <button type="button" className="ames-pill mt-2 min-h-9 shrink-0 rounded-full px-4 text-[12px]" onClick={() => setMode('3d')}>Show in 3D again</button>}
       </div>
     );
@@ -154,14 +154,14 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
     <div ref={host} className="relative h-full w-full" data-broad={!!design.staged || undefined}>
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
-      <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
+      <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v5.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
         opticsProfile="mounted-gem-studio" staged={design.staged} style={{ width: '100%', height: '100%' }} />
     </div>
   );
 }
 
 /** Boutique grid card: the front view. */
-export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: () => void }) {
+export function DesignTile({ design, age, onOpen }: { design: CustomDesign; age?: Age; onOpen: () => void }) {
   const { t } = useAtelierLanguage();
   return (
     // the heart sits on the tile's corner, outside the tile's own button
@@ -169,16 +169,16 @@ export function DesignTile({ design, onOpen }: { design: CustomDesign; onOpen: (
     <button type="button" onClick={onOpen} data-design-tile={design.code} aria-label={`Open ${design.name}`} className="ames-piece-tile flex min-h-0 w-full flex-col text-center">
       {/* like every boutique tile: the piece itself, cut out on the silk (a still of its own 3D model, from the app's poster renderer: the live viewer's gem optics), no photo frame */}
       <div className="ames-piece-image flex w-full items-center justify-center overflow-hidden" style={{ aspectRatio: '4 / 5' }}>
-        {design.glb ? <img src={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} width={900} height={900} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
+        {design.glb ? <img src={`/atelier/designs/${design.code}/tile-v5.webp`} alt={design.alt.front} width={900} height={900} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
           : design.images.front ? <DesignPicture image={design.images.front} alt={design.alt.front} /> : <ImageToCome label="Front view on its way" />}
       </div>
       <div className="flex flex-col items-center gap-1 px-0.5 pt-1">
         <p className="ames-piece-name" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 22, color: '#ffffff' }}>{t(design.name)}</p>
-        <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}<span data-who-for-tile>{' · '}{t(whoFor(design))}</span></span>
+        <span style={{ fontSize: 11, color: '#ffffff' }}>{design.convertible ? t('Made to order · one pair, two looks') : t('Made to order')}<span data-who-for-tile>{' · '}{t(whoFor(design, age))}</span></span>
       </div>
     </button>
     {design.fresh && <span data-new-design className="pointer-events-none absolute left-2 top-2 z-10 rounded-full border border-white/50 px-2.5 py-0.5" style={{ fontSize: 11, color: '#ffffff' }}>{t('New')}</span>}
-    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" whole kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v4.webp`} setting={design.category}
+    <span className="absolute right-2 top-2 z-10"><WishHeart size="tile" whole kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category}
       options={designConfiguration(design, Object.fromEntries(design.options.map(o => [o.key, o.choices[0]])))} /></span>
     </div>
   );
@@ -236,7 +236,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
           {unseen.length > 0 && <p className="mt-4 text-xs leading-5" style={{ color: '#ffffff' }} data-unseen-choices>{t('The 3D piece does not change for')}: {unseen.map(o => t(o.label)).join(', ')}. {t('Yours is made as you choose.')}</p>}
           <HouseStonesNote />
         </MakeItYours>
-        </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v4.webp`} setting={design.category} options={configuration} choice={choice} />}>
+        </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         <PieceVoice code={design.code} choice={choice} />
         {design.convertible && (

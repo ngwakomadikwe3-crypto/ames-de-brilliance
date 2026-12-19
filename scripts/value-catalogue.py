@@ -263,6 +263,11 @@ design('S8', 'The Cufflinks', [('Metal', M)] + STN + [('Stone', STONES)], small(
 design('S9', 'The Family Pendant', [('Metal', M), ('Colours', ['One colour', 'A birthstone for each (tell the house)']), ('Stone colour', STONES)],
        lambda o: small(G18(7.19), 100, 3, .07, 'Colours' if o['Colours'] != 'One colour' else 'Stone colour', extra_cm3=.25)(o), free=3)
 
+# Children's sizes added to the general designs the kids' lists share (src/lib/custom-designs.ts, CHILD_SIZES): new count / old count
+CHILD = {'R3': 27 / 20, 'R4': 27 / 20, 'R6': 27 / 20, 'R12': 27 / 20, 'S1': 27 / 20, 'S4': 27 / 20, 'N2': 7 / 5, 'N7': 6 / 4, 'S7': 5 / 3, 'S9': 5 / 3,
+         'B1': 8 / 5, 'B4': 8 / 5, 'B7': 8 / 5, 'S2': 11 / 8, 'S6': 11 / 8, **{f'W{i}': 11 / 8 for i in range(1, 7)}}
+for c, k in CHILD.items(): D[c] = (*D[c][:3], D[c][3] * k)
+
 # ---- every combination --------------------------------------------------------------------------------------
 rows, grand_n, grand_v = [], 0, 0.0
 for code, (name, axes, price, free) in D.items():
@@ -273,9 +278,9 @@ for code, (name, axes, price, free) in D.items():
         if p < lo[0]: lo = (p, o)
         if p > hi[0]: hi = (p, o)
     prices.sort()
-    rows.append({'code': code, 'name': name, 'pieces': n * free, 'value': total * free, 'average': total / n, 'median': prices[len(prices) // 2],
+    rows.append({'code': code, 'name': name, 'pieces': round(n * free), 'value': total * free, 'average': total / n, 'median': prices[len(prices) // 2],
                  'min': lo[0], 'max': hi[0], 'cheapest': lo[1], 'dearest': hi[1]})
-    grand_n += n * free; grand_v += total * free
+    grand_n += round(n * free); grand_v += total * free
 
 def fmt(x): return f'{x:,.0f}'
 print(f"{'':4} {'design':26} {'pieces':>12} {'from':>9} {'median':>10} {'up to':>12} {'every piece, once (USD)':>26}")

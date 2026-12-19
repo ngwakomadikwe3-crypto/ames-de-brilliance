@@ -93,7 +93,7 @@ function BespokeCard({ bespoke, onOpen }: { bespoke: BespokeRing; onOpen: (c: Ch
         <button type="button" onClick={() => onOpen(custom)} data-chat-design-open className="min-h-11 flex-1 rounded-full px-4 text-[13px] font-medium shadow-lg" style={bubble}>
           {t('See the closest in 3D')}
         </button>
-        <WishHeart kind="design" code={custom.code} name={t('Bespoke ring')} image={`/atelier/designs/${custom.code}/tile-v4.webp`} setting="ring" options={line} choice={custom.choice} />
+        <WishHeart kind="design" code={custom.code} name={t('Bespoke ring')} image={`/atelier/designs/${custom.code}/tile-v5.webp`} setting="ring" options={line} choice={custom.choice} />
       </div>
       <Finish category="ring" engraving={engraving} setEngraving={setEngraving}
         quote={<SampleQuote stone={stone} setting="ring" cut={bespoke.spec.stone.cut.toLowerCase()} metal={bespoke.words.find(w => w.startsWith('Metal: '))?.slice(7) ?? bespoke.spec.metal}
@@ -120,7 +120,7 @@ function DesignCard({ custom: start, onOpen, onChange }: { custom: ChatCustomisa
     <div data-chat-design={custom.code} className="flex w-full max-w-[85%] flex-col gap-3 rounded-2xl p-3" style={card}>
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/atelier/designs/${custom.code}/tile-v4.webp`} alt="" className="h-16 w-16 shrink-0 rounded-xl object-contain" style={{ background: 'rgba(0,0,0,0.2)' }} />
+        <img src={`/atelier/designs/${custom.code}/tile-v5.webp`} alt="" className="h-16 w-16 shrink-0 rounded-xl object-contain" style={{ background: 'rgba(0,0,0,0.2)' }} />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] uppercase tracking-[0.16em] opacity-80">{t('Your design')}</p>
           <p className="text-[16px]" style={{ fontFamily: 'var(--font-satoshi)' }}>{t(custom.name)}</p>
@@ -132,7 +132,7 @@ function DesignCard({ custom: start, onOpen, onChange }: { custom: ChatCustomisa
         <button type="button" onClick={() => onOpen(custom)} data-chat-design-open className="min-h-11 flex-1 rounded-full px-5 text-[13px] font-medium shadow-lg" style={bubble}>
           {t('See it in 3D')}
         </button>
-        <WishHeart kind="design" code={custom.code} name={custom.name} image={`/atelier/designs/${custom.code}/tile-v4.webp`} setting={custom.category} options={withEngraving(custom.configuration, engraving, custom.category)} choice={custom.choice} />
+        <WishHeart kind="design" code={custom.code} name={custom.name} image={`/atelier/designs/${custom.code}/tile-v5.webp`} setting={custom.category} options={withEngraving(custom.configuration, engraving, custom.category)} choice={custom.choice} />
       </div>
       <Finish category={custom.category} design={design} engraving={engraving} setEngraving={setEngraving}
         customise={design?.options.map(o => <Chips key={o.key} label={o.label} choices={o.choices} value={choice[o.key] ?? o.choices[0]} onPick={v => pick(o.key, v)} />)}

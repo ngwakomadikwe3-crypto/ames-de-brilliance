@@ -21,8 +21,8 @@ export const LINKS = {
   bracelets: '/app?category=bracelet',
 } as const;
 
-/** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v4.webp), so the landing never lags the House. */
-const tile = (code: string) => `/atelier/designs/${code}/tile-v4.webp`;
+/** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v5.webp), so the landing never lags the House. */
+const tile = (code: string) => `/atelier/designs/${code}/tile-v5.webp`;
 
 const PIECES = [
   { code: 'R1', name: 'The Solitaire', kind: 'Ring' },
@@ -132,7 +132,7 @@ export default function Landing() {
         <ul className="lp-stone-grid lp-wrap">
           {STONES.map(([id, name], i) => <li key={id} data-reveal style={{ '--d': `${(i % 5) * 70}ms` } as React.CSSProperties}>
             <Link prefetch={false} href={LINKS.gemstones} className="lp-stone">
-              <img src={`/ames-engine/stone-${id}/web/poster.webp`} alt="" width={520} height={520} loading="lazy" decoding="async" />
+              <img src={`/ames-engine/stone-${id}/web/poster.webp?v=14`} alt="" width={520} height={520} loading="lazy" decoding="async" />
               <span>{name}</span>
             </Link>
           </li>)}
@@ -164,9 +164,9 @@ export default function Landing() {
       <section className="lp-cats lp-wrap" aria-labelledby="lp-cats-title">
         <h2 id="lp-cats-title" className="lp-h2 lp-center" data-reveal>Enter by what you love.</h2>
         <ul className="lp-cat-grid">
-          {([['Rings', LINKS.rings, '/ames-engine/demo-pave-solitaire/web/poster-v6.webp'], ['Earrings', LINKS.earrings, '/ames-engine/ames-pear-drop-earrings/web/poster-v4.webp'],
-            ['Necklaces', LINKS.necklaces, '/ames-engine/ames-pear-fringe-necklace/web/poster-v3.webp'], ['Bracelets', LINKS.bracelets, '/ames-engine/ames-tennis-bracelet/web/poster-v4.webp'],
-            ['Watches', LINKS.watches, '/ames-engine/ames-iced-watch/web/poster-v5.webp'], ['Gemstones', LINKS.gemstones, '/ames-engine/stone-emerald/web/poster.webp']] as const).map(([name, href, img], i) =>
+          {([['Rings', LINKS.rings, '/ames-engine/demo-pave-solitaire/web/poster-v7.webp'], ['Earrings', LINKS.earrings, '/ames-engine/ames-pear-drop-earrings/web/poster-v7.webp'],
+            ['Necklaces', LINKS.necklaces, '/ames-engine/ames-pear-fringe-necklace/web/poster-v7.webp'], ['Bracelets', LINKS.bracelets, '/ames-engine/ames-tennis-bracelet/web/poster-v7.webp'],
+            ['Watches', LINKS.watches, '/ames-engine/ames-iced-watch/web/poster-v7.webp'], ['Gemstones', LINKS.gemstones, '/ames-engine/stone-emerald/web/poster.webp']] as const).map(([name, href, img], i) =>
             <li key={name} data-reveal style={{ '--d': `${(i % 3) * 80}ms` } as React.CSSProperties}>
               <Link prefetch={false} href={href} className="lp-cat"><img src={img} alt="" loading="lazy" decoding="async" /><span>{name} <Arrow /></span></Link>
             </li>)}

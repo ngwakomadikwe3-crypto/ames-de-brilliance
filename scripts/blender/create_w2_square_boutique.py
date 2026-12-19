@@ -164,7 +164,7 @@ def loft(name, profile, mat, segments=256, parent=head, smooth=True, flip=False)
 def along(h, spacing, phase=0.0):
     """Points spaced evenly by arc length round the superellipse of half-size h: (x, y, nx, ny, u)."""
     dense = [sq(TAU * k / 4000, h) for k in range(4001)]
-    if N > 6:                                            # a squarer case: walked by true angle, so no side is left with a gap
+    if N >= 6:                                           # a squarer case: walked by true angle, so no side is left with a gap
         dense = [(sq_radius(TAU * k / 4000, h) * math.cos(TAU * k / 4000), sq_radius(TAU * k / 4000, h) * math.sin(TAU * k / 4000)) for k in range(4001)]
     acc = [0.0]
     for k in range(4000): acc.append(acc[-1] + math.dist(dense[k], dense[k + 1]))
@@ -193,16 +193,17 @@ loft('Bezel', [(12.85, 8.6), (12.9, 9.6), (13.2, 10.2), (15.6, 10.5), (16.9, 10.
 HB, ZB, K, AMP = 16.25, 10.95, 26, 0.5
 strands, braid_stones = [], []
 for i in range(0 if NEW else 2):
-    pts = []
-    for k in range(720):
-        u = TAU * k / 720; x, y = sq(u, HB); nx, ny = sq_normal(x, y); ph = K * u + i * math.pi
+    # walked by true length round the case (19 Dec 2026): by angle alone the twists bunched in the corners and ran flat at 12, 3, 6 and 9
+    walk = [(x, y, nx, ny) for x, y, nx, ny, _ in along(HB, .06, 0)]; pts = []
+    for k, (x, y, nx, ny) in enumerate(walk[::3]):
+        ph = K * TAU * (3 * k / len(walk)) + i * math.pi
         d, z = AMP * math.cos(ph), ZB + AMP * math.sin(ph)
         pts.append(g2b((x + nx * d, y + ny * d, z)))
     o = kit.sweep(f'braid strand {i}', pts, 0.62, POLISHED, sides=10, closed=True)
     if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
     strands.append(o)
     for m in range(K):                                           # crest of this strand: ph = pi/2 + 2 pi m
-        u = (math.pi / 2 + TAU * m - i * math.pi) / K; x, y = sq(u, HB)
+        x, y = walk[round((math.pi / 2 + TAU * m - i * math.pi) / K / TAU * len(walk)) % len(walk)][:2]
         braid_stones.append(pave_record((x, y, ZB + AMP + 0.55), (0, 0, 1), 1.05))
 if strands: merge(strands, 'Braided frame', head)
 if braid_stones: pave_carrier('Pavé · braid', braid_stones, head, None if ICED else {'ames_band_gem': True})

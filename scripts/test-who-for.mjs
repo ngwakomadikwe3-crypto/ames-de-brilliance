@@ -4,23 +4,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, ageOf, designsFor, genders, gendersFor, whoFor } from '../src/lib/custom-designs.ts';
+import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, EDIT, ageOf, designsFor, designsForWearer, genders, gendersFor, whoFor } from '../src/lib/custom-designs.ts';
 import { customiseFromChat } from '../src/lib/chat-customise.ts';
 const TABS = ['ring', 'earrings', 'necklace', 'bracelet', 'watch', 'accessory'];
 
-test('every design is found under its own age and gender, in exactly one age (cufflinks: grown men of any age)', () => {
-  for (const d of CUSTOM_DESIGNS) {
-    const tab = d.category === 'cufflinks' ? 'accessory' : d.category, ages = AGES.map(a => a.key).filter(a => designsFor(tab, a, 'all').includes(d));
-    assert.deepEqual(ages, d.category === 'cufflinks' ? ['adults', 'seniors'] : [ageOf(d)], d.code);
-    for (const g of ['women', 'men']) assert.equal(designsFor(tab, ageOf(d), g).includes(d), genders(d).includes(g), `${d.code} ${g}`);
-    assert.match(whoFor(d), /^(Women|Men|Girls|Boys|Women and men)$/, d.code);
+test('every category is equal: women, men, girls, boys and older women and men see the same number of pieces', () => {
+  for (const tab of TABS) {
+    const counts = AGES.flatMap(a => ['women', 'men'].map(g => designsFor(tab, a.key, g).length));
+    assert.ok(counts[0] >= 4 && counts.every(n => n === counts[0]), `${tab}: ${counts}`);
+    for (const a of AGES) for (const g of ['women', 'men']) { const codes = EDIT[tab][a.key][g]; assert.equal(new Set(codes).size, codes.length, `${tab} ${a.key} ${g} repeats`); assert.equal(designsFor(tab, a.key, g).length, codes.length, `${tab} ${a.key} ${g} names a design that does not exist`); }
   }
+  for (const w of ['girls', 'boys', 'women', 'men']) assert.equal(designsForWearer(w).reduce((n, k) => n + k.designs.length, 0), designsForWearer('girls').reduce((n, k) => n + k.designs.length, 0), w);
 });
-test('women and men each have a choice in every tab; a design named for one is real', () => {
-  for (const tab of TABS) for (const g of ['women', 'men']) assert.ok(designsFor(tab, 'adults', g).length >= 1, `${tab} ${g}`);
-  const src = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  for (const [, list] of src.matchAll(/const FOR_(?:WOMEN|MEN) = new Set\(\[([^\]]+)\]/g)) for (const [, code] of list.matchAll(/'([A-Z]\d+)'/g)) assert.ok(CUSTOM_DESIGNS.some(d => d.code === code), code);
+test('every design can be found, and each tile says who it is for', () => {
+  for (const d of CUSTOM_DESIGNS) {
+    const tab = d.category === 'cufflinks' ? 'accessory' : d.category;
+    assert.ok(AGES.some(a => designsFor(tab, a.key, 'all').includes(d)), d.code);
+    if (d.wearer) assert.ok(designsFor(tab, ageOf(d), genders(d)[0]).includes(d), d.code);
+    for (const a of AGES) assert.match(whoFor(d, a.key), /^(Women|Men|Girls|Boys|Women and men|Girls and boys)$/, d.code);
+  }
   assert.deepEqual(gendersFor('kids').map(x => x.label), ['All', 'Girls', 'Boys']);
+});
+test("a general design shown to children comes in a child's size", () => {
+  for (const tab of ['ring', 'watch', 'bracelet', 'necklace']) for (const d of designsFor(tab, 'kids', 'all')) {
+    const o = d.options.find(x => ['size', 'wrist', 'length', 'chain'].includes(x.key)); if (!o) continue;
+    if (tab === 'ring') assert.ok(o.choices.includes('A'), d.code); if (tab === 'watch') assert.ok(o.choices.includes('12 cm'), d.code); if (tab === 'necklace') assert.ok(o.choices.includes('35 cm'), d.code);
+  }
+  assert.ok(!CUSTOM_DESIGNS.find(d => d.code === 'R1').options.find(o => o.key === 'size').choices.includes('A'), 'engagement rings stay in adult sizes');
 });
 test('every accessory stands on one shelf', () => {
   const shelved = ACCESSORY_SHELVES.flatMap(s => s.codes);
