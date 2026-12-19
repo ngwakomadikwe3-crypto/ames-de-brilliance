@@ -21,7 +21,7 @@ export function PieceOfWeek({ designs, onOpen }: { designs: CustomDesign[]; onOp
       className="mx-auto flex w-[calc(100%-2rem)] max-w-xl items-center gap-3 rounded-2xl py-2 pl-2 pr-3 shadow-xl backdrop-blur-md"
       style={{ background: 'color-mix(in srgb, var(--silk-surface, #0b2f26) 88%, transparent)', border: '1px solid rgba(255,255,255,0.28)', color: '#ffffff' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/atelier/designs/${piece.code}/tile-v3.webp`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-contain" style={{ background: 'rgba(0,0,0,0.2)' }} />
+      <img src={`/atelier/designs/${piece.code}/tile-v4.webp`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-contain" style={{ background: 'rgba(0,0,0,0.2)' }} />
       <div className="min-w-0 flex-1">
         <p className="whitespace-nowrap text-[10px] uppercase tracking-[0.1em] opacity-80 sm:tracking-[0.16em]">{t('Piece of the week')}</p>
         <p className="truncate text-[15px]">{t(piece.name)}</p>

@@ -72,7 +72,7 @@ const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['R
 const kids = (code: DesignCode, file: string) => ({ images: { front: null, back: null }, glb: `/atelier/designs/${code}/${code}-${file}.glb` });
 const tmpl = (code: DesignCode, file: string) => ({ images: { front: img(code, 'front'), back: img(code, 'back') }, glb: `/atelier/designs/${code}/${code}-${file}.glb` });
 
-export const CUSTOM_DESIGNS: CustomDesign[] = [
+const DESIGNS: CustomDesign[] = [
   {
     code: 'W1', name: 'The Classic Pavé', category: 'watch',
     summary: 'Round iced watch: graduated brilliants around the bezel, a white lacquer dial with black Roman numerals under polished hands, a date window at 3 o’clock, and a bracelet of polished centre links that flows from the case.',
@@ -336,6 +336,53 @@ export const CUSTOM_DESIGNS: CustomDesign[] = [
       { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
   },
 ];
+
+/** The look each design opens in (the owner, 19 Dec 2026: "too outdated all of it", "shiny fake silver"; every piece had
+ *  opened in silver, round and thin). Current fine jewellery: warm gold, bezels, wider bands, elongated cuts, two stones
+ *  and colour. Nothing is taken away: the look is only the first of the choices, so every page, tile, quote and chat that
+ *  starts from the first choice starts here. Tiles show it too: scripts/design-tiles/retake-all.mjs after a change. */
+const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
+  R1: { metal: '18k yellow gold', cut: 'Emerald' },
+  R2: { metal: '18k white gold', accent: 'Sapphire' },
+  R3: { metal: '18k yellow gold', pave: '43, all the way round', width: '4 mm' },
+  R4: { metal: '18k yellow gold', width: '6 mm' },
+  R5: { metal: '18k yellow gold', face: 'Cushion', count: 'Centre stone only' },
+  R6: { metal: '18k yellow gold', accent: 'Emerald' },
+  R7: { metal: 'Platinum', cut: 'Oval' },
+  R8: { metal: '18k yellow gold', pair: 'Round and oval' },
+  R9: { metal: '18k rose gold' },
+  R10: { metal: '18k rose gold', cut: 'Cushion', accent: 'Morganite' },
+  W1: { metal: '18k yellow gold' },
+  W2: { metal: '18k rose gold' },
+  B1: { metal: '18k yellow gold' },
+  B2: { metal: '18k yellow gold' },
+  N1: { metal: '18k white gold' },
+  N2: { metal: '18k yellow gold' },
+  E1: { metal: '18k white gold' },
+  E2: { metal: '18k yellow gold' },
+  E3: { metal: '18k yellow gold' },
+  K1: { metal: '18k yellow gold' },
+  K2: { metal: '18k yellow gold' },
+  K3: { metal: '18k rose gold' },
+  K4: { metal: '18k rose gold' },
+  K5: { metal: '18k yellow gold' },
+  K6: { metal: '18k white gold' },
+  K7: { metal: '18k yellow gold' },
+  K8: { metal: '18k yellow gold' },
+  S1: { metal: '18k yellow gold' },
+  S2: { metal: '18k yellow gold' },
+  S3: { metal: '18k rose gold' },
+  S4: { metal: '18k yellow gold' },
+  S5: { metal: '18k yellow gold' },
+  S6: { metal: '18k yellow gold' },
+  S7: { metal: '18k yellow gold' },
+  S8: { metal: '18k white gold' },
+  S9: { metal: '18k rose gold' },
+};
+export const CUSTOM_DESIGNS: CustomDesign[] = DESIGNS.map(d => ({ ...d, options: d.options.map(o => {
+  const first = SIGNATURE[d.code as DesignCode]?.[o.key];
+  return first && o.choices.includes(first) ? { ...o, choices: [first, ...o.choices.filter(c => c !== first)] } : o;
+}) }));
 
 export const designByCode = (code: string) => CUSTOM_DESIGNS.find(d => d.code === code.toUpperCase());
 /** Kids and Seniors each split in two, and in each half every kind of jewellery, in this order. */

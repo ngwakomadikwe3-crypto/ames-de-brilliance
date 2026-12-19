@@ -22,7 +22,8 @@ test('every roll (6 leathers x 1-4 pillows) carries one watch a pillow, in one g
     const bolsters = j.nodes.filter(x => x.name === 'Watch bolsters');
     assert.equal(bolsters.length, 1, f + ': one bolster mesh');
     assert.ok(!j.nodes.some(x => x.name === 'Watch pillows'), f + ': no box pillows');
-    assert.ok(j.materials.some(m => m.name === 'Taupe suede bolster'), f + ': taupe suede');
+    assert.ok(j.materials.some(m => m.name === 'Cream suede bolster'), f + ': cream suede, seen under the watch');
+    assert.ok(j.materials.some(m => /yellow gold/i.test(m.name)) && !j.materials.some(m => /white gold/i.test(m.name)), f + ': a gold watch');
     // the roll itself is unchanged: its lid still opens
     assert.ok(j.nodes.some(x => x.extras?.ames_open?.label === 'case'), f + ': the lid');
   }

@@ -29,7 +29,7 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
   const [status, setStatus] = useState('');
   const cards: Card[] = useMemo(() => source === 'pieces'
     ? catalogue.map(d => ({ id: d.code, name: d.name, label: placeName(d.category) + (d.poster ? '' : ' · ' + 'Made to order'),
-        image: d.poster ?? `/atelier/designs/${d.code}/tile-v3.webp` }))
+        image: d.poster ?? `/atelier/designs/${d.code}/tile-v4.webp` }))
     : CREATION_GEMS.filter(g => g.card).map(g => ({ id: g.name, name: g.name, label: g.note, image: gemPoster(g.id) })), [catalogue, source]);
   const n = cards.length;
 
@@ -187,7 +187,7 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
           {picked.map(d => (
             <div key={d.code} role="listitem" className="relative w-16 shrink-0 text-center" data-creation-pick={d.code}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={d.poster ?? `/atelier/designs/${d.code}/tile-v3.webp`} alt="" className="h-16 w-16 rounded-xl object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
+              <img src={d.poster ?? `/atelier/designs/${d.code}/tile-v4.webp`} alt="" className="h-16 w-16 rounded-xl object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
               <span className="mt-1 block text-[10px] leading-tight">{t(placeName(d.category))}</span>
               <button type="button" onClick={() => choose(d.code)} aria-label={`${t('Take out')} ${t(d.name)}`}
                 className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full text-[13px]" style={bubble}>×</button>

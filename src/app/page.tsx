@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-/** The house in one page: what HOUSEofAMES makes and how a piece becomes yours, every door leading into the app. */
+/** The house in one page: what HOUSEofAMES offers and how a piece becomes yours, every door leading into the app. */
 export default function Home() {
   const jsonLd = {
     '@context': 'https://schema.org',

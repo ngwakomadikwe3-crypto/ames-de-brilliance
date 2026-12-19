@@ -23,7 +23,7 @@ s = s.replace(at, `    /* amesWatchDepth (scripts/prepare-watch-depth.mjs) */
       const c=p.color
       if(lacquer){
         p.userData.amesWatchDepth=true
-        c.multiplyScalar(.8);p.envMap=studio.photoWhite;p.envMapIntensity=.42;p.roughness=.5;p.clearcoat=.85;p.clearcoatRoughness=.06
+        c.multiplyScalar(.9);p.envMap=studio.photoWhite;p.envMapIntensity=.95;p.roughness=.5;p.clearcoat=.85;p.clearcoatRoughness=.06
         if(/dial/i.test(p.name)){
           object.geometry.computeBoundingBox();const b=object.geometry.boundingBox!,mid=b.getCenter(new Vector3()),half=b.getSize(new Vector3()).multiplyScalar(.5)
           const thin=half.x<half.y&&half.x<half.z?0:half.y<half.z?1:2,k=/square/i.test(url)?'8.':'2.',w=[0,1,2].filter(i=>i!==thin).map(i=>'xyz'[i])
@@ -31,7 +31,7 @@ s = s.replace(at, `    /* amesWatchDepth (scripts/prepare-watch-depth.mjs) */
             shader.uniforms.amesMid={value:mid};shader.uniforms.amesHalf={value:half}
             shader.vertexShader='varying vec3 vAmesDial;uniform vec3 amesMid,amesHalf;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvAmesDial=(position-amesMid)/max(amesHalf,vec3(1e-6));')
             shader.fragmentShader='varying vec3 vAmesDial;\\n'+shader.fragmentShader.replace('#include <color_fragment>',
-              '#include <color_fragment>\\nvec2 amesD=abs(vec2(vAmesDial.'+w[0]+',vAmesDial.'+w[1]+'));float amesR=pow(pow(amesD.x,'+k+')+pow(amesD.y,'+k+'),1./'+k+');diffuseColor.rgb*=mix(1.,.5,smoothstep(.62,1.,amesR));')
+              '#include <color_fragment>\\nvec2 amesD=abs(vec2(vAmesDial.'+w[0]+',vAmesDial.'+w[1]+'));float amesR=pow(pow(amesD.x,'+k+')+pow(amesD.y,'+k+'),1./'+k+');diffuseColor.rgb*=mix(1.,.62,smoothstep(.66,1.,amesR));')
           }
           p.customProgramCacheKey=()=>'ames-dial-depth-'+thin+k
         }

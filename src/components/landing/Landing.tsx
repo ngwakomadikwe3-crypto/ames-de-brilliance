@@ -21,8 +21,8 @@ export const LINKS = {
   bracelets: '/app?category=bracelet',
 } as const;
 
-/** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v3.webp), so the landing never lags the House. */
-const tile = (code: string) => `/atelier/designs/${code}/tile-v3.webp`;
+/** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v4.webp), so the landing never lags the House. */
+const tile = (code: string) => `/atelier/designs/${code}/tile-v4.webp`;
 
 const PIECES = [
   { code: 'R1', name: 'The Solitaire', kind: 'Ring' },

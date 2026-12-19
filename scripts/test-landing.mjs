@@ -32,7 +32,7 @@ test('every link goes somewhere real', () => {
 
 test('every image and film exists', () => {
   assert.ok(existsSync(pub('/landing/og.jpg')) && statSync(pub('/landing/og.jpg')).size > 10_000, 'the share picture');
-  for (const [, code] of landing.matchAll(/code: '(\w+)'/g)) assert.ok(existsSync(pub(`/atelier/designs/${code}/tile-v3.webp`)), `${code} shows the app's own tile`);
+  for (const [, code] of landing.matchAll(/code: '(\w+)'/g)) assert.ok(existsSync(pub(`/atelier/designs/${code}/tile-v4.webp`)), `${code} shows the app's own tile`);
   assert.ok(!landing.includes('/landing/pieces/'), 'no stale landing-only renders');
   for (const [, id] of readFileSync('src/components/landing/Landing.tsx', 'utf8').matchAll(/\['([a-z-]+)', '[^']+'\]/g)) assert.ok(existsSync(pub(`/ames-engine/stone-${id}/web/poster.webp`)), id);
   for (const [, src] of landing.matchAll(/'(\/ames-engine\/[^']+\.webp)'/g)) assert.ok(existsSync(pub(src)), src);

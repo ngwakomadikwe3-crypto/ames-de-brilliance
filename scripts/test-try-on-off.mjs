@@ -55,9 +55,9 @@ test('live wrist try-on: back camera on phones, photo, flip, strip', () => {
 
 test('live wrist try-on: every strip tile has a picture on disk', () => {
   const lib = read('src/lib/live-try-on.ts');
-  assert.match(lib, /image: `\/atelier\/designs\/\$\{d\.code\}\/tile-v3\.webp`/);
+  assert.match(lib, /image: `\/atelier\/designs\/\$\{d\.code\}\/tile-v4\.webp`/);
   for (const f of ['public/atelier/live/iced-watch-rect.webp', 'public/atelier/live/iced-watch-slim.webp',
-                   'public/atelier/designs/W1/tile-v3.webp', 'public/atelier/designs/W2/tile-v3.webp',
-                   'public/atelier/designs/B1/tile-v3.webp', 'public/atelier/designs/B2/tile-v3.webp'])
+                   'public/atelier/designs/W1/tile-v4.webp', 'public/atelier/designs/W2/tile-v4.webp',
+                   'public/atelier/designs/B1/tile-v4.webp', 'public/atelier/designs/B2/tile-v4.webp'])
     assert.ok(existsSync(f), f);
 });

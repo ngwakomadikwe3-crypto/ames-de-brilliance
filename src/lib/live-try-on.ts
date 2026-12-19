@@ -32,7 +32,7 @@ export function livePieces(category: LiveCategory): LivePiece[] {
   }
   for (const d of CUSTOM_DESIGNS) {
     if (d.category !== category || !d.glb) continue;
-    out.push({ id: d.code, name: d.name, glb: d.glb, image: `/atelier/designs/${d.code}/tile-v3.webp`, category });
+    out.push({ id: d.code, name: d.name, glb: d.glb, image: `/atelier/designs/${d.code}/tile-v4.webp`, category });
   }
   const seen = new Set<string>();
   return out.filter(p => !seen.has(p.glb) && seen.add(p.glb));

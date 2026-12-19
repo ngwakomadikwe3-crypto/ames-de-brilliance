@@ -147,7 +147,7 @@ function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedColle
               <button type="button" onClick={() => onOpen(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${t('Open')} ${c.name}`}>
                 <span className="flex shrink-0 -space-x-4">{designs.slice(0, 3).map(d => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v3.webp`} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
+                  <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v4.webp`} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{c.name}</span>
                   <span className="block truncate text-[11px] text-white/75">{designs.length} {t(designs.length === 1 ? 'piece' : 'pieces')} · {t(c.gem)}{c.metal ? ` · ${t(c.metal)}` : ''}</span>

@@ -6,6 +6,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { CUSTOM_DESIGNS, defaultChoice } from '../src/lib/custom-designs.ts';
+import { pieceStory } from '../src/lib/piece-story.ts';
 import { LEGAL, contactLines } from '../src/lib/legal-details.ts';
 import { paymentLines, BANK_DETAILS } from '../src/lib/bank-details.ts';
 const read = f => readFileSync(f, 'utf8'), web = 'public/ames-engine/demo-pave-solitaire/web/';
@@ -79,4 +81,17 @@ test('soft goods and watches look like what they are: every roll keeps its grain
 test('the House says who makes the jewellery: the company it works with, not itself (the owner, 19 Dec 2026)', () => {
   for (const p of ['terms', 'compliance']) assert.match(read(`src/app/${p}/page.tsx`), /made and supplied by the jewellery company we work with/, p);
   for (const [f, s] of sources) assert.ok(!/HOUSEofAMES (designs and )?makes|we make your piece/i.test(s), f);
+});
+
+test('the spoken description follows the choices, says only what a design offers, and never uses a stranger as the owner', () => {
+  for (const d of CUSTOM_DESIGNS) { const s = pieceStory(d, defaultChoice(d)); assert.ok(s.startsWith('This is ') && s.length < 520 && !/undefined|None|Not sure/.test(s), `${d.code}: ${s}`); }
+  const r1 = CUSTOM_DESIGNS.find(d => d.code === 'R1'), said = pieceStory(r1, { ...defaultChoice(r1), metal: 'Platinum', cut: 'Oval', accent: 'Ruby' });
+  for (const w of ['platinum', 'an oval', 'ruby']) assert.ok(said.includes(w), said);
+  assert.ok(!pieceStory(r1, { metal: 'say something rude' }).includes('rude'));
+  const route = read('src/app/api/voice/route.ts');
+  assert.ok(route.includes("OWNER_VOICE_CONSENT === 'yes'") && !route.includes("q.get('text')") && !read('src/components/PieceVoice.tsx').includes('speechSynthesis'));
+});
+
+test('no design opens in silver: each has its signature look first', () => {
+  for (const d of CUSTOM_DESIGNS) { const m = d.options.find(o => o.key === 'metal'); if (m) assert.ok(!/silver/i.test(m.choices[0]) && m.choices.length === 5, d.code); }
 });

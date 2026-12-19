@@ -43,16 +43,17 @@ function vertices(node) {
   walk(node, false); return out;
 }
 
-/** A soft suede bolster along x: a rounded (super-elliptic) section 2a wide and 2b tall, centred at height yc, with
- *  cushioned ends. In the roll root's millimetres. */
-function bolster(x0, a, b, yc) {
+/** A soft suede bolster along x, with cushioned ends. Its section is the inside of the bracelet itself (section: the
+ *  radius every 5 degrees about the loop's centre), so the bracelet lies on the suede all the way round, as a watch
+ *  fastened over a cushion does, and the case rests on its top. In the roll root's millimetres. */
+function bolster(x0, section, yc) {
   const NX = 40, NT = 72, END = 9, len = BOLSTER_LEN, P = [], UV = [], I = [];
-  const se = (c, e) => Math.sign(c) * Math.abs(c) ** e, E = 2 / 2.8;   // n = 2.8: squarer than an ellipse, as a stuffed cushion
+  const mean = section.reduce((q, v) => q + v, 0) / section.length;
   for (let i = 0; i <= NX; i++) {
     const u = -len / 2 + len * i / NX, d = Math.max(0, Math.abs(u) - (len / 2 - END)) / END, s = Math.sqrt(Math.max(0, 1 - d * d)) * .985 + .015;
     for (let j = 0; j <= NT; j++) {
       const t = 2 * Math.PI * j / NT;
-      P.push(x0 + u, yc + b * s * se(Math.sin(t), E), a * s * se(Math.cos(t), E)); UV.push(u / 256 + .5, (t * (a + b) / 2) / 256 + .5);
+      const rad = section[j % NT] * s; P.push(x0 + u, yc + rad * Math.sin(t), rad * Math.cos(t)); UV.push(u / 256 + .5, (t * mean) / 256 + .5);
     }
   }
   for (let i = 0; i < NX; i++) for (let j = 0; j < NT; j++) { const r = NT + 1, p = i * r + j; I.push(p, p + 1, p + r, p + 1, p + r + 1, p + r); }
@@ -70,18 +71,23 @@ for (const file of files) {
   const doc = await io.read(file), scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   const root = scene.listChildren()[0], count = Number(file.match(/-(\d)\.glb$/)[1]);
   for (const old of root.listChildren().filter(n => [STAGED, BOLSTERS, 'Watch pillows'].includes(n.getName()))) drop(old);
-  await doc.transform(prune());
+  await doc.transform(prune({ keepAttributes: true }));   // the leather's grain is drawn from attributes no texture names
   const lining = doc.getRoot().listMaterials().find(m => /suede/i.test(m.getName()) && !/bolster/i.test(m.getName()));
   if (!lining) throw Error(file + ': no suede lining material');
-  // The bolsters a shade deeper than the lining (as real rolls are), so a cushion reads against the lining behind it.
-  const suede = doc.getRoot().listMaterials().find(m => m.getName() === 'Taupe suede bolster')
-    ?? lining.clone().setName('Taupe suede bolster').setBaseColorFactor([.2, .145, .095, 1]);
+  // The bolsters a shade paler than the lining, so the cushion is plainly seen under the watch (the owner, 19 Dec 2026:
+  // a dark one vanished in the shade and the watch seemed to float).
+  const suede = doc.getRoot().listMaterials().find(m => m.getName() === 'Cream suede bolster')
+    ?? lining.clone().setName('Cream suede bolster');
+  suede.setBaseColorFactor([.56, .47, .35, 1]);
 
   const watch = await io.read(WATCH), before = new Set(doc.getRoot().listScenes());
   mergeDocuments(doc, watch);
   const added = doc.getRoot().listScenes().find(s => !before.has(s)), watchRoot = added.listChildren()[0];
   const staged = doc.createNode(STAGED).setExtras({ ames_staged: { label: 'watches', design: 'W1' } });
   root.addChild(staged);
+  // a gold watch (the owner, 19 Dec 2026): the same W1, in its yellow gold
+  watchRoot.traverse(n => n.getMesh()?.listPrimitives().forEach(q => { const m = q.getMaterial(), name = m?.getName() ?? '';
+    if (/white gold/i.test(name)) m.setName(name.replace(/white gold/i, 'yellow gold')).setBaseColorFactor([1, .71, .30, 1]); }));
 
   let first, fit;
   for (let i = 0; i < count; i++) {
@@ -103,8 +109,16 @@ for (const file of files) {
       const lifted = vs.map(([vx, y, z, head]) => [vx, y + lift, z, head]);
       const top = Math.min(...lifted.filter(v => v[3] && Math.abs(v[2]) < 12).map(v => v[1])) - .2;
       const bottom = Math.max(...lifted.filter(v => !v[3] && Math.abs(v[2]) < 6 && v[1] < top - 30).map(v => v[1])) + .3;
-      const yc = (top + bottom) / 2, a = Math.min(...lifted.filter(v => !v[3] && Math.abs(v[1] - yc) < 4).map(v => Math.abs(v[2]))) - .3;
-      fit = { lift, a, b: (top - bottom) / 2, yc };
+      // the inside of the loop, every 5 degrees: the nearest metal in that direction, less the nap of the suede
+      const yc = (top + bottom) / 2, NT = 72, near = Array(NT).fill(Infinity);
+      for (const [, y, z] of lifted) { const k = Math.round(Math.atan2(y - yc, z) / (2 * Math.PI) * NT + NT) % NT, d = Math.hypot(y - yc, z); near[k] = Math.min(near[k], d); }
+      const filled = near.map((v, k) => Number.isFinite(v) ? v : Math.min(...[1, 2, 3, 4, 5].flatMap(q => [near[(k + q) % NT], near[(k - q + NT) % NT]])));
+      // a stuffed cushion bridges the gaps between links: the tightest of each neighbourhood, then eased
+      const tight = filled.map((_, k) => Math.min(...[-1, 0, 1].map(q => filled[(k + q + NT) % NT])) - .25);
+      const section = tight.map((_, k) => Math.min(tight[k] + .15, [-2, -1, 0, 1, 2].reduce((q, o) => q + tight[(k + o + NT) % NT], 0) / 5));
+      if (section.some(v => !(v > 10 && v < 45))) throw Error(file + ': the cushion has no sound section ' + section.map(v => v.toFixed(1)));
+      const gap = filled.map((v, k) => v - section[k]);
+      fit = { lift, section, yc, a: Math.max(...section), b: (top - bottom) / 2, gap: [Math.min(...gap), gap.reduce((q, v) => q + v, 0) / NT] };
     }
     holder.setTranslation([x, fit.lift, 0]);
   }
@@ -112,7 +126,7 @@ for (const file of files) {
 
   // The bolsters, one a watch, in a taupe suede.
   const mesh = doc.createMesh('Suede watch bolsters'), buf = doc.getRoot().listBuffers()[0];
-  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * PITCH, fit.a, fit.b, fit.yc));
+  const parts = Array.from({ length: count }, (_, i) => bolster((i - (count - 1) / 2) * PITCH, fit.section, fit.yc));
   const P = [], N = [], UV = [], I = []; let off = 0;
   for (const g of parts) { P.push(...g.P); N.push(...g.N); UV.push(...g.UV); I.push(...g.I.map(q => q + off)); off += g.P.length / 3; }
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
@@ -120,10 +134,10 @@ for (const file of files) {
     .setAttribute('POSITION', acc('VEC3', new Float32Array(P))).setAttribute('NORMAL', acc('VEC3', new Float32Array(N)))
     .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(UV))).setIndices(acc('SCALAR', off > 65535 ? new Uint32Array(I) : new Uint16Array(I))));
   root.addChild(doc.createNode(BOLSTERS).setMesh(mesh));
-  await doc.transform(prune(), unpartition());
+  await doc.transform(prune({ keepAttributes: true }), unpartition());
 
   let reach = 0; for (const [, y, z] of vertices(staged)) reach = Math.max(reach, Math.hypot(y, z));
   if (reach > LID_INNER - .5) throw Error(`${file}: a staged watch reaches ${reach.toFixed(1)} mm, the lid's lining is at ${LID_INNER}`);
   await io.write(file, doc);
-  console.log(file.split('/').pop(), `${count} watch${count > 1 ? 'es' : ''}, reach ${reach.toFixed(1)} mm, bolster ${(2 * fit.a).toFixed(1)} x ${(2 * fit.b).toFixed(1)} mm`);
+  console.log(file.split('/').pop(), `${count} watch${count > 1 ? 'es' : ''}, reach ${reach.toFixed(1)} mm, cushion to bracelet ${fit.gap.map(v => v.toFixed(2)).join(' / ')} mm (least / mean)`);
 }
