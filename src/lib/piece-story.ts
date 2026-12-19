@@ -15,7 +15,7 @@ export function pieceStory(design: Pick<CustomDesign, 'name' | 'category' | 'opt
   const pick = (key: string) => { const o = design.options.find(x => x.key === key); return o ? (o.choices.includes(choice[key]) ? choice[key] : o.choices[0]) : ''; };
   const metal = METAL_WORDS.find(([r]) => r.test(pick('metal')))?.[1], cut = CUT_WORDS[pick('cut')];
   const centre = pick('accent'), stones = pick('stones'), side = pick('side'), size = pick('centre'), out = [`This is ${design.name.replace(/^The /, 'the ')}.`];
-  if (design.category === 'accessory') out.push(`It is made in ${pick('colour').toLowerCase()} leather, lined in suede, and holds ${pick('watches').toLowerCase()}.`);
+  if (pick('watches')) out.push(`It is made in ${pick('colour').toLowerCase()} leather, lined in suede, and holds ${pick('watches').toLowerCase()}.`);
   if (metal) out.push(`Yours is in ${metal}.`);
   if (cut) out.push(`At its centre, ${cut}.`);
   if (centre && centre !== 'None' && centre !== 'Diamond') out.push(`You have chosen ${centre.toLowerCase()}, so the colour is the first thing anyone will see.`);

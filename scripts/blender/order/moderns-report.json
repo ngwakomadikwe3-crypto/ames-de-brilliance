@@ -70,5 +70,80 @@
   "notes": [
    "the two joints are small hinges in production; shown hanging straight"
   ]
+ },
+ "B5": {
+  "glb": "/atelier/designs/B5/B5-toi-et-moi-bangle.glb",
+  "weight_g": 26.15,
+  "stones": 2,
+  "notes": [
+   "open bangle: the ends spring apart to pass the wrist"
+  ]
+ },
+ "B6": {
+  "glb": "/atelier/designs/B6/B6-horizon-bangle.glb",
+  "weight_g": 36.19,
+  "stones": 13,
+  "notes": [
+   "opens on a side hinge with a tongue clasp and a safety catch in production; shown closed"
+  ]
+ },
+ "A2": {
+  "glb": "/atelier/designs/A2/A2-starburst-brooch.glb",
+  "weight_g": 13.81,
+  "stones": 21,
+  "notes": [
+   "the pin turns on a hinge and locks in a safety catch in production; shown closed",
+   "267 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "A3": {
+  "glb": "/atelier/designs/A3/A3-tie-bar.glb",
+  "weight_g": 13.01,
+  "stones": 5,
+  "notes": [
+   "the clip is a separate spring in production; shown closed",
+   "161 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "A4": {
+  "glb": "/atelier/designs/A4/A4-hair-pin.glb",
+  "weight_g": 12.75,
+  "stones": 7,
+  "notes": []
+ },
+ "A5": {
+  "glb": "/atelier/designs/A5/A5-night-sky-charm.glb",
+  "weight_g": 28.83,
+  "stones": 27,
+  "notes": [
+   "Star 1: flush set, table 0.08 mm under the surface",
+   "Star 2: flush set, table 0.08 mm under the surface",
+   "Star 3: flush set, table 0.08 mm under the surface",
+   "Star 4: flush set, table 0.08 mm under the surface",
+   "Star 5: flush set, table 0.08 mm under the surface",
+   "Star 6: flush set, table 0.08 mm under the surface",
+   "Star 7: flush set, table 0.08 mm under the surface",
+   "Star 8: flush set, table 0.08 mm under the surface",
+   "Star 9: flush set, table 0.08 mm under the surface",
+   "Star 10: flush set, table 0.08 mm under the surface",
+   "Star 11: flush set, table 0.08 mm under the surface",
+   "Star 12: flush set, table 0.08 mm under the surface",
+   "Star 13: flush set, table 0.08 mm under the surface",
+   "Star 14: flush set, table 0.08 mm under the surface",
+   "Star 15: flush set, table 0.08 mm under the surface",
+   "Star 16: flush set, table 0.08 mm under the surface",
+   "Star 17: flush set, table 0.08 mm under the surface",
+   "Star 18: flush set, table 0.08 mm under the surface",
+   "Star 19: flush set, table 0.08 mm under the surface",
+   "Star 20: flush set, table 0.08 mm under the surface",
+   "Star 21: flush set, table 0.08 mm under the surface",
+   "Star 22: flush set, table 0.08 mm under the surface",
+   "Star 23: flush set, table 0.08 mm under the surface",
+   "Star 24: flush set, table 0.08 mm under the surface",
+   "Star 25: flush set, table 0.08 mm under the surface",
+   "Star 26: flush set, table 0.08 mm under the surface",
+   "the links move and the ring opens on its hinge in production; shown closed and hanging",
+   "320 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
  }
 }

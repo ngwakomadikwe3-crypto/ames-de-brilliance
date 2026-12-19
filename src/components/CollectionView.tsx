@@ -25,7 +25,7 @@ import { SET_PLACES, applyShared, bundlePrice, packageRequest, pickedCodes, reso
 
 const FullSetTryOn = dynamic(() => import('./FullSetTryOn'), { ssr: false });
 
-const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch', accessory: 'Watch roll' };
+const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch', accessory: 'Accessory' };
 const SAME = '__set', MIXED = '__mixed', NONE = '__none';
 const MIXED_LABEL: Record<string, string> = { metal: 'Mixed metals', stones: 'Mixed stones', accent: 'Mixed accents' };
 const METAL_SHORT = (m: string) => m.replace(/^925 silver.*/, 'Silver').replace(/^18k /, '').replace(/^./, c => c.toUpperCase());

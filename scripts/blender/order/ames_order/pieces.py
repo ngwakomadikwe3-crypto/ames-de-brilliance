@@ -1088,6 +1088,8 @@ TEMPLATES.update(_YOUNG_AND_GOLDEN)
 # the new house designs (19 Dec 2026)
 from .moderns import TEMPLATES as _MODERNS  # noqa: E402
 TEMPLATES.update(_MODERNS)
+from .lines import TEMPLATES as _LINES  # noqa: E402
+TEMPLATES.update(_LINES)
 
 
 def build(spec):

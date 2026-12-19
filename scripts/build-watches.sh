@@ -12,6 +12,12 @@ AMES_WATCH=iced python3 scripts/blender/create_w2_square_boutique.py "$tmp/ICED.
 # the Gemstones catalogue's case shapes: the rectangle and a slimmer, taller rectangle, white, set by ?gem=
 AMES_WATCH=rect python3 scripts/blender/create_w2_square_boutique.py "$tmp/RECT.glb" > /dev/null 2>&1
 AMES_WATCH=slim python3 scripts/blender/create_w2_square_boutique.py "$tmp/SLIM.glb" > /dev/null 2>&1
+# the made-to-order watches of Dec 2026: the same case parts in four new shapes (NEW in the script)
+for w in oval:W3:W3-oval-watch cushion:W4:W4-emerald-cushion-watch deco:W5:W5-deco-watch snow:W6:W6-snow-watch; do
+  IFS=: read -r v c f <<< "$w"; mkdir -p "public/atelier/designs/$c"
+  AMES_WATCH=$v python3 scripts/blender/create_w2_square_boutique.py "$tmp/$c.glb" > /dev/null 2>&1
+  node scripts/pack-design-glb.mjs "$tmp/$c.glb" "public/atelier/designs/$c/$f.glb" > /dev/null
+done
 node scripts/finish-watch-gems.mjs "$tmp/ICED.glb" > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W1.glb" public/atelier/designs/W1/W1-classic-pave-watch.glb > /dev/null
 node scripts/pack-design-glb.mjs "$tmp/W2.glb" public/atelier/designs/W2/W2-square-boutique-watch.glb > /dev/null

@@ -151,10 +151,10 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
   return (
     // data-broad: the Watch Roll's stage, with its own spotlight (globals.css). The model says how much room it needs,
     // open and closed (scripts/frame-open-roll.mjs); ?v= so a browser never keeps a roll framed the old way.
-    <div ref={host} className="relative h-full w-full" data-broad={design.category === 'accessory' || undefined}>
+    <div ref={host} className="relative h-full w-full" data-broad={!!design.staged || undefined}>
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
-      <EngineJewelryViewer src={(live || design.glb) + (design.category === 'accessory' ? '?v=4' : '')} poster={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
+      <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v4.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
         opticsProfile="mounted-gem-studio" staged={design.staged} style={{ width: '100%', height: '100%' }} />
     </div>
   );

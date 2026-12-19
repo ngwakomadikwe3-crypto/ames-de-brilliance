@@ -88,6 +88,8 @@ def export(code, title, spec, facing, path):
         root.rotation_euler = (math.pi / 2, 0, 0)
     elif facing == 'bangle':                # the house bangle's axis (the wrist) runs across the view
         root.rotation_euler = (0, 0, math.pi / 2)
+    elif facing == 'bangle_front':          # the front of a set bangle turned to the viewer, a little from the side
+        root.rotation_euler = (math.radians(62), 0, math.radians(24))
     elif facing == 'hoop':                  # as a hoop sits on the ear: its full front to the viewer, turned a little out
         root.rotation_euler = (0, 0, math.radians(-58))
     root.scale = (.001, .001, .001)

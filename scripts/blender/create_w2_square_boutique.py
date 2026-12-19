@@ -27,7 +27,13 @@ VARIANT = __import__('os').environ.get('AMES_WATCH', '')
 # rect / slim: the Gemstones catalogue's rectangles, white like W2 (a gemstone takes the centre stones, ?gem=)
 ICED = VARIANT in ('iced', 'rect', 'slim')
 GEMMED = VARIANT in ('rect', 'slim')
-ASP = 1.3 if VARIANT == 'slim' else 1.14 if ICED else 1.0
+# the made-to-order watches of Dec 2026 ("increase the number of watches"), each its own case shape, bezel and markers:
+#   n: the case outline's exponent (2 an ellipse, 6 the square); asp: height over width; lug: where the bracelet starts
+NEW = {'oval': dict(code='W3', name='The Oval', n=2.0, asp=1.22, lug=.74, bezel='brilliants', numerals='roman', dial='white'),
+       'cushion': dict(code='W4', name='The Emerald Cushion', n=3.2, asp=1.0, lug=.66, bezel='baguettes', numerals='sticks', dial='white'),
+       'deco': dict(code='W5', name='The Deco', n=9.0, asp=1.36, lug=.9, bezel='ends', numerals='roman', dial='white'),
+       'snow': dict(code='W6', name='The Snow', n=2.0, asp=1.0, lug=.58, bezel='snow', numerals='sticks', dial='pave')}.get(VARIANT)
+ASP = NEW['asp'] if NEW else 1.3 if VARIANT == 'slim' else 1.14 if ICED else 1.0
 PINK, YELLOW = 'house-pink-sapphire', 'house-yellow-sapphire'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 TAU = math.tau
@@ -134,7 +140,7 @@ def pave_record(pos_g, normal_g, diameter):
     return (pos_g[0], pos_g[1], pos_g[2], q.x, q.y, q.z, q.w, diameter)
 
 # --- squircle geometry (the square case is a superellipse, exponent N) ----------------------------------------------
-N = 6.0
+N = NEW['n'] if NEW else 6.0
 def sq(a, h):
     c, s = math.cos(a), math.sin(a)
     return (h * math.copysign(abs(c) ** (2 / N), c), ASP * h * math.copysign(abs(s) ** (2 / N), s))
@@ -158,6 +164,8 @@ def loft(name, profile, mat, segments=256, parent=head, smooth=True, flip=False)
 def along(h, spacing, phase=0.0):
     """Points spaced evenly by arc length round the superellipse of half-size h: (x, y, nx, ny, u)."""
     dense = [sq(TAU * k / 4000, h) for k in range(4001)]
+    if N > 6:                                            # a squarer case: walked by true angle, so no side is left with a gap
+        dense = [(sq_radius(TAU * k / 4000, h) * math.cos(TAU * k / 4000), sq_radius(TAU * k / 4000, h) * math.sin(TAU * k / 4000)) for k in range(4001)]
     acc = [0.0]
     for k in range(4000): acc.append(acc[-1] + math.dist(dense[k], dense[k + 1]))
     total = acc[-1]; n = max(1, round(total / spacing)); out, j = [], 0
@@ -184,7 +192,7 @@ loft('Bezel', [(12.85, 8.6), (12.9, 9.6), (13.2, 10.2), (15.6, 10.5), (16.9, 10.
 # braided frame: two polished strands twisting round each other along the bezel's outer edge, a stone on every crest
 HB, ZB, K, AMP = 16.25, 10.95, 26, 0.5
 strands, braid_stones = [], []
-for i in range(2):
+for i in range(0 if NEW else 2):
     pts = []
     for k in range(720):
         u = TAU * k / 720; x, y = sq(u, HB); nx, ny = sq_normal(x, y); ph = K * u + i * math.pi
@@ -196,15 +204,58 @@ for i in range(2):
     for m in range(K):                                           # crest of this strand: ph = pi/2 + 2 pi m
         u = (math.pi / 2 + TAU * m - i * math.pi) / K; x, y = sq(u, HB)
         braid_stones.append(pave_record((x, y, ZB + AMP + 0.55), (0, 0, 1), 1.05))
-merge(strands, 'Braided frame', head)
-pave_carrier('Pavé · braid', braid_stones, head, None if ICED else {'ames_band_gem': True})
+if strands: merge(strands, 'Braided frame', head)
+if braid_stones: pave_carrier('Pavé · braid', braid_stones, head, None if ICED else {'ames_band_gem': True})
+
+def step_cut(name, w, l, mat):
+    """An emerald cut w by l mm, table along +Z, its length along +Y: cropped corners, three steps above and below."""
+    c = .24 * w; verts, faces = [], []
+    rings = [(.66, .155), (.84, .10), (1.0, .03), (1.0, -.03), (.78, -.24), (.50, -.41), (.16, -.53)]
+    for k, z in rings:
+        ix = w / 2 * (1 - k); hw, hl, cc = w / 2 - ix, l / 2 - ix, c * k                  # every step drawn in by the same amount
+        verts += [Vector(q) for q in ((hw, -hl + cc, z * w), (hw, hl - cc, z * w), (hw - cc, hl, z * w), (-hw + cc, hl, z * w), (-hw, hl - cc, z * w), (-hw, -hl + cc, z * w), (-hw + cc, -hl, z * w), (hw - cc, -hl, z * w))]
+    for i in range(len(rings) - 1):
+        faces += [((i + 1) * 8 + k, (i + 1) * 8 + (k + 1) % 8, i * 8 + (k + 1) % 8, i * 8 + k) for k in range(8)]
+    faces += [tuple(range(8)), tuple((len(rings) - 1) * 8 + k for k in range(7, -1, -1))]
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts], [], faces); me.validate(); me.materials.append(mat)
+    for p_ in me.polygons: p_.use_smooth = False
+    return me
+def main_stone(o, name, cut=None):
+    o.parent = head; o['ames_gemstone_id'] = 'stone-diamond'; o['ames_band_gem'] = True; o.name = name
+    if cut: o['ames_cut'] = cut
+bezel_main = 0
+if NEW and NEW['bezel'] == 'brilliants':           # large round stones on shared prongs, round the oval
+    prongs = []
+    for k, (x, y, nx, ny, _) in enumerate(along(15.15, 3.42, .5)):
+        st = kit.round_brilliant(f'bezel {k}', 1.56, ACCENT); bpy.context.scene.collection.objects.link(st)
+        orient(st, (x, y, 10.95), (nx * .12, ny * .12, 1), spin=k * .3); main_stone(st, f'Accent bezel stone {k + 1}', 'round'); bezel_main += 1
+    for x, y, nx, ny, _ in along(15.15, 3.42, 1.0):
+        for d in (-1.25, 1.25):
+            pr = kit.sphere('prong', .36, g2b((x + nx * d, y + ny * d, 11.0)), POLISHED, segments=12, rings=8)
+            if pr.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(pr)
+            prongs.append(pr)
+    merge(prongs, 'Bezel prongs', head)
+if NEW and NEW['bezel'] in ('baguettes', 'ends'):   # emerald cuts side by side between two polished rails, pointing to the dial
+    me = step_cut('Emerald cut', 2.5, 3.1, ACCENT)
+    for x, y, nx, ny, _ in along(15.1, 2.66, .5):
+        if NEW['bezel'] == 'ends' and abs(ny) < .8: continue                              # the Deco: across the top and the foot only
+        st = bpy.data.objects.new('stone', me); bpy.context.scene.collection.objects.link(st); bezel_main += 1
+        X, Y, Z = Vector((ny, -nx, 0)), Vector((nx, ny, 0)), Vector((0, 0, 1)); st.matrix_basis = Matrix.Translation(g2b((x, y, 10.75))) @ Matrix([g2b(X), g2b(Y), g2b(Z)]).transposed().to_4x4()
+        main_stone(st, f'Accent bezel stone {bezel_main}')
+    for nm, hh in (('inner', 13.35), ('outer', 16.85)):
+        o = kit.sweep(f'Bezel rail {nm}', [g2b((*sq(TAU * k / 360, hh), 10.72)) for k in range(360)], .34, POLISHED, sides=12, closed=True)
+        if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
+        o.parent = head
 
 # inner pavé band on the bezel slope, two rows
 band = []
-for h, z, ph in ((13.75, 10.33, 0.0), (14.95, 10.47, 0.5)):
+rows_in = {None: ((13.75, 10.33, 0.0), (14.95, 10.47, 0.5)), 'brilliants': (), 'baguettes': (), 'ends': ((13.95, 10.40, 0.0), (15.05, 10.52, 0.5), (16.15, 10.46, 0.0)),
+           'snow': ((13.75, 10.36, 0.0), (14.85, 10.50, 0.5), (15.95, 10.48, 0.0))}[NEW['bezel'] if NEW else None]
+for h, z, ph in rows_in:
     for x, y, nx, ny, _ in along(h, 1.1, ph):
+        if NEW and NEW['bezel'] == 'ends' and abs(ny) >= .8: continue                     # the emerald cuts lie there
         band.append(pave_record((x, y, z), (-nx * 0.12, -ny * 0.12, 1), 1.0))
-pave_carrier('Pavé · bezel', band, head)
+if band: pave_carrier('Pavé · bezel', band, head)
 
 # iced flanks: three rows down every side, clear of the crown
 CROWN_Z = 4.9
@@ -212,7 +263,7 @@ flank = []
 for row, z in enumerate((3.2, 4.9, 6.6)):
     for x, y, nx, ny, _ in along(18.06, 1.38, 0.5 * row):
         if x > 0 and abs(y) < 3.4 and abs(z - CROWN_Z) < 3.0: continue
-        if abs(x) < 11.0 and abs(y) > 15 * ASP: continue                                # the end links at 12 and 6
+        if abs(x) < 11.0 and abs(y) > (13.6 if N < 4 else 15) * ASP: continue                                # the end links at 12 and 6
         flank.append(pave_record((x + nx * 0.08, y + ny * 0.08, z), (nx, ny, 0), 1.28))
 pave_carrier('Pavé · case side', flank, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
 
@@ -228,6 +279,14 @@ def text_mesh(body, size, extrude):
     ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
     return verts, faces
 nv, nf, centres = [], [], []
+if NEW and NEW['numerals'] == 'sticks':              # polished batons, doubled at 12
+    for hour in range(1, 13):
+        a = math.pi / 2 - TAU * hour / 12; rr = sq_radius(a, 10.5) - .2; long = 2.9 if hour % 3 == 0 else 2.1
+        for off in ((-.62, .62) if hour == 12 else (0,)):
+            M_ = Matrix.Translation((rr * math.cos(a) - off * math.sin(a), rr * math.sin(a) + off * math.cos(a), Z_DIAL + .34)) @ Matrix.Rotation(a, 4, 'Z')
+            from_bm(f'Dial baton {hour}{off}', rounded_box((long, .62, .44), .12, M_), POLISHED, head)
+        centres.append((rr * math.cos(a), rr * math.sin(a), 1.85 if hour % 3 == 0 else 1.55))
+    NUMERALS = {}
 for hour, label in NUMERALS.items():
     a = math.pi / 2 - TAU * hour / 12
     r = sq_radius(a, 10.6) - (0.6 if hour % 3 else 0)
@@ -238,7 +297,7 @@ for hour, label in NUMERALS.items():
     for v in verts:
         nv.append(g2b((v.x * c - v.y * s + cx, v.x * s + v.y * c + cy, Z_DIAL + 0.28 + v.z)))
     nf += [tuple(i + base for i in f) for f in faces]
-add('Dial numerals', nv, nf, LACQUER, head, smooth=False)
+if nv: add('Dial numerals', nv, nf, LACQUER, head, smooth=False)
 loft('Dial chapter ring', [(12.2, Z_DIAL + 0.1), (12.35, Z_DIAL + 0.32), (12.6, Z_DIAL + 0.32), (12.75, Z_DIAL + 0.1)], POLISHED)
 dial_stones = []
 pitch = 0.96
@@ -248,7 +307,7 @@ for j in range(-30, 31):
         if not inside_sq(x, y, 11.75) or math.hypot(x, y) < 2.3: continue
         if any(math.hypot(x - cx, y - cy) < rr for cx, cy, rr in centres): continue
         if abs(x) < 3.6 and (4.0 < y < 8.2 or -6.2 < y < -4.5): continue          # the AMES and GABORONE cartouches
-        if False: dial_stones.append(pave_record((x, y, Z_DIAL + 0.32), (0, 0, 1), 0.84))   # the iced dial is white lacquer
+        if NEW and NEW['dial'] == 'pave': dial_stones.append(pave_record((x, y, Z_DIAL + 0.32), (0, 0, 1), 0.84))   # the iced dial is white lacquer
 if dial_stones: pave_carrier('Pavé · dial', dial_stones, head)
 revolve('Dial boss', [(2.2, Z_DIAL), (2.2, Z_DIAL + 0.25), (1.5, Z_DIAL + 0.4)], POLISHED, segments=64, cap_top=True)
 
@@ -315,7 +374,7 @@ def arc_param(length_mm, start):
     while acc < length_mm: p0, _, _ = loop_point(t); p1, _, _ = loop_point(t + dt); acc += (p1 - p0).length; t += dt
     return t
 
-T_LUG = 0.86 if VARIANT == 'slim' else 0.75 if ICED else 0.66                                          # the bracelet starts close under the case edge: a short end link
+T_LUG = NEW['lug'] if NEW else 0.86 if VARIANT == 'slim' else 0.75 if ICED else 0.66                                          # the bracelet starts close under the case edge: a short end link
 
 # the bracelet: tapering from the case to the clasp, thin crisp links (ames_watch_parts.bracelet)
 GEM_OF = {'pink': PINK, 'yellow': YELLOW, 'white': None, 'feature': None}
@@ -339,10 +398,10 @@ for _k, (_link, _recs) in enumerate(end_stones): pave_carrier(f'Pavé · end lin
 end_stones = [r for _, recs in end_stones for r in recs]
 
 # the case back's engraving and grip notches
-parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'HOUSEofAMES', 'AMES ICED  ·  GABORONE' if VARIANT == 'iced' else 'AMES  ·  GABORONE' if GEMMED else 'W2  ·  THE SQUARE BOUTIQUE',
+parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'HOUSEofAMES', 'AMES ICED  ·  GABORONE' if VARIANT == 'iced' else 'AMES  ·  GABORONE' if GEMMED else f"{NEW['code']}  ·  {NEW['name'].upper()}" if NEW else 'W2  ·  THE SQUARE BOUTIQUE',
                            10.75, -0.76, -0.9, 12.75, -0.32)
-root['ames_design'] = {'code': VARIANT.upper() or 'W2', 'name': {'iced': 'AMES iced watch', 'rect': 'AMES rectangle', 'slim': 'AMES slim rectangle'}.get(VARIANT, 'The Square Boutique'), 'case_mm': [36.1, round(36.1 * ASP, 1)], 'bracelet_rows': len(rows),
-                       'stones': {'bracelet_centre': len(accent_stones), 'pave': len(braid_stones) + len(band) + len(flank) + len(dial_stones) + len(crown_pave) + len(end_stones) + len(link_stones), 'crown': 1}}
+root['ames_design'] = {'code': NEW['code'] if NEW else VARIANT.upper() or 'W2', 'name': NEW['name'] if NEW else {'iced': 'AMES iced watch', 'rect': 'AMES rectangle', 'slim': 'AMES slim rectangle'}.get(VARIANT, 'The Square Boutique'), 'case_mm': [36.1, round(36.1 * ASP, 1)], 'bracelet_rows': len(rows),
+                       'stones': {'bezel': bezel_main, 'bracelet_centre': len(accent_stones), 'pave': len(braid_stones) + len(band) + len(flank) + len(dial_stones) + len(crown_pave) + len(end_stones) + len(link_stones), 'crown': 1}}
 print('rows', len(rows), 'pave braid/band/flank/dial/crown', len(braid_stones), len(band), len(flank), len(dial_stones), len(crown_pave), 'end/links', len(end_stones), len(link_stones), 'accent', len(accent_stones))
 
 for o in bpy.data.objects:                                  # every authored stone: the studio gem renderer

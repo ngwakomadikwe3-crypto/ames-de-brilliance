@@ -9,6 +9,10 @@ import { readFileSync } from 'node:fs';
 const WATCHES = {
   W1: 'public/atelier/designs/W1/W1-classic-pave-watch.glb',
   W2: 'public/atelier/designs/W2/W2-square-boutique-watch.glb',
+  W3: 'public/atelier/designs/W3/W3-oval-watch.glb',
+  W4: 'public/atelier/designs/W4/W4-emerald-cushion-watch.glb',
+  W5: 'public/atelier/designs/W5/W5-deco-watch.glb',
+  W6: 'public/atelier/designs/W6/W6-snow-watch.glb',
   ICED: 'public/ames-engine/ames-iced-watch/web/watch-iced-v2.glb',
   RECT: 'public/ames-engine/ames-iced-watch/web/watch-gem-rect-v2.glb',
   SLIM: 'public/ames-engine/ames-iced-watch/web/watch-gem-slim-v2.glb',

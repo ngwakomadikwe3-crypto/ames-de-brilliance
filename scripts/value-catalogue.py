@@ -214,6 +214,18 @@ design('B3', 'The River Cuff', [('Metal', M)] + STN + TWO, ring(56.89 / 15.5, 42
 design('E4', 'The Graduated Hoops', [('Metal', M)] + STN + TWO, ring(2 * 10.26 / 15.5, 320, lambda o: .42, [(.16, 22)]))
 design('E5', 'The Long Drop', [('Metal', M)] + STN + TWO, lambda o: ring(2 * 3.82 / 15.5, 260, lambda o: 2.3, [(.35, 2), (.08, 2)])(o) + stone(o['Centre stone'], 2.3, 1, stone_or(o['Centre stone'], o['Stones'])), free=2)   # a pair: two centre stones
 
+# more watches, bracelets, necklaces and accessories (19 Dec 2026): weights from moderns-report.json and create_house_lines.py
+STRAP = ('Strap', ['Iced bracelet', 'Leather strap']); ACC = ('Accent stones', ['None'] + STONES)
+for code, name, cases, ct in (('W3', 'The Oval', ['36 × 44 mm', '32 × 39 mm'], 17), ('W4', 'The Emerald Cushion', ['36 mm', '40 mm'], 19), ('W5', 'The Deco', ['36 × 49 mm', '30 × 41 mm'], 16), ('W6', 'The Snow', ['36 mm', '40 mm'], 14)):
+    design(code, name, [('Metal', M), ('Case', cases), STRAP] + STN + [ACC], watch(22.5, 10, ct, ct - 11, .12, dict(zip(cases, (1, .85 if '×' in cases[0] else 1.1)))), free=8)
+for code, name, grams, make, centre, sides, free in (
+        ('B4', 'The Collar Line', 23.3, 420, .5, [(.5, 24)], 5), ('B5', 'The Toi et Moi Bangle', 26.15, 260, 1.8, [(.9, 1)], 4), ('B6', 'The Horizon Bangle', 36.19, 480, 1.0, [(.7, 4), (.35, 4), (.2, 4)], 4),
+        ('B7', 'The Oval Stations', 25.4, 380, 2.4, [(1.6, 2), (1.0, 2)], 5), ('N4', 'The Golden Rivière', 35.3, 650, 1.4, [(1.1, 6), (.6, 10), (.2, 14)], 3), ('N5', 'The Lariat', 18.2, 360, 2.3, [(1.6, 1), (.3, 1), (.15, 1)], 4),
+        ('N6', 'The Cluster Pendant', 20.1, 380, 1.4, [(.6, 1), (.38, 1), (.2, 1), (.12, 3)], 4), ('N7', 'The Stations', 18.1, 340, .65, [(.5, 2), (.35, 2), (.25, 2), (.18, 2)], 4),
+        ('A2', 'The Starburst Brooch', 13.81, 420, 1.25, [(.1, 8), (.05, 8), (.02, 4)], 1), ('A3', 'The Tie Bar', 13.01, 260, 1.1, [(.12, 2), (.05, 2)], 1),
+        ('A4', 'The Hair Pin', 12.75, 260, .7, [(.4, 2), (.2, 2), (.1, 2)], 1), ('A5', 'The Night Sky Charm', 28.83, 320, .5, [(.05, 6), (.025, 8), (.01, 12)], 1)):
+    design(code, name, [('Metal', M)] + STN + TWO, ring(grams / 15.5, make, lambda o, c=centre: c, sides), free=free)
+
 # the Watch Roll: leather goods, priced as such
 design('A1', 'The Watch Roll', [('Leather', ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream']), ('Watches it holds', ['One watch', 'Two watches', 'Three watches', 'Four watches'])],
        lambda o: 180 + 45 * ['One watch', 'Two watches', 'Three watches', 'Four watches'].index(o['Watches it holds']))

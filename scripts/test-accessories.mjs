@@ -42,3 +42,12 @@ test('the shadow floor sits under an opening piece however it is framed, in dev 
   for (const s of [predev, prebuild]) assert.ok(s.indexOf('prepare-frame-focus') < s.indexOf('prepare-open-floor') && s.includes('prepare-open-floor'));
   assert.match(read('scripts/prepare-open-floor.mjs'), /built\.opens\.length\?/);
 });
+
+test('jewelled accessories are never spoken of as leather, and keep their metal and stones live', async () => {
+  const { pieceStory } = await import('../src/lib/piece-story.ts'); const { designLiveUrl } = await import('../src/lib/design-live.ts');
+  for (const code of ['A2', 'A3', 'A4', 'A5']) {
+    const d = CUSTOM_DESIGNS.find(x => x.code === code), c = Object.fromEntries(d.options.map(o => [o.key, o.key === 'metal' ? '18k yellow gold' : o.choices[1] ?? o.choices[0]]));
+    assert.doesNotMatch(pieceStory(d, c), /leather|suede/, code); assert.match(designLiveUrl(d, c), /metal=.*gem=.*side=/, code);
+  }
+  assert.match(pieceStory(CUSTOM_DESIGNS.find(x => x.code === 'A1'), {}), /leather, lined in suede/);
+});

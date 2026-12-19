@@ -45,7 +45,7 @@ test('made-to-order designs: metal, accents and strap shown live', async () => {
   const src = readFileSync('src/lib/design-live.ts', 'utf8');
   assert.ok(src.includes("'gold'") && src.includes("'rose-gold'") && src.includes("gems', 'accent'") && src.includes("'leather', 'cognac'"));
   const page = readFileSync('src/components/CustomDesigns.tsx', 'utf8');
-  assert.ok(page.includes('designLiveUrl(design, choice)') && page.includes('src={(live || design.glb)'));
+  assert.ok(page.includes('designLiveUrl(design, choice)') && page.includes('src={live || design.glb}'));
   const pkg = readFileSync('package.json', 'utf8');
   for (const s of ['prepare-gem-accent.mjs', 'prepare-view-bounds.mjs']) assert.equal(pkg.split(s).length - 1, 2, `${s} runs before dev and build`);
   const accent = readFileSync('scripts/prepare-gem-accent.mjs', 'utf8');
@@ -58,7 +58,7 @@ test('the view stays on the piece: no zooming through a necklace', () => {
   assert.ok(!s.includes('__dbg'), 'no debug hooks');
 });
 
-test('W1 and W2 copy matches the white dial', () => {
+test('W1, W2 and The Oval (W3): copy matches the white dial', () => {
   const d = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  assert.ok(d.includes("'White lacquer, Roman numerals'") && (d.match(/white lacquer dial with black Roman numerals/g) ?? []).length === 2);
+  assert.ok(d.includes("'White lacquer, Roman numerals'") && (d.match(/white lacquer dial with black Roman numerals/g) ?? []).length === 3);
 });

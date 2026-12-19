@@ -1,4 +1,4 @@
-// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 E3, the watch roll A1, and the new designs R11 R12 R13 N3 B3 E4 E5): the catalogue,
+// The default custom-order designs. One record per design code (W1 W2 B1 B2 N1 N2 E1 E2, and the order templates R1-R10 E3, the watch roll A1, and the new designs R11 R12 R13 N3 B3 E4 E5 and W3-W6 B4-B7 N4-N7 A2-A5): the catalogue,
 // the custom-order flow, the try-on and the future 3D models all refer to these codes.
 //
 // images: { front, back } are the official renders (public/atelier/designs/<CODE>/, built by
@@ -9,7 +9,7 @@ import { RING_STONES } from './design-live';
 import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json' with { type: 'json' };
 
-export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'R13' | 'N3' | 'B3' | 'E4' | 'E5'
+export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'R13' | 'N3' | 'B3' | 'E4' | 'E5' | 'W3' | 'W4' | 'W5' | 'W6' | 'B4' | 'B5' | 'B6' | 'B7' | 'N4' | 'N5' | 'N6' | 'N7' | 'A2' | 'A3' | 'A4' | 'A5'
   | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 export type DesignOption = { key: string; label: string; choices: string[] };
@@ -382,6 +382,105 @@ const DESIGNS: CustomDesign[] = [
     alt: { front: 'The Long Drop earrings: two rounds above a long emerald cut', back: 'The Long Drop earrings: the post and the open backs of the collars' },
     options: [METAL, { key: 'back', label: 'Earring back', choices: ['Push back', 'Screw back'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
+  // --- More watches, bracelets, necklaces and accessories (the owner, 19 Dec 2026: "increase the number of watches,
+  // bacelets, necklaces and accesories"), every one set with stones. Watches: create_w2_square_boutique.py (NEW); the
+  // rest: ames_order/lines.py with moderns_to_app.py and create_house_lines.py, each setting through the casting checks.
+  {
+    code: 'W3', name: 'The Oval', category: 'watch', fresh: true, ...kids('W3', 'oval-watch'),
+    summary: 'An oval case ringed with large round stones on shared claws, a white lacquer dial with black Roman numerals, and an iced bracelet that flows from the case.',
+    alt: { front: 'The Oval watch: an oval case ringed with round stones', back: 'The Oval watch: the engraved case back and bracelet' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 44 mm', '32 × 39 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+  },
+  {
+    code: 'W4', name: 'The Emerald Cushion', category: 'watch', fresh: true, ...kids('W4', 'emerald-cushion-watch'),
+    summary: 'A soft cushion case with emerald cuts set side by side all round the dial, polished batons for the hours and a white lacquer dial. Choose a colour and the whole frame takes it.',
+    alt: { front: 'The Emerald Cushion watch: emerald cuts framing a cushion dial', back: 'The Emerald Cushion watch: the engraved case back and bracelet' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+  },
+  {
+    code: 'W5', name: 'The Deco', category: 'watch', fresh: true, ...kids('W5', 'deco-watch'),
+    summary: 'A tall rectangle in the spirit of the 1920s: emerald cuts across the top and the foot, three rows of pavé down the sides, and black Roman numerals on white lacquer.',
+    alt: { front: 'The Deco watch: a tall rectangular case with emerald cuts at top and foot', back: 'The Deco watch: the engraved case back and bracelet' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 49 mm', '30 × 41 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+  },
+  {
+    code: 'W6', name: 'The Snow', category: 'watch', fresh: true, ...kids('W6', 'snow-watch'),
+    summary: 'A round watch covered in stones: three rows round the bezel, a fully paved dial with polished batons, and an iced bracelet.',
+    alt: { front: 'The Snow watch: a fully paved dial and bezel', back: 'The Snow watch: the engraved case back and bracelet' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+  },
+  {
+    code: 'B4', name: 'The Collar Line', category: 'bracelet', fresh: true, ...kids('B4', 'collar-line'),
+    summary: 'Twenty-five round stones all round the wrist, each in its own polished collar, set so close that they move like a ribbon.',
+    alt: { front: 'The Collar Line bracelet: round stones in polished collars', back: 'The Collar Line bracelet: the links beneath and the clasp' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['17 cm', '16 cm', '18 cm', '19 cm', '20 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'B5', name: 'The Toi et Moi Bangle', category: 'bracelet', fresh: true, ...kids('B5', 'toi-et-moi-bangle'),
+    summary: 'A slim open bangle whose ends pass each other at the top, one finishing in an emerald cut and the other in an oval.',
+    alt: { front: 'The Toi et Moi Bangle: an emerald cut and an oval meeting on an open bangle', back: 'The Toi et Moi Bangle: the plain band beneath the wrist' },
+    options: [METAL, { key: 'size', label: 'Inner size', choices: ['Not sure yet', 'Small', 'Medium', 'Large'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'B6', name: 'The Horizon Bangle', category: 'bracelet', fresh: true, engravable: true, ...kids('B6', 'horizon-bangle'),
+    summary: 'Thirteen emerald cuts lying sideways across the front of a smooth oval bangle, the largest at the centre. It opens on a side hinge.',
+    alt: { front: 'The Horizon Bangle: a row of sideways emerald cuts', back: 'The Horizon Bangle: the smooth back of the bangle' },
+    options: [METAL, { key: 'size', label: 'Inner size', choices: ['Not sure yet', 'Small', 'Medium', 'Large'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'B7', name: 'The Oval Stations', category: 'bracelet', fresh: true, ...kids('B7', 'oval-stations'),
+    summary: 'Five oval stones lying along a bold chain of solid oval links, the largest at the centre. One of the links opens as the clasp.',
+    alt: { front: 'The Oval Stations bracelet: oval stones on a bold chain', back: 'The Oval Stations bracelet: the hinged link that opens it' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['18 cm', '16 cm', '17 cm', '19 cm', '20 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'N4', name: 'The Golden Rivière', category: 'necklace', fresh: true, ...kids('N4', 'golden-riviere'),
+    summary: 'Thirty-one round stones in close polished collars, growing toward the centre, finished with a fine oval-link chain at the nape.',
+    alt: { front: 'The Golden Rivière necklace: graduated round stones in polished collars', back: 'The Golden Rivière necklace: the fine chain and clasp' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['43 cm', '40 cm', '45 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'N5', name: 'The Lariat', category: 'necklace', fresh: true, ...kids('N5', 'lariat'),
+    summary: 'An oval stone rests at the throat and a long drop falls from it through two small rounds to an emerald cut.',
+    alt: { front: 'The Lariat necklace: a long drop ending in an emerald cut', back: 'The Lariat necklace: the fine chain and clasp' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['43 cm', '40 cm', '45 cm', '50 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'N6', name: 'The Cluster Pendant', category: 'necklace', fresh: true, ...kids('N6', 'cluster-pendant'),
+    summary: 'Seven stones of mixed cuts gathered together, each in its own collar, on a fine oval-link chain.',
+    alt: { front: 'The Cluster Pendant: seven stones of mixed cuts on a fine chain', back: 'The Cluster Pendant: the open backs of the collars' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['45 cm', '40 cm', '42 cm', '50 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'N7', name: 'The Stations', category: 'necklace', fresh: true, ...kids('N7', 'stations'),
+    summary: 'Nine round stones spaced along a fine chain, each in a polished collar. Easy to wear alone or layered with another.',
+    alt: { front: 'The Stations necklace: nine round stones spaced along a fine chain', back: 'The Stations necklace: the hinged link that opens it' },
+    options: [METAL, { key: 'length', label: 'Length', choices: ['45 cm', '42 cm', '50 cm', '60 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'A2', name: 'The Starburst Brooch', category: 'accessory', fresh: true, ...kids('A2', 'starburst-brooch'),
+    summary: 'A star of eight long rays set with graduated stones round a large centre stone. For a lapel, a dress, a hat or a headwrap.',
+    alt: { front: 'The Starburst Brooch: an eight-rayed star set with stones', back: 'The Starburst Brooch: the pin and its safety catch' },
+    options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'A3', name: 'The Tie Bar', category: 'accessory', fresh: true, ...kids('A3', 'tie-bar'),
+    summary: 'A slim polished bar with an emerald cut between four rounds, held by a sprung clip.',
+    alt: { front: 'The Tie Bar: a polished bar with an emerald cut and four rounds', back: 'The Tie Bar: the sprung clip' },
+    options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'A4', name: 'The Hair Pin', category: 'accessory', fresh: true, ...kids('A4', 'hair-pin'),
+    summary: 'A two-tined hair pin crowned with seven graduated stones. The tines are waved so it holds.',
+    alt: { front: 'The Hair Pin: an arch of seven stones on two tines', back: 'The Hair Pin: the back of the crest' },
+    options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
+  },
+  {
+    code: 'A5', name: 'The Night Sky Charm', category: 'accessory', fresh: true, ...kids('A5', 'night-sky-charm'),
+    summary: 'A domed disc scattered with stones like stars, hung from a ring that opens. For a handbag or a set of keys.',
+    alt: { front: 'The Night Sky Charm: a domed disc scattered with stones on a ring', back: 'The Night Sky Charm: the smooth back of the disc' },
+    options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
+  },
 ];
 
 /** The look each design opens in (the owner, 19 Dec 2026: "too outdated all of it", "shiny fake silver"; every piece had
@@ -406,6 +505,22 @@ const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
   B3: { metal: '18k yellow gold' },
   E4: { metal: '18k white gold' },
   E5: { metal: '18k yellow gold', accent: 'Aquamarine' },
+  W3: { metal: '18k yellow gold' },
+  W4: { metal: '18k white gold', accent: 'Sapphire' },
+  W5: { metal: '18k yellow gold', accent: 'Emerald' },
+  W6: { metal: '18k white gold' },
+  B4: { metal: '18k yellow gold' },
+  B5: { metal: '18k yellow gold', accent: 'Emerald', side: 'Diamond' },
+  B6: { metal: '18k yellow gold' },
+  B7: { metal: '18k yellow gold', accent: 'Tanzanite', side: 'Tanzanite' },
+  N4: { metal: '18k yellow gold' },
+  N5: { metal: '18k yellow gold', accent: 'Aquamarine' },
+  N6: { metal: '18k yellow gold', accent: 'Pink sapphire' },
+  N7: { metal: '18k rose gold' },
+  A2: { metal: '18k yellow gold' },
+  A3: { metal: '18k yellow gold', accent: 'Sapphire' },
+  A4: { metal: '18k yellow gold' },
+  A5: { metal: '18k yellow gold', accent: 'Sapphire' },
   W1: { metal: '18k yellow gold' },
   W2: { metal: '18k rose gold' },
   B1: { metal: '18k yellow gold' },

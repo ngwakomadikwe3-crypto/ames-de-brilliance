@@ -26,7 +26,7 @@ await page.locator('[data-category-menu]').waitFor({ timeout: 90000 });
 const longest = () => page.evaluate(() => { const l = window.__long; window.__long = []; return { worst: Math.round(Math.max(0, ...l)), total: Math.round(l.reduce((a, b) => a + b, 0)) }; });
 
 const targets = only.length ? only : ['demo-pave-solitaire', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace', 'ames-tennis-bracelet', 'ames-iced-watch',
-  'W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2', 'E3', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'A1', 'R11', 'R12', 'R13', 'N3', 'B3', 'E4', 'E5',
+  'W1', 'W2', 'B1', 'B2', 'N1', 'N2', 'E1', 'E2', 'E3', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'A1', 'R11', 'R12', 'R13', 'N3', 'B3', 'E4', 'E5', 'W3', 'W4', 'W5', 'W6', 'B4', 'B5', 'B6', 'B7', 'N4', 'N5', 'N6', 'N7', 'A2', 'A3', 'A4', 'A5',
   'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'];
 const report = {};
 for (const id of targets) {
