@@ -69,3 +69,11 @@ test('white metal has its own dim room with deep gaps, and white chains their ow
   assert.match(s, /if \(white\) \{/); assert.match(s, /setRGB\(\.885,\.875,\.855\)/); assert.doesNotMatch(s, /'setRGB\(\.93,\.935,\.94\)'/);
   assert.match(s, /amesWire/); assert.match(s, /envMapIntensity=1\.5;p\.roughness=\.5/, 'the white dial keeps its light');
 });
+
+// The owner, 20 Dec 2026: the golds and the dials, given the same care as white gold
+test('yellow and rose gold see dark gaps too, every chain is shaded, and the white dial has depth', () => {
+  const s = readFileSync('scripts/prepare-ivory-studio.mjs', 'utf8');
+  assert.match(s, /if \(!white\) \{/); assert.match(s, /'setRGB\(\.92,\.53,\.385\)'/);
+  assert.match(s, /p\.envMap!==studio\.photoWhite&&p\.envMap!==studio\.photoMetal/, 'gold chains as well as white');
+  assert.match(s, /The white dial was one even disc/);
+});
