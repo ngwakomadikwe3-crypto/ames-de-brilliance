@@ -47,4 +47,5 @@ test('the Boutique has no age or gender buttons above the pieces (the owner, 20 
   assert.doesNotMatch(panel, /WhoRow|data-who-for|data-see-all|gendersFor/); assert.doesNotMatch(tiles, /data-who-for-tile/);
   assert.match(panel, /designsFor\(category, 'adults', 'all'\)/);          // each tab opens its whole range, in order
   assert.match(panel, /designsForWearer\(wearer\[category\]\)/);             // Kids and Seniors keep their own tabs
+  assert.match(readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8'), /first-child:has\(> \[data-shelf\]\) \{ padding-top/);   // the first shelf's name is not under the page tabs
 });
