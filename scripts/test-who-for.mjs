@@ -42,3 +42,9 @@ test('SAME suggests a piece usually made for the person named', () => {
   assert.equal(code('a gold watch for my husband'), 'W5'); assert.ok(genders(CUSTOM_DESIGNS.find(d => d.code === code('a gold bracelet for my wife'))).includes('women'));
   assert.equal(CUSTOM_DESIGNS.find(d => d.code === code('a gold necklace for my daughter')).wearer, 'girls');
 });
+test('the Boutique has no age or gender buttons above the pieces (the owner, 20 Dec 2026: "this is unnecesary make it like the old one")', () => {
+  const panel = readFileSync(new URL('../src/components/EngineBoutiquePanel.tsx', import.meta.url), 'utf8'), tiles = readFileSync(new URL('../src/components/CustomDesigns.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(panel, /WhoRow|data-who-for|data-see-all|gendersFor/); assert.doesNotMatch(tiles, /data-who-for-tile/);
+  assert.match(panel, /designsFor\(category, 'adults', 'all'\)/);          // each tab opens its whole range, in order
+  assert.match(panel, /designsForWearer\(wearer\[category\]\)/);             // Kids and Seniors keep their own tabs
+});
