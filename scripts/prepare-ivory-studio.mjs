@@ -37,7 +37,7 @@ function ivoryStudio(gl: WebGLRenderer, white = false): { texture: Texture; disp
       L = E < 0 ? .17 + .64 * ease(-64, -10, E) * (.62 + .38 * Math.cos((A + 35) * rad)) : .14 + .30 * ease(0, 70, E)
       L *= (1 - .66 * box(-28, 8, 11, 42, .5)) * (1 - .62 * box(74, 4, 12, 46, .5)) * (1 - .66 * box(-112, 4, 15, 44, .5)) * (1 - .72 * box(160, 8, 18, 40, .5))
       L += 1.5 * box(8, -30, 12, 24, .8) + 1.2 * box(-66, -34, 11, 24, .8) + 1.2 * box(118, -32, 13, 24, .8)
-      L += 4.2 * box(-62, 32, 15, 30, .7) + 2.6 * box(40, 28, 12, 34, .8) + 1.8 * box(112, 24, 12, 32, .7) + 2 * box(-158, 32, 15, 25, .7) + 4 * ease(58, 82, E) * (.7 + .3 * Math.cos((A + 60) * rad))
+      L += 3.4 * box(-62, 32, 14, 30, .75) + 2.3 * box(40, 28, 12, 34, .8) + 1.8 * box(112, 24, 12, 32, .7) + 2 * box(-158, 32, 15, 25, .7) + 4 * ease(58, 82, E) * (.7 + .3 * Math.cos((A + 60) * rad))
     }
     colours.set(E < 0 && !white ? [L * 1.03, L, L * .95] : [L, L, L], i * 3)
   }
@@ -57,8 +57,8 @@ const MARK = '/* amesIvoryLook */', anchor = '/** Hand polish: a real polished s
 if (old >= 0) m = m.slice(0, old) + m.slice(m.indexOf('\n', old) + 1);
 if (!m.includes(anchor)) throw Error('The live model has changed: the photographic look.');
 m = m.replace(anchor, MARK + ' Object.assign(PHOTO,{whiteIntensity:1.22,gemDistance:1.5,gemHeadShadow:.35,gemSpecular:.08,gemLight:2.5})\n' + anchor);
-m = m.replace('PHOTO.metalIntensity)*(rose?1.08:1);', 'PHOTO.metalIntensity)*(rose?1.5:1);');   // an engine an earlier version patched
-swap('PHOTO.metalIntensity)*(rose?1.5:1);', 'PHOTO.metalIntensity)*(rose?.98:1);');
+const rose = /PHOTO\.metalIntensity\)\*\(rose\?[\d.]+:1\);/; if (!rose.test(m)) throw Error('The live model has changed: rose gold.');
+m = m.replace(rose, 'PHOTO.metalIntensity)*(rose?1.12:1);');
 swap("source,id.includes('diamond')?studio.diamond:studio.environment,", "source,id.includes('diamond')||photo?studio.diamond:studio.environment,");
 m = m.replace(/setRGB\((?:\.96,\.47,\.36|\.95,\.56,\.44|\.94,\.53,\.36|\.90,\.49,\.39|\.92,\.53,\.385)\)/g, 'setRGB(.92,.53,.385)');   // 18K rose: a deep copper-pink gold, not salmon or orange
 m = m.replace(/setRGB\(\.93,(?:\.89,\.81|\.935,\.94)\)/g, 'setRGB(.885,.875,.855)');   // white gold: a polished silver-white metal, a breath warmer than platinum; never cream, never paper white (the owner, 20 Dec 2026)
@@ -77,7 +77,7 @@ m = m.replace(loop, () => loop + '\n' + C0 + `if(photo){const wires=new Map<Mesh
         let w=wires.get(p)
         if(!w){w=p.clone();w.userData={...p.userData,amesPolish:false};amesMicroPolish(w,root);const polish=w.onBeforeCompile.bind(w)
           w.onBeforeCompile=(shader,renderer)=>{polish(shader,renderer);if(shader.fragmentShader.includes('amesWire'))return
-            shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','{float amesWire=saturate(dot(normal,normalize(vViewPosition)));float amesLit=smoothstep(-.35,.75,dot(normal,normalize(vec3(-.55,.75,.12))));outgoingLight*=mix(.2,1.,smoothstep(.15,.9,amesWire))*mix(.42,1.,amesLit);outgoingLight*=pow(max(dot(outgoingLight,vec3(.3,.6,.1)),1e-4)/.45,.25);}\\n#include <opaque_fragment>')}
+            shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','{float amesWire=saturate(dot(normal,normalize(vViewPosition)));float amesLit=smoothstep(-.35,.75,dot(normal,normalize(vec3(-.55,.75,.12))));outgoingLight*=mix(.2,1.,smoothstep(.15,.9,amesWire))*mix(.55,1.12,amesLit);outgoingLight*=pow(max(dot(outgoingLight,vec3(.3,.6,.1)),1e-4)/.45,.25);}\\n#include <opaque_fragment>')}
           w.customProgramCacheKey=()=>'ames-wire';materials.push(w);wires.set(p,w)}
         object.material=w})}` + C1);
 // The white dial was one even disc. It sits in a well: the rim shades it on the side the light comes from, and the lacquer

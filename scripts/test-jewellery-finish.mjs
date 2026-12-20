@@ -77,3 +77,11 @@ test('yellow and rose gold see dark gaps too, every chain is shaded, and the whi
   assert.match(s, /p\.envMap!==studio\.photoWhite&&p\.envMap!==studio\.photoMetal/, 'gold chains as well as white');
   assert.match(s, /The white dial was one even disc/);
 });
+
+// The owner, 20 Dec 2026: "pay attention to detail so that the jewelry really looks hyper realistic"
+test('contact shadows: stones, prongs, links and hands shade what they touch, on every install and after every other studio step', () => {
+  const s = readFileSync('scripts/prepare-contact-shadows.mjs', 'utf8'), pkg = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
+  for (const step of ['predev', 'prebuild']) assert.match(pkg[step], /prepare-ivory-studio\.mjs && node scripts\/prepare-contact-shadows\.mjs/, step);
+  assert.match(s, /amesContact\(/); assert.match(s, /amesHue/, 'bright gold keeps its colour'); assert.match(s, /amesSatin/, 'satin metal is in the same room');
+  assert.match(s, /contactShade\(p,true\)/, "a watch's hands shade its dial"); assert.match(s, /phone \? 8 : 14/, 'lighter on a phone');
+});
