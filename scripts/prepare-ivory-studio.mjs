@@ -24,6 +24,13 @@ function ivoryStudio(gl: WebGLRenderer, white = false): { texture: Texture; disp
     let L = E < 0 ? .13 + .70 * ease(-62, -6, E) * (.62 + .38 * Math.cos((A + 35) * rad)) : (white ? .17 : .20) + .34 * ease(-5, 70, E)
     L *= (1 - .80 * box(-28, 12, 9, 34, .5)) * (1 - .82 * box(74, 8, 10, 40, .5)) * (1 - .8 * box(-112, 8, 13, 38, .5)) * (1 - .75 * box(160, 12, 16, 34, .5))
     L += 4.6 * box(-62, 34, 21, 30, .55) + 2.6 * box(40, 30, 16, 34, .7) + 1.7 * box(112, 24, 15, 32, .6) + 2 * box(-158, 34, 20, 24, .6) + 5 * ease(56, 80, E) * (.75 + .25 * Math.cos((A + 60) * rad))
+    if (white) {
+      // white metal has no colour to show it is metal, only contrast: a dim room, a few soft lights, deep gaps
+      L = E < 0 ? .15 + .66 * ease(-64, -10, E) * (.66 + .34 * Math.cos((A + 35) * rad)) : .13 + .26 * ease(0, 70, E)
+      L *= (1 - .84 * box(-28, 8, 11, 42, .5)) * (1 - .84 * box(74, 4, 12, 46, .5)) * (1 - .82 * box(-112, 4, 15, 44, .5)) * (1 - .78 * box(160, 8, 18, 40, .5))
+      L += 1.1 * box(8, -30, 13, 24, .8) + .9 * box(-66, -34, 12, 24, .8) + .9 * box(118, -32, 14, 24, .8)     // light kicked up off the table in strips, so a band's underside has lines, not one tone
+      L += 2.7 * box(-62, 30, 15, 32, .7) + 1.8 * box(40, 26, 13, 36, .8) + 1.3 * box(112, 22, 12, 34, .7) + 1.5 * box(-158, 30, 15, 26, .7) + 2.6 * ease(60, 84, E) * (.7 + .3 * Math.cos((A + 60) * rad))
+    }
     colours.set(E < 0 && !white ? [L * 1.03, L, L * .95] : [L, L, L], i * 3)
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3)); scene.add(new Mesh(geometry, material)); disposables.push(geometry, material)
@@ -34,18 +41,36 @@ function ivoryStudio(gl: WebGLRenderer, white = false): { texture: Texture; disp
 `;
 await writeFile(file, s); console.log('ivory studio: patched');
 
-// White gold was cream and rose gold salmon in the brighter set: white gold is now the clean white of rhodium plate. A coloured stone looked out on one blank grey floor, which lay over its table as a flat
+// White gold was cream and rose gold salmon in the brighter set: white gold is a polished silver-white. A coloured stone looked out on one blank grey floor, which lay over its table as a flat
 // film: it now sees the diamonds' room of bright lights and dark gaps, with its colour a little deeper.
 const model = resolve(dirname(file), '../jewelry/PhysicalStudioModel.tsx'); let m = await readFile(model, 'utf8');
 const swap = (from, to) => { if (m.includes(to)) return; if (!m.includes(from)) throw Error('The live model has changed: ' + from.slice(0, 60)); m = m.replace(from, to); };
 const MARK = '/* amesIvoryLook */', anchor = '/** Hand polish: a real polished surface', old = m.indexOf(MARK);
 if (old >= 0) m = m.slice(0, old) + m.slice(m.indexOf('\n', old) + 1);
 if (!m.includes(anchor)) throw Error('The live model has changed: the photographic look.');
-m = m.replace(anchor, MARK + ' Object.assign(PHOTO,{whiteIntensity:1.24,gemDistance:1.5,gemHeadShadow:.35,gemSpecular:.08,gemLight:2.5})\n' + anchor);
+m = m.replace(anchor, MARK + ' Object.assign(PHOTO,{whiteIntensity:1.22,gemDistance:1.5,gemHeadShadow:.35,gemSpecular:.08,gemLight:2.5})\n' + anchor);
 swap('PHOTO.metalIntensity)*(rose?1.5:1);', 'PHOTO.metalIntensity)*(rose?1.08:1);');
 swap("source,id.includes('diamond')?studio.diamond:studio.environment,", "source,id.includes('diamond')||photo?studio.diamond:studio.environment,");
 m = m.replaceAll('setRGB(.96,.47,.36)', 'setRGB(.95,.56,.44)');   // 18K rose: a warm pink gold, not salmon
-m = m.replaceAll('setRGB(.93,.89,.81)', 'setRGB(.93,.935,.94)');   // white gold as it is sold, rhodium plated: a clean bright white, never cream
+m = m.replace(/setRGB\(\.93,(?:\.89,\.81|\.935,\.94)\)/g, 'setRGB(.885,.875,.855)');   // white gold: a polished silver-white metal, a breath warmer than platinum; never cream, never paper white (the owner, 20 Dec 2026)
+// the watch's white dial is enamel, not metal: in the dimmer room of the white metals it keeps the light it had
+swap('p.envMap=studio.photoWhite;p.envMapIntensity=.95;p.roughness=.5;', 'p.envMap=studio.photoWhite;p.envMapIntensity=1.5;p.roughness=.5;');
+// A white chain is wire a millimetre thick: on screen a link is a few pixels wide, its bright and dark lines blend into
+// one flat white, and it read as plastic (the owner, 20 Dec 2026: "why des white gold look like that"). Its links get their own
+// copy of the metal, darker where the wire turns away (as links shade one another), lit from one side, with more contrast.
+const C0 = '/* amesChain */', C1 = '/* /amesChain */', loop = 'amesMicroPolish(p,root)}';
+m = m.replace(/\n?\/\* amesChain \*\/[\s\S]*?\/\* \/amesChain \*\//g, '');
+if (m.split(loop).length !== 2) throw Error('The photographic metal loop has changed.');
+m = m.replace(loop, () => loop + '\n' + C0 + `if(photo){const wires=new Map<MeshPhysicalMaterial,MeshPhysicalMaterial>()
+      root.traverse(object=>{if(!(object instanceof Mesh)||Array.isArray(object.material)||!/oval link|cable chain|fine chain|box link|chain metal|hinge|(^| )chain( |$)/i.test((object.name+' '+object.geometry.name+' '+(object.parent?.name??'')).replace(/_/g,' ')))return
+        const p=object.material as MeshPhysicalMaterial
+        if(!assignment.materials.includes(p)||p.envMap!==studio.photoWhite)return
+        let w=wires.get(p)
+        if(!w){w=p.clone();w.userData={...p.userData,amesPolish:false};amesMicroPolish(w,root);const polish=w.onBeforeCompile.bind(w)
+          w.onBeforeCompile=(shader,renderer)=>{polish(shader,renderer);if(shader.fragmentShader.includes('amesWire'))return
+            shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','{float amesWire=saturate(dot(normal,normalize(vViewPosition)));float amesLit=smoothstep(-.35,.75,dot(normal,normalize(vec3(-.55,.75,.12))));outgoingLight*=mix(.2,1.,smoothstep(.15,.9,amesWire))*mix(.42,1.,amesLit);outgoingLight=.45*pow(max(outgoingLight,vec3(0.))/.45,vec3(1.25));}\\n#include <opaque_fragment>')}
+          w.customProgramCacheKey=()=>'ames-wire';materials.push(w);wires.set(p,w)}
+        object.material=w})}` + C1);
 await writeFile(model, m);
 
 // Light that runs straight through a coloured stone and out of its back meets the setting it sits in, not an open room:
