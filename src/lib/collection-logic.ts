@@ -12,6 +12,8 @@ export interface CollectionEntry {
   id: string;
   name: string;
   description: string;
+  /** The line under the title on the cover, as a magazine sets it: why the set is kept close (Dec 2026). */
+  dek?: string;
   /** Design codes, in the order they are shown (2 to 4 pieces). */
   pieces: string[];
   /** Shared choices the set opens with, e.g. { accent: 'Sapphire' } for an all-sapphire set. */

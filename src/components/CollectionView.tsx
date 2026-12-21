@@ -142,6 +142,8 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
               {worn.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
+        {view3d === 'on' && !trySet && worn.length > 0 && <CollectionCover title={own ? (name.trim() || t('My collection')) : t(entry.name)}
+          dek={t(entry.dek ?? (own ? 'Chosen by you, piece by piece. Precious because it is yours.' : entry.description))} credits={worn.map(d => t(d.name))} />}
         {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
       </div>
       {why && <p className="mx-auto mt-1 px-6 text-center text-[10px]" style={{ color: '#ffffff', maxWidth: 820 }} data-hero-fallback>{t(why)}</p>}
@@ -276,5 +278,35 @@ function StaffDiscount({ value, onSaved }: { value: number; onSaved: (v: number)
       <label>Staff · set discount (%) <input type="number" min={1} max={50} step={0.5} value={v} onChange={e => setV(e.target.value)} className="ml-1 w-20 rounded bg-black/30 px-2 py-1" /></label>
       <button className="ames-pill rounded-full px-3 py-1">Save</button><span role="status">{status}</span>
     </form>
+  );
+}
+
+/** The collection as a magazine page (Dec 2026, "a chosen collection precious to the heart"): a masthead, the title
+ *  set large over the still life, the dek in italics and the pieces credited by number, as a jewellery spread credits
+ *  them, over a fine print grain so the scene reads as a photograph. It never takes a tap: the 3D below stays live. */
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")`;
+function CollectionCover({ title, dek, credits }: { title: string; dek: string; credits: string[] }) {
+  const { t } = useAtelierLanguage();
+  return (
+    <div className="pointer-events-none absolute inset-x-4 inset-y-0 z-[5] overflow-hidden" aria-hidden data-collection-cover>
+      <div className="absolute inset-0" style={{ backgroundImage: GRAIN, opacity: 0.07, mixBlendMode: 'overlay' }} />
+      {/* phone: the type sits low under the set; wide screens: in the empty upper left, never over a piece */}
+      <div className="absolute inset-x-0 bottom-0 h-2/5 sm:hidden" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.42), transparent)' }} />
+      <div className="absolute inset-0 hidden sm:block" style={{ background: 'radial-gradient(ellipse 55% 50% at 0% 22%, rgba(0,0,0,0.3), transparent 70%), linear-gradient(to top, rgba(0,0,0,0.28), transparent 30%)' }} />
+      <div className="absolute inset-x-0 top-4 flex flex-col items-center text-white">
+        <p style={{ fontSize: 11, letterSpacing: '0.42em', fontWeight: 500 }}>AMES</p>
+        <p className="mt-1" style={{ fontSize: 9, letterSpacing: '0.32em', opacity: 0.85 }}>{t('THE EDIT')}</p>
+        <span className="mt-2 block h-px w-10 bg-white/60" />
+      </div>
+      <div className="absolute bottom-6 left-5 right-5 text-white sm:bottom-auto sm:left-8 sm:right-auto sm:top-24" style={{ maxWidth: '30rem' }}>
+        <p style={{ fontSize: 10, letterSpacing: '0.3em', opacity: 0.85 }}>{t('THE COLLECTION')}</p>
+        <h2 className="mt-2 sm:max-w-[11ch]" style={{ fontSize: 'clamp(30px, 4.1vw, 44px)', lineHeight: 0.98, fontWeight: 300, letterSpacing: '-0.035em', textShadow: '0 2px 24px rgba(0,0,0,0.35)' }}>{title}</h2>
+        <span className="mt-4 hidden h-px w-12 bg-white/60 sm:block" />
+        <p className="mt-3" style={{ fontSize: 'clamp(13px, 1.4vw, 15px)', lineHeight: 1.5, fontStyle: 'italic', maxWidth: '28ch', opacity: 0.95 }}>{dek}</p>
+      </div>
+      <ol className="absolute bottom-8 right-8 hidden space-y-1 text-right text-white sm:block" style={{ fontSize: 11, letterSpacing: '0.04em' }}>
+        {credits.map((c, i) => <li key={c + i}><span style={{ opacity: 0.7, marginRight: 10, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>{c}</li>)}
+      </ol>
+    </div>
   );
 }

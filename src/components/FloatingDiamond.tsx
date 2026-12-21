@@ -37,17 +37,17 @@ const bubble = (on: boolean) => ({ background: on ? '#ffffff' : 'rgba(0,0,0,0.22
 /** The cuts the floating diamond can take, and four voices to hear the chosen cut described. */
 export function CutChooser({ silk, cut, onCut }: { silk: Background; cut: DiamondCut | null; onCut: (c: DiamondCut) => void }) {
   const shown = cut ?? (FLOATING_DIAMOND[silk].cut as DiamondCut);
-  const [studio, setStudio] = useState(false), [speaking, setSpeaking] = useState<string | null>(null);
+  const [studio, setStudio] = useState<string[]>([]), [speaking, setSpeaking] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => { fetch('/api/cut-voice?ready=1').then(r => r.ok ? r.json() : null).then(j => { if (j?.ready) setStudio(true); }).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/cut-voice?ready=1').then(r => r.ok ? r.json() : null).then(j => { if (j?.ready && j.voices?.length) setStudio(j.voices); }).catch(() => {}); }, []);
   const stop = () => { audio.current?.pause(); audio.current = null; try { speechSynthesis.cancel(); } catch {} setSpeaking(null); };
   useEffect(() => stop, []);
   const hear = (i: number) => {
-    const key = CUT_VOICES[i].key; if (speaking === key) { stop(); return; }
+    const key = String(i); if (speaking === key) { stop(); return; }
     stop(); setSpeaking(key);
-    if (studio) {   // the studio voices (cut-voice route), the same recording for everyone
-      const a = new Audio(`/api/cut-voice?cut=${shown}&voice=${key}`); audio.current = a;
-      a.onended = () => setSpeaking(null); a.onerror = () => { setStudio(false); setSpeaking(null); };
+    if (studio.length) {   // the studio voices (cut-voice route): the colleagues' own, the same recording for everyone
+      const a = new Audio(`/api/cut-voice?cut=${shown}&voice=${i}`); audio.current = a;
+      a.onended = () => setSpeaking(null); a.onerror = () => { setStudio([]); setSpeaking(null); };
       void a.play().catch(() => setSpeaking(null)); return;
     }
     try {   // the customer's own device reads, in the four most different voices it has
@@ -66,11 +66,11 @@ export function CutChooser({ silk, cut, onCut }: { silk: Background; cut: Diamon
         {DIAMOND_CUTS.map(c => <button key={c} type="button" role="radio" aria-checked={c === shown} data-cut={c} onClick={() => { stop(); onCut(c); }}
           className="min-h-9 rounded-full px-3 text-[12px]" style={bubble(c === shown)}>{c}</button>)}
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Hear this cut described" data-cut-voices={studio ? 'studio' : 'device'}>
+      <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Hear this cut described" data-cut-voices={studio.length ? 'studio' : 'device'}>
         <span className="text-[11px] text-white opacity-85">Hear it:</span>
-        {CUT_VOICES.map((v, i) => <button key={v.key} type="button" aria-pressed={speaking === v.key} data-cut-voice={v.key} onClick={() => hear(i)}
-          className="flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px]" style={bubble(speaking === v.key)}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{speaking === v.key ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" />}</svg>{v.label}</button>)}
+        {(studio.length ? studio : CUT_VOICES.map(v => v.label)).map((label, i) => <button key={label + i} type="button" aria-pressed={speaking === String(i)} data-cut-voice={i} onClick={() => hear(i)}
+          className="flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px]" style={bubble(speaking === String(i))}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{speaking === String(i) ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" />}</svg>{label}</button>)}
       </div>
     </div>
   );

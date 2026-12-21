@@ -91,7 +91,14 @@ test('the spoken description follows the choices, says only what a design offers
   for (const w of ['platinum', 'an oval', 'ruby']) assert.ok(said.includes(w), said);
   assert.ok(!pieceStory(r1, { metal: 'say something rude' }).includes('rude'));
   const route = read('src/app/api/voice/route.ts');
-  assert.ok(route.includes("OWNER_VOICE_CONSENT === 'yes'") && !route.includes("q.get('text')") && !read('src/components/PieceVoice.tsx').includes('speechSynthesis'));
+  assert.ok(route.includes("OWNER_VOICE_CONSENT === 'yes'") && !route.includes("q.get('text')"));
+  // colleagues' voices only with their signed consent; the device's own voices only when no real voice is on, named as
+  // such, and never stepping in for a real voice that fails (21 Dec 2026)
+  assert.match(read('src/lib/house-voices.ts'), /AMES_PIECE_VOICES_CONSENT === 'yes'/);
+  const pv = read('src/components/PieceVoice.tsx');
+  assert.match(pv, /house\.length \? \[\.\.\.house, [^\n]*\] : d\.ready \? \[\{ label: 'The owner'[^\n]*\] : device\)/, 'device voices only when no real voice is on');
+  assert.match(pv, /Read by your device’s own voices/);
+  assert.match(pv, /const fail = \(\) => \{[^\n]*setState\('error'\)/, 'a real voice that fails says so, never falls back');
 });
 
 test('no design opens in silver: each has its signature look first', () => {

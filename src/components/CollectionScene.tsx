@@ -12,6 +12,11 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { fitLoop } from '../lib/ar/model-fit';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
@@ -137,7 +142,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     catch { fallback.current('WebGL unavailable'); return; }
     let disposed = false, frame = 0;
     const disposables: { dispose: () => void }[] = [renderer];
-    renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+    renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;   // metal kept in its mid-tones, the highlights left to the light tent
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFSoftShadowMap;
     const scene = new Scene(); scene.background = new Color('#062a21');
     const camera = new PerspectiveCamera(30, 1, 5, 5000);
@@ -148,10 +153,14 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       silkMat.envMap = env.texture; silkMat.envMapIntensity = 0.12; silkMat.needsUpdate = true;   // the cloth takes only a little of the tent light
     });
     const metalStudio = createMetalStudioEnvironment(renderer); disposables.push(metalStudio);
-    const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.6); scene.add(hemi);
+    // Polished metal as a jeweller photographs it (owner, 21 Dec 2026: "they look plastic"): a light tent of mid-grey
+    // walls and white softboxes, so the polish shows crisp light and dark bands instead of one flat grey.
+    const polish = createMetalStudioEnvironment(renderer, 0.6, '#3c4047'); disposables.push(polish);
+    const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.24);   // little fill: shape comes from light and shade scene.add(hemi);
     const key = new DirectionalLight('#fff7ec', 2.6); key.position.set(-180, 420, 260); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0004;
+    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3; key.shadow.bias = -0.0004;   // tighter, so each piece sits on the silk
     Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1200 }); scene.add(key);
+    const rim = new DirectionalLight('#ffffff', 1.4); rim.position.set(260, 160, -320); scene.add(rim);   // a light from behind: bright edges on every piece
 
     // the silk: a satin cloth with soft folds, rising behind into a backdrop
     const silkGeo = new PlaneGeometry(1100, 1100, 200, 200); silkGeo.rotateX(-Math.PI / 2);
@@ -200,7 +209,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         for (const g of gems) {
           // Mirror facets (Dec 2026: the half-metal, clear-coated stones read flat and milky, with the facets washed
           // out): each facet mirrors the studio, so a stone shows bright and dark facets as a cut stone does.
-          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = metalStudio.texture; g.envMapIntensity = 2.1;   // (Dec 2026: brighter facets, the owner asked for more shine)
+          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = polish.texture; g.envMapIntensity = 2.6;   // the light tent: bright facets with a few dark ones, as a diamond under a jeweller's lamp   // (Dec 2026: brighter facets, the owner asked for more shine)
           g.clearcoat = 0; g.dispersion = 0; g.flatShading = true; g.needsUpdate = true;
         }
         const metals: MeshStandardMaterial[] = [], accents: MeshStandardMaterial[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
@@ -208,11 +217,12 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
           const m = mesh.material as MeshStandardMaterial;
-          if (m.metalness >= 0.9 && !metals.includes(m)) {
+          if (m.metalness >= 0.9 && !metals.includes(m) && !gems.includes(m as MeshPhysicalMaterial)) {   // stones are mirror-finished too: not metal
             metals.push(m);
             // Mirror-polished metal (a bangle, a watch case, a pavé dial) takes the bright light tent: in the softbox
             // studio it mirrors the dark around the boxes and reads as black chrome beside the brushed links.
-            if (m.roughness < 0.3) { m.envMap = null; m.envMapIntensity = 1.5; m.roughness = Math.min(m.roughness, 0.08); m.needsUpdate = true; }   // brighter, crisper polish (Dec 2026)
+            if (m.roughness < 0.3) { m.envMap = polish.texture; m.envMapIntensity = 1.35; m.roughness = Math.min(m.roughness, 0.06); m.needsUpdate = true; }   // the light tent: crisp polish (21 Dec 2026)
+            else { m.envMap = polish.texture; m.envMapIntensity = 1.05; m.needsUpdate = true; }   // brushed links too: soft bands, not flat white
             // A dial is a flat plate under the pavé: satin, so it stays bright from every angle as the set turns.
             if (/dial/i.test(m.name)) { m.roughness = 0.5; m.envMapIntensity = 1.4; m.needsUpdate = true; }
           }
@@ -293,9 +303,16 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         if (level === 4) renderer.setPixelRatio(1);
       }
     };
+    // Glints: the brightest facet flashes bloom a little, as stones sparkle in a photograph; the first thing given up
+    // on a slow phone (the governor below).
+    const composer = new EffectComposer(renderer); disposables.push(composer);
+    composer.addPass(new RenderPass(scene, camera));
+    const glint = new UnrealBloomPass(new Vector2(256, 256), 0.42, 0.3, 0.86); composer.addPass(glint);
+    composer.addPass(new OutputPass());
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
       renderer.setPixelRatio(level >= 4 ? 1 : Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
+      composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(430, SET_RADIUS / Math.min(halfH, halfH * camera.aspect));
       if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
@@ -310,7 +327,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       const k = 0.12; yaw += (targetYaw - yaw) * k; pitch += (targetPitch - pitch) * k; distance += (targetDistance - distance) * k;
       table.rotation.y = yaw;
       camera.position.set(0, Math.sin(pitch) * distance, Math.cos(pitch) * distance); camera.lookAt(0, 12, 10);
-      renderer.render(scene, camera);
+      if (level >= 2) renderer.render(scene, camera); else composer.render();
     };
     frame = requestAnimationFrame(loop);
     return () => {
@@ -327,6 +344,8 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
   return (
     <div ref={host} className="relative h-full w-full" data-collection-scene>
       <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="The collection in 3D. Drag to turn, pinch to zoom." />
+      {/* a studio vignette: the edges of the silk fall softly into shadow, so the eye goes to the pieces */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 72% 66% at 50% 52%, transparent 55%, rgba(0,0,0,0.38) 100%)' }} />
       {loading && <p role="status" data-viewer-loading className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] text-white">{loading}</p>}
     </div>
   );

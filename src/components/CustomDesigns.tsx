@@ -201,6 +201,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
   const [engraving, setEngraving] = useState<Engraving | null>(null);   // rings and watches: the buyer's words, for the engraving fee
   const stage = useRef<HTMLDivElement>(null);
+  const describeRef = useRef<(() => void) | null>(null);   // the voice reads the finished piece once, when Done is tapped
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
   // choices about looks that this model cannot show: said plainly beside them, so nobody expects to see them change
@@ -223,7 +224,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+        <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
             {activeOptions(design, choice).map(o => (
               <fieldset key={o.key}>
@@ -242,7 +243,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
         </MakeItYours>
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
-        <PieceVoice code={design.code} choice={choice} />
+        <PieceVoice code={design.code} choice={choice} speakRef={describeRef} />
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
             <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 19, color: '#ffffff' }}>{t('One pair, two looks')}</h3>

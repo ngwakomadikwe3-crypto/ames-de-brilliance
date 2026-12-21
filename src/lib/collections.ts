@@ -13,12 +13,14 @@ export const COLLECTIONS: CollectionEntry[] = [
     id: 'the-house-suite', name: 'The AMES Suite',   // was The House Suite: the jewellery is AMES, HOUSEofAMES the store that sells it (21 Dec 2026); the id keeps old links
 
     description: 'The statement set: the Classic Pavé watch, the Pavé Bangle, the Rivière Drop and the Cascade Drop earrings. Graduated brilliants and full pavé throughout, made to be worn together.',
+    dek: 'For the evenings you will tell stories about. Made to be kept, and one day handed down.',
     pieces: ['W1', 'B2', 'N1', 'E1'],
     defaults: HOUSE_FINISH,
   },
   {
     id: 'the-everyday-suite', name: 'The Everyday Suite',
     description: 'The everyday set: the Square Boutique watch, the Tennis Line, the Solitaire Pendant and the Convertible Studs. Clean single lines of stones that work from morning to evening.',
+    dek: 'The pieces you never take off. Close to the skin, closer to the heart.',
     pieces: ['W2', 'B1', 'N2', 'E2'],
     defaults: HOUSE_FINISH,
   },
