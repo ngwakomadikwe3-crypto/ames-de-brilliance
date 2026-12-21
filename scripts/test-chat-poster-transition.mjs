@@ -49,6 +49,14 @@ try {
   const panel=page.locator('[data-panel="1"]'); await panel.scrollIntoViewIfNeeded();
   if(mode==='compact'){await panel.locator('[data-chat-input]').fill('Tell me about it');await panel.locator('[data-chat-input]').press('Enter');}
   const height=await page.waitForFunction(m=>{const h=document.querySelector('[data-panel="1"] [data-chat-revision]')?.clientHeight;return (m==='compact'?h>=230&&h<=300:h>300)&&h;},mode).then(h=>h.jsonValue());
+  // The chat opens on a floating diamond (21 Dec 2026), which has no still to hand over from: it must draw, without errors.
+  if(await panel.locator('[data-floating-diamond]').count()){
+   assert.equal(await panel.locator('[data-floating-diamond] img').count(),0,'the floating diamond has no still to jump from');
+   release();
+   await page.waitForFunction(()=>document.querySelector('[data-panel="1"] [data-floating-diamond] [data-ames-engine-host]')?.dataset.viewerState==='ready',null,{timeout:120000});
+   assert.match(await panel.locator('[data-floating-diamond] [data-model-source]').getAttribute('data-model-source'),/\/gallery-cuts\/[A-Za-z]+\/stone-[a-z-]*diamond\.glb/);
+   assert.deepEqual(errors,[]); results.push({mode,height,stage:'floating diamond'}); await page.close(); continue;
+  }
   const poster=panel.locator('[data-ames-engine-host] img[src*="poster"]'); await poster.waitFor({state:'attached'}); const posterSrc=await poster.getAttribute('src'); const posterScale=await poster.evaluate(img=>{const m=getComputedStyle(img).transform;return m&&m!=='none'?new DOMMatrix(m).a:1;}); console.log('# '+mode+': poster shown, stage '+height+' px');
   assert.ok(posterSrc.includes(contract.poster), 'the stage shows the piece\'s own poster first');
   await poster.evaluate(img=>img.decode());
@@ -76,5 +84,5 @@ try {
   const {png,...frame}=audit;results.push({mode,height,frame,expected,difference,errors});await page.close();
  }
  await writeFile(join(output,'transitions.json'),JSON.stringify(results,null,2));
- console.log('PASS: full and compact stage: the piece\'s poster, complete canvas before reveal, framing within 3px. '+JSON.stringify(results));
+ console.log('PASS: full and compact stage: the floating diamond draws with no still to jump from, or the piece\'s poster hands over within 3px. '+JSON.stringify(results));
 } finally {await browser.close();}

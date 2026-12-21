@@ -1391,3 +1391,8 @@ html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:colo
   .ames-app-shell :is([data-wish-heart], [data-app-bar] button[aria-label=Menu])::before { content: ''; position: absolute; inset: -4px; }
   .ames-app-shell [data-piece-of-week] button[aria-label]::before { content: ''; position: absolute; inset: -6px; }
 }
+
+/* The Chat's floating diamond (FloatingDiamond.tsx): a slow rise and fall, as if held in the light. */
+@keyframes ames-float { 0%, 100% { transform: translateY(4px); } 50% { transform: translateY(-8px); } }
+.ames-floating-diamond { animation: ames-float 6.5s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .ames-floating-diamond { animation: none; } }

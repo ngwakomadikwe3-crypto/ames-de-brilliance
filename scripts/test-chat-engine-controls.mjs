@@ -8,7 +8,7 @@ const output = process.env.AMES_QA_DIR ?? join(tmpdir(), 'ames-chat-controls-qa'
 await mkdir(output, { recursive: true });
 const browser = await launchMobile();
 try {
-  const page = await browser.newPage(devices['iPhone 13']);
+  const page = await browser.newPage(devices['iPhone 13']); page.setDefaultTimeout(180000);   // the floating diamond's refraction is slow on a software renderer
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/chats', route => route.fulfill({ json: route.request().method() === 'POST' ? {id:'qa-chat'} : [] }));
@@ -16,6 +16,7 @@ try {
   let sentAssetId;
   await page.route('**/api/ames', route => { sentAssetId=route.request().postDataJSON().assetId; return route.fulfill({json:{answer:'Zoomed.',viewer_action:'zoom'}}) });
   await openApp(page, process.env.AMES_APP_URL ?? 'http://127.0.0.1:3000', 1);
+  await page.addStyleTag({ content: '.ames-floating-diamond{animation:none!important}' });   // the float keeps the canvas moving, which the drag steps cannot aim at
   await page.waitForSelector('[data-panel="1"] [data-ames-engine-host] canvas', { state: 'attached' });
   await page.waitForFunction(() => document.querySelector('[data-panel="1"] [data-ames-engine-host]')?.dataset.viewerState==='ready');
   const stage = page.locator('[data-panel="1"]');
@@ -70,7 +71,9 @@ try {
   // the chat opens on the house's default piece (src/lib/chat-default.json)
   const chatDefault = JSON.parse(await readFile(new URL('../src/lib/chat-default.json', import.meta.url), 'utf8'));
   assert.match(await stage.locator('[data-chat-revision]').getAttribute('data-chat-revision'), new RegExp('^' + chatDefault.assetId + ':'));
-  assert.match(await stage.locator('[data-model-url]').getAttribute('data-model-url'), new RegExp('/ames-engine/' + chatDefault.assetId + '/'));
+  // shown as a floating loose diamond, its colour and cut set by the customer's silk (FloatingDiamond.tsx, 21 Dec 2026)
+  assert.match(await stage.locator('[data-model-url]').getAttribute('data-model-url'), /\/ames-engine\/gallery-cuts\/[A-Za-z]+\/stone-[a-z-]*diamond\.glb/);
+  assert.equal(await stage.locator('[data-floating-diamond]').count(), 1);
   await action('Zoom'); await page.waitForTimeout(250);
   const zoom = await snapshot(); assert.ok(Math.abs(zoom.radius - idle.radius / 1.1) < 0.02);
   await action('Side'); await page.waitForTimeout(250);
@@ -92,7 +95,7 @@ try {
   // the physical studio turntable eases back into its turn after a drag (0fe43f9), rather than holding a fixed pause
   await page.mouse.up(); await page.waitForTimeout(2500); assert.ok((await snapshot()).angle > drag.angle, 'Rotation must resume after a drag');
   await action('Reset'); await action('Stop'); await page.waitForTimeout(400);
-  const reset = await snapshot(); assert.ok(Math.abs(reset.radius - idle.radius) < 0.02); assert.ok(reset.angle < 0.04); assert.ok(Math.abs(reset.theta - 35 * Math.PI / 180) < 0.01);
+  const reset = await snapshot(); assert.ok(Math.abs(reset.radius - idle.radius) < 0.02, `Reset distance ${reset.radius} vs ${idle.radius}`); assert.ok(reset.angle < 0.04); assert.ok(Math.abs(reset.theta - idle.theta) < 0.01, 'Reset returns to the opening view');   // the opening piece's own camera (the floating diamond's stone camera)
   // Hero and Macro appear only for a piece with those photographs
   if (await stage.locator('button').filter({ hasText: /^Hero$/ }).count()) {
     await action('Hero'); await stage.locator('img[src$="luxury/editorial-hero.png"]').waitFor(); assert.equal(await stage.locator('canvas').count(), 0);

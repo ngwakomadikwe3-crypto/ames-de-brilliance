@@ -33,7 +33,7 @@ export function designLiveUrl(design: Pick<CustomDesign, 'glb' | 'category' | 'c
   // the side stones (halo, pavé, shoulders, the band's row): their own colour; diamond is how they are built
   const side = choice.side && choice.side !== 'Diamond' ? ACCENT_GEM[choice.side] : undefined;
   if (side) q.set('side', side);
-  if (design.category === 'watch' && /leather/i.test(choice.strap ?? '')) q.set('leather', 'cognac');
+  if (design.category === 'watch' && /leather/i.test(choice.strap ?? '')) q.set('leather', (choice.leather ?? 'Cognac').toLowerCase().split(' ')[0]);   // 'Forest green' → forest (WatchStrap's keys)
   if (design.code === 'K3' || design.code === 'W2') q.set('v', '2');   // its real cable chain; its even bezel (19 Dec 2026)
   if (design.code === 'A1') q.set('v', '5');   // the rolls keep their file names: a new version is fetched, not taken from the browser's store
   const s = q.toString();

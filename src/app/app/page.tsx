@@ -289,6 +289,8 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(assetId ?? DEFAULT_CHAT_ASSET_ID);
+  // until a piece is chosen (by the customer, a link or the chat) the stage shows the floating diamond (FloatingDiamond.tsx)
+  const [pieceChosen, setPieceChosen] = useState(!!assetId);
   const selectionVersion = useRef(0);
   const [stageRefresh, setStageRefresh] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -329,7 +331,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
     queueMicrotask(() => {
       if (active) {
         setStageCommand(null);
-        setSelectedAssetId(assetId ?? DEFAULT_CHAT_ASSET_ID);
+        setSelectedAssetId(assetId ?? DEFAULT_CHAT_ASSET_ID); setPieceChosen(!!assetId);
       }
     });
     return () => { active = false; };
@@ -338,7 +340,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
   function selectStageAsset(nextAssetId: string | null) {
     selectionVersion.current += 1;
     setStageCommand(null);
-    setSelectedAssetId(nextAssetId);
+    setSelectedAssetId(nextAssetId); setPieceChosen(true);
   }
 
   const chatStarted = messages.length > 0;
@@ -522,7 +524,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
           </div>
 
           {designShown ? <ChatDesignStage custom={designShown} closest={shownIsClosest} />
-            : <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={selectedAssetId} active={stageActive} compact />}
+            : <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={pieceChosen ? selectedAssetId : null} active={stageActive} compact />}
 
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain">
@@ -597,7 +599,7 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
         /* The fixed top bar and page tabs cover the first 84px, so centre the piece in the visible area below them. */
         <div data-chat-empty-stage className="flex-1 flex flex-col items-center justify-center px-6" style={{ background: 'transparent', paddingTop: 84 }}>
 
-          <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={selectedAssetId} active={stageActive} />
+          <ChatVisualStage key={`${selectedAssetId ?? 'default'}-${stageRefresh}`} command={stageCommand} assetId={pieceChosen ? selectedAssetId : null} active={stageActive} />
         </div>
       )}
 

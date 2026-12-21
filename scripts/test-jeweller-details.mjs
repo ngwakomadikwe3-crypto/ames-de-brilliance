@@ -1,0 +1,47 @@
+// node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-jeweller-details.mjs
+// The owner's jeweller's details (21 Dec 2026): earrings with their backs, every watch's leather in any colour, the
+// watch shown open in a collection, the necklace laid flat, and the Chat's floating diamond in every cut.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { CUSTOM_DESIGNS, activeOptions, designConfiguration } from '../src/lib/custom-designs.ts';
+import { designLiveUrl } from '../src/lib/design-live.ts';
+import { DIAMOND_CUTS, CUT_STORY, CUT_VOICES } from '../src/lib/diamond-cuts.ts';
+
+const nodes = f => { const b = readFileSync(f), n = b.readUInt32LE(12); return JSON.parse(b.subarray(20, 20 + n).toString()).nodes.map(x => x.name); };
+
+test('every stud and drop earring has its back', () => {
+  for (const code of ['E1', 'E2', 'E3', 'E5', 'K1', 'K8']) {
+    const file = `public/atelier/designs/${code}/` + readdirSync(`public/atelier/designs/${code}`).find(f => f.endsWith('.glb'));
+    const names = nodes(file);
+    assert.ok(names.includes('Earring back left') && names.includes('Earring back right'), code);
+  }
+});
+
+test('a watch on leather comes in any of the leather colours, offered only with leather', () => {
+  for (const code of ['W1', 'W2', 'W3', 'W4', 'W5', 'W6']) {
+    const d = CUSTOM_DESIGNS.find(x => x.code === code);
+    assert.ok(!activeOptions(d, {}).some(o => o.key === 'leather'), `${code}: no leather colour on the iced bracelet`);
+    assert.ok(activeOptions(d, { strap: 'Leather strap' }).some(o => o.key === 'leather'), `${code}: leather colour with leather`);
+    assert.match(designLiveUrl(d, { strap: 'Leather strap', leather: 'Navy' }), /leather=navy/);
+    assert.match(designLiveUrl(d, { strap: 'Leather strap', leather: 'Forest green' }), /leather=forest/);
+    assert.doesNotMatch(designConfiguration(d, { strap: 'Iced bracelet' }), /Leather colour/);
+  }
+});
+
+test('in a collection the watch lies open and the necklace flat', () => {
+  const s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
+  assert.match(s, /function unclasp\(/); assert.match(s, /p\.category === 'watch' && unclasp\(piece\)/);
+  assert.match(s, /function layFlat\(/); assert.match(s, /root\.quaternion\.copy\(layFlat\(piece\)\)/);
+});
+
+test('the floating diamond takes any cut, with four voices to describe it', () => {
+  assert.equal(DIAMOND_CUTS.length, 10); assert.equal(CUT_VOICES.length, 4);
+  for (const c of DIAMOND_CUTS) {
+    assert.ok(CUT_STORY[c].length > 120, c);
+    if (existsSync('public/ames-engine/gallery-cuts')) assert.ok(existsSync(`public/ames-engine/gallery-cuts/${c}/stone-diamond.glb`), `${c} model`);
+  }
+  const route = readFileSync('src/app/api/cut-voice/route.ts', 'utf8');
+  assert.match(route, /s-maxage=31536000/, 'each recording is made once and kept');
+  assert.match(route, /never a voice made to sound like a real person/);
+});

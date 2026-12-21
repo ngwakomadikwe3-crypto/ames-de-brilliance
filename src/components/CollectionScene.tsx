@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
-  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
+  Matrix4, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -27,11 +27,60 @@ export const METAL_COLOURS: Record<string, string> = {
 };
 export const ACCENT_COLOURS = STONE_COLOURS;
 
+/** A watch's bracelet laid open and flat on the silk, as the 3D viewer's Unclasp lays it (PhysicalStudioModel): each
+ *  link at its place in the flat line (ames_flat_x, or its order × pitch), all facing the same way. false: no links. */
+function unclasp(piece: Object3D): boolean {
+  let info: { links: number; pitch: number; lay?: string } | null = null; const links: Object3D[] = [];
+  piece.traverse(o => { const b = o.userData.ames_bracelet; if (b && typeof b.pitch === 'number') info = b; if (typeof o.userData.ames_link === 'number') links.push(o); });
+  const b = info as { links: number; pitch: number; lay?: string } | null;
+  if (!b || links.length !== b.links) return false;
+  const hang = b.lay === 'hang', half = (b.links - 1) / 2;
+  const q = hang ? new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0))) : new Quaternion();
+  for (const l of links) { const at = l.userData.ames_flat_x; l.position.set((hang ? -1 : 1) * (typeof at === 'number' ? at : (l.userData.ames_link - half) * b.pitch), 0, 0); l.quaternion.copy(q); }
+  piece.updateMatrixWorld(true);
+  return true;
+}
+
+/** The plane a necklace's chain makes (modelled as worn, the loop tilted round a neck): the rotation that lays it flat,
+ *  its front, where the pendant hangs, towards the viewer. From the spread of its points (the axis they vary least along). */
+/** World points of an object's meshes (a few hundred per mesh), for its shape. */
+function pointsOf(obj: Object3D): Vector3[] {
+  const pts: Vector3[] = [], v = new Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse(o => { const m = o as Mesh; const pos = m.isMesh ? m.geometry.getAttribute('position') : null; if (!pos) return;
+    const step = Math.max(1, Math.floor(pos.count / 400));
+    for (let i = 0; i < pos.count; i += step) pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).clone()); });
+  return pts;
+}
+/** The axis a set of points spreads along least (the normal of the plane they make), and their centre. */
+function leastAxis(pts: Vector3[]): { n: Vector3; mean: Vector3 } {
+  const mean = pts.reduce((a, p) => a.add(p), new Vector3()).divideScalar(pts.length);
+  const c = [0, 0, 0, 0, 0, 0];   // xx xy xz yy yz zz
+  for (const p of pts) { const d = p.clone().sub(mean); c[0] += d.x * d.x; c[1] += d.x * d.y; c[2] += d.x * d.z; c[3] += d.y * d.y; c[4] += d.y * d.z; c[5] += d.z * d.z; }
+  const mul = (x: Vector3) => new Vector3(c[0] * x.x + c[1] * x.y + c[2] * x.z, c[1] * x.x + c[3] * x.y + c[4] * x.z, c[2] * x.x + c[4] * x.y + c[5] * x.z);
+  const big = c[0] + c[3] + c[5];   // the strongest axis of (big·I − C)
+  let n = new Vector3(0.3, 1, 0.2).normalize();
+  for (let i = 0; i < 60; i++) n = n.clone().multiplyScalar(big).sub(mul(n)).normalize();
+  return { n, mean };
+}
+function layFlat(piece: Object3D): Quaternion {
+  const pts = pointsOf(piece);
+  if (pts.length < 10) return new Quaternion();
+  const { n, mean } = leastAxis(pts);
+  if (n.y < 0) n.negate();
+  const flat = new Quaternion().setFromUnitVectors(n, new Vector3(0, 1, 0));
+  // the lowest point of the worn necklace is its front: turn it to face the viewer (+z)
+  const low = pts.reduce((a, p) => (p.y < a.y ? p : a), pts[0]).clone().sub(mean).applyQuaternion(flat); low.y = 0;
+  if (low.lengthSq() > 1e-6) flat.premultiply(new Quaternion().setFromUnitVectors(low.normalize(), new Vector3(0, 0, 1)));
+  return flat;
+}
+
 // Still-life layout on the silk, in millimetres (x right, z toward the viewer)
 // Close enough to read as one set and fill a phone screen, with room between pieces.
 const SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -14, z: 64, turn: 0.35 }, bracelet: { x: 64, z: 28, turn: -0.4 }, watch: { x: -60, z: 22, turn: 0.55 },
-  ring: { x: 34, z: 78, turn: -0.2 },
+  // the watch lies open across the front, its bracelet unclasped (about 20 cm laid flat); the rest above it
+  necklace: { x: 0, z: -66, turn: 0 }, earrings: { x: -66, z: 24, turn: 0.35 }, bracelet: { x: 66, z: 20, turn: -0.4 }, watch: { x: 0, z: 74, turn: 0.08 },
+  ring: { x: 2, z: 30, turn: -0.2 },
 };
 // The 3D cloth in each background colour, taken from the satin photos the app uses for that background.
 const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
@@ -153,13 +202,18 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const root = new Group(); root.add(piece); root.updateMatrixWorld(true);
         const size = new Box3().setFromObject(piece).getSize(new Vector3());
         if (Math.max(size.x, size.y, size.z) < 2) root.scale.setScalar(1000);
-        if (p.category === 'watch') {
+        // a watch lies open, its bracelet unclasped and laid out flat beside the other pieces (owner, 21 Dec 2026)
+        const open = p.category === 'watch' && unclasp(piece);
+        if (open) root.updateMatrixWorld(true);
+        const lying = open ? new Box3().setFromObject(piece).getSize(new Vector3()) : size;
+        if (p.category === 'watch' && !open) {
           let head: Object3D | undefined;
           piece.traverse(o => { if (o.name.replace(/_/g, ' ') === 'Watch head') head = o; });
           const loop = fitLoop(piece, head ? { up: head.getWorldPosition(new Vector3()) } : undefined);
           root.quaternion.setFromUnitVectors(loop.up.clone().normalize(), new Vector3(0, 1, 0));
         } else {
-          const axes = [size.x, size.y, size.z], thin = axes.indexOf(Math.min(...axes));
+          if (p.category === 'necklace') root.quaternion.copy(layFlat(piece));
+          const axes = [lying.x, lying.y, lying.z], thin = p.category === 'necklace' ? 1 : axes.indexOf(Math.min(...axes));
           if (thin === 2) root.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
           else if (thin === 0) root.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
         }
@@ -178,7 +232,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     // camera, showcase turn, drag / pinch / hand gestures
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // The set turns on the silk, so it is framed by its turning radius: the whole set fits a phone's width too.
-    const SET_RADIUS = 112;
+    const SET_RADIUS = 124;   // the open watch reaches about 100 mm either side of the centre, 74 mm in front of it
     let fitDistance = 560;
     let yaw = 0, pitch = 0.72, distance = 560, targetYaw = 0, targetPitch = 0.72, targetDistance = 560, idleSince = performance.now();
     const touch = () => { idleSince = performance.now(); };

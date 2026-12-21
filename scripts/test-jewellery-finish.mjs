@@ -43,7 +43,7 @@ test('every clasped piece opens: N2 unclasps link by link, B2 opens on its hinge
 
 test('made-to-order designs: metal, accents and strap shown live', async () => {
   const src = readFileSync('src/lib/design-live.ts', 'utf8');
-  assert.ok(src.includes("'gold'") && src.includes("'rose-gold'") && src.includes("gems', 'accent'") && src.includes("'leather', 'cognac'"));
+  assert.ok(src.includes("'gold'") && src.includes("'rose-gold'") && src.includes("gems', 'accent'") && src.includes("q.set('leather', (choice.leather ?? 'Cognac')"))   // the customer's leather colour, cognac by default;
   const page = readFileSync('src/components/CustomDesigns.tsx', 'utf8');
   assert.ok(page.includes('designLiveUrl(design, choice)') && page.includes('src={live || design.glb}'));
   const pkg = readFileSync('package.json', 'utf8');

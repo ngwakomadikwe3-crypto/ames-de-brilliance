@@ -12,7 +12,8 @@ import manifest from './custom-design-images.json' with { type: 'json' };
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'R13' | 'N3' | 'B3' | 'E4' | 'E5' | 'W3' | 'W4' | 'W5' | 'W6' | 'B4' | 'B5' | 'B6' | 'B7' | 'N4' | 'N5' | 'N6' | 'N7' | 'A2' | 'A3' | 'A4' | 'A5'
   | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
-export type DesignOption = { key: string; label: string; choices: string[] };
+/** when: the option is offered only while another choice has that value (a leather colour, once leather is chosen). */
+export type DesignOption = { key: string; label: string; choices: string[]; when?: { key: string; value: string } };
 export type WearState = 'stud' | 'full';
 
 export type Wearer = 'girls' | 'boys' | 'women' | 'men';
@@ -57,6 +58,8 @@ export interface CustomDesign {
 
 const img = (code: DesignCode, view: string) => ((manifest as Record<string, Record<string, DesignImage | null>>)[code]?.[view] ?? null);
 export const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
+/** A watch's leather strap colour, offered once Leather strap is chosen (the iced watch's colours, WatchStrap). */
+const LEATHER_COLOUR: DesignOption = { key: 'leather', label: 'Leather colour', choices: ['Cognac', 'Black', 'Espresso', 'Burgundy', 'Navy', 'Forest green'], when: { key: 'strap', value: 'Leather strap' } };
 const STONES: DesignOption = { key: 'stones', label: 'Stones', choices: ['Moissanite', 'Natural diamond'] };
 const WRIST: DesignOption = { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '15 cm', '16 cm', '17 cm', '18 cm', '19 cm', '20 cm', '21 cm'] };
 // Accents: any house stone (Dec 2026, so a set can be all one stone); 'None' keeps the diamonds as designed.
@@ -82,7 +85,7 @@ const DESIGNS: CustomDesign[] = [
     alt: { front: 'The Classic Pavé watch — front view, diamond bezel and Roman numeral dial on emerald silk', back: 'The Classic Pavé watch — back view, case back and bracelet links on emerald silk' },
     glb: "/atelier/designs/W1/W1-classic-pave-watch.glb",
     options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '42 mm', '44 mm'] }, { key: 'dial', label: 'Dial', choices: ['White lacquer, Roman numerals', 'White lacquer, baguette markers', 'Pavé, Roman numerals'] },
-      { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+      { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W2', name: 'The Square Boutique', category: 'watch',
@@ -91,7 +94,7 @@ const DESIGNS: CustomDesign[] = [
     alt: { front: 'The Square Boutique watch — front view, braided pavé frame and Roman numeral dial on emerald silk', back: 'The Square Boutique watch — back view, case back and pavé case sides on emerald silk' },
     glb: "/atelier/designs/W2/W2-square-boutique-watch.glb",
     options: [METAL, { key: 'case', label: 'Case', choices: ['34 mm', '38 mm'] }, { key: 'frame', label: 'Frame', choices: ['Braided pavé', 'Plain pavé'] },
-      { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+      { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'B1', name: 'The Tennis Line', category: 'bracelet',
@@ -389,25 +392,25 @@ const DESIGNS: CustomDesign[] = [
     code: 'W3', name: 'The Oval', category: 'watch', fresh: true, ...kids('W3', 'oval-watch'),
     summary: 'An oval case ringed with large round stones on shared claws, a white lacquer dial with black Roman numerals, and an iced bracelet that flows from the case.',
     alt: { front: 'The Oval watch: an oval case ringed with round stones', back: 'The Oval watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 44 mm', '32 × 39 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 44 mm', '32 × 39 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W4', name: 'The Emerald Cushion', category: 'watch', fresh: true, ...kids('W4', 'emerald-cushion-watch'),
     summary: 'A soft cushion case with emerald cuts set side by side all round the dial, polished batons for the hours and a white lacquer dial. Choose a colour and the whole frame takes it.',
     alt: { front: 'The Emerald Cushion watch: emerald cuts framing a cushion dial', back: 'The Emerald Cushion watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W5', name: 'The Deco', category: 'watch', fresh: true, ...kids('W5', 'deco-watch'),
     summary: 'A tall rectangle in the spirit of the 1920s: emerald cuts across the top and the foot, three rows of pavé down the sides, and black Roman numerals on white lacquer.',
     alt: { front: 'The Deco watch: a tall rectangular case with emerald cuts at top and foot', back: 'The Deco watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 49 mm', '30 × 41 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 49 mm', '30 × 41 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W6', name: 'The Snow', category: 'watch', fresh: true, ...kids('W6', 'snow-watch'),
     summary: 'A round watch covered in stones: three rows round the bezel, a fully paved dial with polished batons, and an iced bracelet.',
     alt: { front: 'The Snow watch: a fully paved dial and bezel', back: 'The Snow watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, WRIST, STONES, ACCENT],
+    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'B4', name: 'The Collar Line', category: 'bracelet', fresh: true, ...kids('B4', 'collar-line'),
@@ -683,10 +686,13 @@ export function applyWearState(root: { traverse: (fn: (o: { name: string; visibl
 
 /** The configuration text for one design: the same text keys staff prices and quote requests, wherever the
  *  design is configured (on its own or inside a collection). */
+/** The options a design offers with these choices (one offered only with another choice is left out without it). */
+export const activeOptions = (design: Pick<CustomDesign, 'options'>, choice: Record<string, string>) =>
+  design.options.filter(o => !o.when || (choice[o.when.key] ?? design.options.find(x => x.key === o.when!.key)?.choices[0]) === o.when.value);
 export function designConfiguration(design: CustomDesign, choice: Record<string, string>) {
   return [
     `${design.code} ${design.name}`,
-    ...design.options.map(o => `${o.label}: ${choice[o.key] ?? o.choices[0]}`),
+    ...activeOptions(design, choice).map(o => `${o.label}: ${choice[o.key] ?? o.choices[0]}`),
     design.convertible && `Detachable construction included: wears as ${design.convertible.stateLabels.stud.toLowerCase()} and ${design.convertible.stateLabels.full.toLowerCase()}`,
   ].filter(Boolean).join(' · ');
 }

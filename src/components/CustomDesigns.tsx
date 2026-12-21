@@ -24,7 +24,7 @@ import FittingHand from './FittingHand';
 import { studioCameraPreset } from '../lib/customer-jewelry-display';
 import SampleQuote from './SampleQuote';
 import { useAtelierLanguage } from './AtelierLanguage';
-import { designConfiguration, type CustomDesign, type DesignImage, type WearState } from '../lib/custom-designs';
+import { activeOptions, designConfiguration, type CustomDesign, type DesignImage, type WearState } from '../lib/custom-designs';
 
 /** AVIF, then WebP, then the PNG master. Lazy unless it is the first thing on screen. */
 export function DesignPicture({ image, alt, eager, sizes = '(min-width: 760px) 360px, 50vw', style }: { image: DesignImage; alt: string; eager?: boolean; sizes?: string; style?: React.CSSProperties }) {
@@ -204,7 +204,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
   // choices about looks that this model cannot show: said plainly beside them, so nobody expects to see them change
-  const unseen = design.options.filter(o => !NOT_A_LOOK.has(o.key) && o.choices.every(c => designLiveUrl(design, { ...choice, [o.key]: c }) === live));
+  const unseen = activeOptions(design, choice).filter(o => !NOT_A_LOOK.has(o.key) && o.choices.every(c => designLiveUrl(design, { ...choice, [o.key]: c }) === live));
   const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   const canLiveTryOn = !!design.glb && liveTryOnFor(design.category);   // watches and bracelets: the live camera try-on
   return (
@@ -223,9 +223,9 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours summary={[...configurationWords(design.options.map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+        <MakeItYours summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
-            {design.options.map(o => (
+            {activeOptions(design, choice).map(o => (
               <fieldset key={o.key}>
                 <legend className="text-xs" style={{ color: '#ffffff' }}>{t(o.label)}</legend>
                 <div className="mt-1 flex flex-wrap gap-2">

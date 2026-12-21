@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {houseScript} from '../lib/script-font';
+import FloatingDiamond, { CutChooser, floatingDiamondName } from './FloatingDiamond';
+import type { DiamondCut } from '../lib/diamond-cuts';
+import { useSilk } from './SilkPreference';
 import EngineJewelryViewer from './EngineJewelryViewer';
 import ModelViewer from './ModelViewer';
 import { DEFAULT_CHAT_ASSET_ID, CONCEPT_DIAMOND_ASSET_ID } from '../lib/chat-asset-selection';
@@ -26,6 +29,8 @@ function SelectedChatVisualStage({ command, assetId, compact, active }: { comman
   const [view, setView] = useState('three_quarter');
   const [zoomed, setZoomed] = useState(false);
   const [resetToken, setResetToken] = useState(0);
+  const silk = useSilk();
+  const [cut, setCut] = useState<DiamondCut | null>(null);   // the floating diamond's cut, once the customer picks one
 
   useEffect(() => {
     let active = true;
@@ -77,7 +82,9 @@ function SelectedChatVisualStage({ command, assetId, compact, active }: { comman
   return (
     <div className="shrink-0 mx-auto w-full" style={{ maxWidth: compact ? 420 : 640, padding: compact ? '4px 16px 8px' : '0 16px 12px', textAlign: 'center' }}>
       <div ref={stage} className="ames-jewelry-stage ames-feathered-stage" data-chat-asset-id={content?.contract.assetId} data-chat-revision={content?.contract.revisionId} style={{ height: stageHeight, position: 'relative' }}>
-        {content ? (content.contract.presentation === 'reference-image' ? <img data-reference-ring src={content.posterUrl} alt={content.name + ' — image reference'} style={{ width: '100%', height: '100%', objectFit: 'contain', background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', transform: zoomed ? 'scale(1.12)' : undefined }} /> : image ? <img src={image} alt={view === 'hero' ? 'Jewelry hero view' : 'Gemstone macro view'} style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 14 }} /> :
+        {!assetId && content?.contract.assetId === DEFAULT_CHAT_ASSET_ID ? <FloatingDiamond zoom={(zoomed ? 1.1 : 1) * stageScale * (compact ? 1.06 : 1.04)} turntable={rotation} resetToken={resetToken} paused={!active} cut={cut}
+            camera={view === 'side' ? 'side' : view === 'setting' ? 'setting' : view === 'three_quarter' ? 'gemstone' : 'front'} /> :
+         content ? (content.contract.presentation === 'reference-image' ? <img data-reference-ring src={content.posterUrl} alt={content.name + ' — image reference'} style={{ width: '100%', height: '100%', objectFit: 'contain', background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', transform: zoomed ? 'scale(1.12)' : undefined }} /> : image ? <img src={image} alt={view === 'hero' ? 'Jewelry hero view' : 'Gemstone macro view'} style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 14 }} /> :
           content.contract.type === 'gemstone' || content.contract.assetId.startsWith('listing-') || content.contract.assetId === DEFAULT_CHAT_ASSET_ID || content.contract.assetId === 'dev-test-candidate-ring' || AMES_STUDIO_PIECES.has(content.contract.assetId) ? <EngineJewelryViewer chatGestures key={stageSrc} src={stageSrc!} poster={stagePoster} posterZoom={content.contract.posterZoom} alt={content.name}
             cameraPreset={view === 'side' ? 'side' : view === 'setting' ? 'setting' : view === 'three_quarter' ? (content.contract.type === 'gemstone' ? 'gemstone' : AMES_STUDIO_PIECES.has(content.contract.assetId) ? studioCameraPreset(content.category) : 'three_quarter') : 'front'}
             zoom={(zoomed ? 1.1 : 1) * stageScale * (content.contract.assetId === 'dev-test-candidate-ring' ? (compact ? 0.58 : 0.78) : (compact ? 1.06 : 1.04))} turntableEnabled={rotation} resetToken={resetToken} paused={!active}
@@ -91,7 +98,8 @@ function SelectedChatVisualStage({ command, assetId, compact, active }: { comman
             {loadFailed ? 'Preview unavailable' : 'Loading selected piece…'}
           </div>}
       </div>
-      {content?.contract.assetId === DEFAULT_CHAT_ASSET_ID && <p data-demonstration-label className="mt-1 text-[10px] tracking-wide text-white"><span style={{fontFamily:houseScript.style.fontFamily,fontSize:24}}>Pavé solitaire</span> · Interactive concept · Not for sale</p>}
+      {content?.contract.assetId === DEFAULT_CHAT_ASSET_ID && <p data-demonstration-label className="mt-1 text-[10px] tracking-wide text-white"><span style={{fontFamily:houseScript.style.fontFamily,fontSize:24}}>{assetId ? 'Pavé solitaire' : floatingDiamondName(silk, cut)}</span> · Interactive concept · Not for sale</p>}
+      {!assetId && content?.contract.assetId === DEFAULT_CHAT_ASSET_ID && !compact && <CutChooser silk={silk} cut={cut} onCut={setCut} />}
       {content?.contract.assetId === CONCEPT_DIAMOND_ASSET_ID && <p data-demonstration-label className="mt-1 text-[10px] tracking-wide text-white">AMES Éclat · Concept diamond · Not for sale</p>}
       {content?.contract.assetId === 'dev-test-earring-001' && <p className="mt-1 text-[10px] text-white">Yellow-gold material preview · finish unverified</p>}
       {content && (
