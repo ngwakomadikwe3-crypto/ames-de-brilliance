@@ -312,7 +312,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
       {setting !== 'loose' && lots.length > 0 && <p className="mt-2 text-[11px] text-white" data-house-lots>{t('Available to set')}: {lots.map(l => [l.colour || l.name, l.shapes.join('/'), sizeLabel(l), quantityLabel(l.quantity).toLowerCase()].filter(Boolean).join(' · ')).join('; ')}</p>}
       </>}>
       {setting==='watch' && <WatchMovement/>}
-      {setting !== 'loose' && <p className="mt-3 text-xs">HOUSEofAMES design, made to order by our manufacturing partners.</p>}
+      {setting !== 'loose' && <p className="mt-3 text-xs">AMES design, made to order by our manufacturing partners.</p>}
       {/* One price row per selection; for jewellery the price line is the quote request's own heading (as in the Boutique). */}
       <ConfigurationPrice key={'price:'+stone.id+setting+configuration} piece={stone.id} setting={setting} options={configuration}>{setting === 'loose' ? undefined : line => <SampleQuote heading={line} configuration={[configuration, lot && lotForRequest(lot)].filter(Boolean).join(' · ')} key={'quote:'+stone.id+setting+configuration+(lot?.id ?? '')} stone={stone.name} caseShape={setting==='watch'?caseShape+(strap==='leather'?' · '+leather+' leather strap':' · metal bracelet'):undefined} metal={metal} setting={setting} cut={setting === "ring" ? ringCut : setting === "necklace" ? dropCut : ""} />}</ConfigurationPrice>
       {<button type="button" aria-label={'Ask SAME about '+stone.name} className="ames-pill mt-5 min-h-11 rounded-full px-5 text-[12px]" onClick={()=>{

@@ -1,3 +1,4 @@
+import { designTile } from '@/lib/design-tiles';
 import Link from 'next/link';
 import { preload } from 'react-dom';
 import HouseWordmark, { houseScript } from '../HouseWordmark';
@@ -22,7 +23,7 @@ export const LINKS = {
 } as const;
 
 /** Every piece shows the same tile the app shows (public/atelier/designs/<code>/tile-v5.webp), so the landing never lags the House. */
-const tile = (code: string) => `/atelier/designs/${code}/tile-v5.webp`;
+const tile = (code: string, metal?: string) => designTile(code, metal);
 
 const PIECES = [
   { code: 'R1', name: 'The Solitaire', kind: 'Ring' },
@@ -73,7 +74,7 @@ export default function Landing() {
           <Link prefetch={false} href={LINKS.collections}>Collections</Link>
           <Link prefetch={false} href={LINKS.videos}>Videos</Link>
         </nav>
-        <Bubble href={LINKS.app} data-cta="nav">Enter the House</Bubble>
+        {/* no "Enter the House" here: the hero's is the one way in on the first screen (the owner, 21 Dec 2026: it appeared twice) */}
       </div>
     </header>
 
@@ -108,7 +109,7 @@ export default function Landing() {
             {[...PIECES, ...PIECES].map((p, i) => <li key={p.code + i} aria-hidden={i >= PIECES.length ? 'true' : undefined}>
               <Link prefetch={false} href={`/designs/${p.code.toLowerCase()}`} tabIndex={i >= PIECES.length ? -1 : undefined} className="lp-piece">
                 <span className="lp-piece-glow" aria-hidden="true" />
-                <img src={tile(p.code)} alt={`${p.name}, ${p.kind.toLowerCase()} by HOUSEofAMES`} width={900} height={900} loading="lazy" decoding="async" />
+                <img src={tile(p.code)} alt={`${p.name}, ${p.kind.toLowerCase()} by AMES`} width={900} height={900} loading="lazy" decoding="async" />
                 <span className="lp-piece-name">{p.name}</span>
                 <span className="lp-piece-kind">{p.code} · {p.kind}</span>
               </Link>
@@ -149,7 +150,7 @@ export default function Landing() {
             <Link prefetch={false} href={`/collections/${c.id}`} className="lp-set" data-cta={`collection-${c.id}`}>
               <ul className="lp-set-pieces" aria-label={`The pieces in ${c.name}`}>
                 {c.pieces.map(p => <li key={p.code}>
-                  <img src={tile(p.code)} alt={p.name} width={900} height={900} loading="lazy" decoding="async" />
+                  <img src={tile(p.code, c.metal)} alt={p.name} width={900} height={900} loading="lazy" decoding="async" />
                 </li>)}
               </ul>
               <span className="lp-set-count">{c.pieces.length} pieces</span>
@@ -178,7 +179,7 @@ export default function Landing() {
         <div className="lp-wrap lp-center" data-reveal>
           <h2 id="lp-final-title" className="lp-final-title" data-translate-block>Your piece is <span className={houseScript + ' lp-script'}>waiting</span>.</h2>
           <div className="lp-cta-row lp-cta-center">
-            <Bubble href={LINKS.app} data-cta="final">Enter the House <Arrow /></Bubble>
+            <Bubble href={LINKS.app} data-cta="final">Start your piece <Arrow /></Bubble>
             <a href={WHATSAPP} className="lp-btn lp-btn-glass" target="_blank" rel="noopener noreferrer" data-cta="whatsapp">WhatsApp the desk</a>
           </div>
         </div>

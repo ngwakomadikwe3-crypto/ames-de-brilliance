@@ -28,6 +28,11 @@ const FullSetTryOn = dynamic(() => import('./FullSetTryOn'), { ssr: false });
 const PLACE_LABEL: Record<string, string> = { necklace: 'Necklace', earrings: 'Earrings', ring: 'Ring', bracelet: 'Bracelet', watch: 'Watch', accessory: 'Accessory' };
 const SAME = '__set', MIXED = '__mixed', NONE = '__none';
 const MIXED_LABEL: Record<string, string> = { metal: 'Mixed metals', stones: 'Mixed stones', accent: 'Mixed accents' };
+// plain names for the choices every piece shares (Dec 2026 audit: "Stones" beside "Accent stones" read as the same thing)
+const SHARED_LABEL: Record<string, string> = { metal: 'Metal', stones: 'Diamonds', accent: 'Colour stones' };
+const SHARED_HINT: Record<string, string> = { stones: 'Natural diamonds, or moissanite: the same sparkle for less.', accent: 'A coloured stone among the small stones, or None to keep them white.' };
+const PLACE_ONE: Record<string, string> = { necklace: 'necklace', earrings: 'earrings', ring: 'ring', bracelet: 'bracelet', watch: 'watch', accessory: 'accessory' };
+const PLACE_ADD: Record<string, string> = { necklace: 'Add a necklace', earrings: 'Add earrings', ring: 'Add a ring', bracelet: 'Add a bracelet', watch: 'Add a watch', accessory: 'Add an accessory' };
 const METAL_SHORT = (m: string) => m.replace(/^925 silver.*/, 'Silver').replace(/^18k /, '').replace(/^./, c => c.toUpperCase());
 const bubble = { background: '#ffffff', color: '#0c3b2e' };
 
@@ -47,6 +52,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const designs = useMemo(() => pickedCodes(picks).map(code => catalogue.find(d => d.code === code)).filter((d): d is CustomDesign => !!d), [picks, catalogue]);
   const [state, setState] = useState<{ shared: Choice; overrides: Record<string, Choice> }>(() => ({ shared: { ...(entry.defaults ?? {}) }, overrides: { ...(entry.overrides ?? {}) } }));
   const [name, setName] = useState(entry.id === 'my-creation' && entry.name !== 'My creation' ? entry.name : '');
+  const own = entry.id === 'my-creation';
   const [saveNote, setSaveNote] = useState('');
   const [sheet, setSheet] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -66,7 +72,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const worn = designs.filter(d => d.category !== 'accessory');
   // 3D when every piece has its model and the device runs WebGL; otherwise the stills
   const missing = worn.filter(d => !d.glb).map(d => d.code);
-  const why = !worn.length ? 'Add a piece of jewellery to see the set on the silk' : missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
+  const why = !worn.length ? 'Add a piece of jewellery to see your collection on the silk' : missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
   const view3d: 'pending' | 'on' | 'off' = why ? 'off' : webgl === null ? 'pending' : 'on';
   // the house's set discount (owner setting, default 10 %)
   useEffect(() => {
@@ -103,10 +109,14 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   // the customer's own collection as it stands now: pieces, stone, metal, name, and each piece's own choices
   const current = (): CreationData => {
     const codes = pickedCodes(picks), choices = Object.fromEntries(Object.entries(state.overrides).filter(([code]) => codes.includes(code)));
-    return { picks: codes, gem: gemOfChoice(state.shared.accent), ...(state.shared.metal ? { metal: state.shared.metal } : {}), ...(name.trim() ? { name: name.trim() } : {}), ...(Object.keys(choices).length ? { choices } : {}) };
+    // a house collection is kept under its own name ("The AMES Suite, my version") unless the customer names it
+    const called = name.trim() || (own ? '' : `${entry.name}, my version`);
+    return { picks: codes, gem: gemOfChoice(state.shared.accent), ...(state.shared.metal ? { metal: state.shared.metal } : {}), ...(called ? { name: called } : {}), ...(Object.keys(choices).length ? { choices } : {}) };
   };
   const canTry = TRY_ON_ENABLED && worn.length > 0 && worn.every(d => d.glb);
-  const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code));
+  const customised = designs.length !== entry.pieces.length || designs.some(d => !entry.pieces.includes(d.code))
+    || JSON.stringify(state.shared) !== JSON.stringify({ ...(entry.defaults ?? {}) }) || JSON.stringify(state.overrides) !== JSON.stringify({ ...(entry.overrides ?? {}) });
+  const startOver = () => { setPicks(startingPicks(entry, catalogue)); setState({ shared: { ...(entry.defaults ?? {}) }, overrides: { ...(entry.overrides ?? {}) } }); };
 
   // the value a whole-set row shows: the choice every piece shares, or "Mixed" when pieces differ
   const setValue = (key: string) => {
@@ -118,8 +128,8 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
     `${designs.length} ${t(designs.length === 1 ? 'piece' : 'pieces')}`,
   ].filter((v, i, all) => all.indexOf(v) === i).map(v => t(v)).join(' · ');
   const priceLine = !designs.length ? t('Choose at least one piece')
-    : price.complete ? (price.discountPercent ? `${t('Set price')} ${money(price.currency, price.total)} · ${t('you save')} ${money(price.currency, price.discount)}` : `${t('Price')} ${money(price.currency, price.total)}`)
-    : price.discountPercent ? `${designs.length} ${t('pieces')} · ${price.discountPercent}% ${t('set discount')}` : t('Add a second piece for the set discount');
+    : price.complete ? (price.discountPercent ? `${t('Collection price')} ${money(price.currency, price.total)} · ${t('you save')} ${money(price.currency, price.discount)}` : `${t('Price')} ${money(price.currency, price.total)}`)
+    : price.discountPercent ? `${designs.length} ${t('pieces')} · ${price.discountPercent}% ${t('off together')}` : t('Add a second piece: two or more cost less together');
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-20" data-collection={entry.id}>
@@ -138,88 +148,108 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
 
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-8 pt-4" style={{ maxWidth: 720 }}>
         <PieceDetails
-          eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {t('Made to order')}{customised ? ` · ${t('your set')}` : ''}</p>}
-          title={entry.id === 'my-creation' ? (name.trim() || t('My creation')) : t(entry.name)}
+          eyebrow={<p style={{ fontSize: 11, color: '#ffffff', letterSpacing: '0.08em' }}>{t('Collection')} · {t('Made to order')}{customised && !own ? ` · ${t('changed by you')}` : ''}</p>}
+          title={entry.id === 'my-creation' ? (name.trim() || t('My collection')) : t(entry.name)}
           always={<>
             {/* Make it yours first, under the name, so a phone shows it above the category bar (Dec 2026 audit); the set's pieces follow */}
             <MakeItYours summary={summary} open={sheet} onOpenChange={setSheet}>
-              <section className="pt-1" aria-label={t('For the whole set')} data-set-choices>
-                <p className="text-xs text-white/80">{t('For the whole set')}</p>
-                {shared.map(o => {
-                  const value = setValue(o.key);
-                  return <HouseChoices key={o.key} label={o.label} value={value}
-                    choices={{ ...(value === MIXED ? { [MIXED]: 'Mixed by piece' } : {}), ...Object.fromEntries(o.choices.map(c => [c, c])) }}
-                    onChange={v => { if (v !== MIXED) setState(s => applyShared(s.shared, s.overrides, o.key, v)); }} />;
-                })}
-              </section>
-              <section className="mt-5" aria-label={t('The pieces')} data-set-places>
-                <p className="text-xs text-white/80">{t('The pieces')} · {t('swap a design, leave one out, or change one piece')}</p>
+              {/* 1 the pieces, by their pictures (Dec 2026 audit: swapping a design by its name alone was guesswork) */}
+              <section className="pt-1" aria-label={t('Your pieces')} data-set-places>
+                <p className="text-sm text-white">1 · {t('Your pieces')}</p>
+                <p className="text-[11px] text-white/80">{t('Tap a piece to swap the design, take it out, or choose its size.')}</p>
                 {SET_PLACES.filter(place => catalogue.some(d => d.category === place)).map(place => {   // a place shows when there is something to put there
                   const code = picks[place], options = catalogue.filter(d => d.category === place);
-                  const piece = resolved.find(p => p.code === code);
+                  const piece = resolved.find(p => p.code === code), chosen = options.find(d => d.code === code);
                   return <details key={place} className="border-b border-white/15 text-sm" data-set-place={place}>
-                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3">
-                      <span>{t(PLACE_LABEL[place])}</span>
-                      <span className="text-right">{code ? t(options.find(d => d.code === code)?.name ?? code) : t('Not in my set')} ⌄</span>
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3">
+                      <span className="block h-11 w-11 shrink-0 rounded-lg" style={{ background: 'rgba(0,0,0,0.2)' }}>{chosen && <DesignThumb design={chosen} metal={piece?.choice.metal} sizes="44px" />}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-[11px] text-white/75">{t(PLACE_LABEL[place])}</span>
+                        <span className="block truncate">{chosen ? t(chosen.name) : `+ ${t(PLACE_ADD[place])}`}</span></span>
+                      <span aria-hidden>⌄</span>
                     </summary>
                     <div className="pb-3">
-                      <div role="group" aria-label={t(PLACE_LABEL[place])} className="flex flex-wrap gap-1">
-                        {[...options.map(d => [d.code, d.name] as const), [NONE, 'Not in my set'] as const].map(([id, name]) => {
-                          const on = (code ?? NONE) === id;
-                          return <button key={id} type="button" aria-pressed={on} className={'min-h-11 rounded-full px-3 ' + (on ? 'bg-white/15' : '')}
-                            onClick={() => setPicks(p => ({ ...p, [place]: id === NONE ? null : id }))}>{t(name)}</button>;
+                      <div role="group" aria-label={t(PLACE_LABEL[place])} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" data-set-options>
+                        {[...options.map(d => [d.code, d.name] as const), [NONE, 'None'] as const].map(([id, label]) => {
+                          const on = (code ?? NONE) === id, d = options.find(x => x.code === id);
+                          return <button key={id} type="button" aria-pressed={on} aria-label={id === NONE ? `${t('No')} ${t(PLACE_ONE[place])}` : t(label)}
+                            className="flex w-[84px] shrink-0 flex-col items-center rounded-xl p-1 text-center" style={{ border: on ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.2)', background: on ? 'rgba(255,255,255,0.1)' : 'transparent' }}
+                            onClick={() => setPicks(p => ({ ...p, [place]: id === NONE ? null : id }))} data-set-option={id}>
+                            <span className="flex h-16 w-full items-center justify-center">{d ? <DesignThumb design={d} metal={state.shared.metal} sizes="80px" /> : <span className="text-[22px] text-white/70" aria-hidden>∅</span>}</span>
+                            <span className="mt-1 line-clamp-2 text-[10px] leading-tight">{id === NONE ? t('None') : t(label)}</span>
+                          </button>;
                         })}
                       </div>
-                      {piece && <div className="mt-1 pl-3" style={{ borderLeft: '1px solid rgba(255,255,255,0.18)' }} data-piece-choices={piece.code}>
-                        {piece.design.options.map(o => {
-                          const isShared = shared.some(s => s.key === o.key), own = piece.overridden.includes(o.key);
-                          const value = isShared && !own ? SAME : piece.choice[o.key];
-                          const choices = { ...(isShared ? { [SAME]: `${t('Same as the set')} (${t(piece.choice[o.key])})` } : {}), ...Object.fromEntries(o.choices.map(c => [c, c])) };
-                          return <HouseChoices key={o.key} label={o.label} value={value} choices={choices}
+                      {piece && piece.design.options.some(o => !shared.some(sh => sh.key === o.key)) && <div className="mt-2 pl-3" style={{ borderLeft: '1px solid rgba(255,255,255,0.18)' }} data-piece-choices={piece.code}>
+                        <p className="pt-1 text-[11px] text-white/80">{t('Size and details')}</p>
+                        {piece.design.options.filter(o => !shared.some(sh => sh.key === o.key)).map(o =>
+                          <HouseChoices key={o.key} label={o.label} value={piece.choice[o.key]} choices={Object.fromEntries(o.choices.map(c => [c, c]))}
+                            onChange={v => setState(s => ({ ...s, overrides: setOverride(s.overrides, piece.code, o.key, v) }))} />)}
+                      </div>}
+                      {/* the metal or stones of this one piece, apart from the rest: rarely wanted, so folded away */}
+                      {piece && piece.design.options.some(o => shared.some(sh => sh.key === o.key)) && <details className="mt-1 pl-3 text-[13px]" data-piece-own>
+                        <summary className="min-h-10 cursor-pointer list-none py-2 text-[12px] underline">{t('A different metal or stone for this piece only')}</summary>
+                        {piece.design.options.filter(o => shared.some(sh => sh.key === o.key)).map(o => {
+                          const value = piece.overridden.includes(o.key) ? piece.choice[o.key] : SAME;
+                          return <HouseChoices key={o.key} label={SHARED_LABEL[o.key] ?? o.label} value={value}
+                            choices={{ [SAME]: `${t('Match the collection')} (${t(piece.choice[o.key])})`, ...Object.fromEntries(o.choices.map(c => [c, c])) }}
                             onChange={v => setState(s => ({ ...s, overrides: setOverride(s.overrides, piece.code, o.key, v === SAME ? undefined : v) }))} />;
                         })}
-                        {piece.unavailable.length > 0 && <p className="pb-2 text-[11px]">{t('Not offered in the set choice for')} {piece.unavailable.join(', ')}; {t('kept as shown')}.</p>}
-                      </div>}
+                      </details>}
+                      {piece && piece.unavailable.length > 0 && <p className="pb-2 text-[11px]">{t('This piece is not made in your choice of')} {piece.unavailable.map(k => t((SHARED_LABEL[k] ?? k).toLowerCase())).join(', ')}; {t('it keeps its own')}.</p>}
                     </div>
                   </details>;
                 })}
               </section>
+              {/* 2 one metal and one choice of stones for every piece */}
+              <section className="mt-5" aria-label={t('Metal and stones')} data-set-choices>
+                <p className="text-sm text-white">2 · {t('Metal and stones')}</p>
+                <p className="text-[11px] text-white/80">{t('Chosen once for every piece, so they match.')}</p>
+                {shared.map(o => {
+                  const value = setValue(o.key);
+                  return <div key={o.key} data-set-choice={o.key}>
+                    <HouseChoices label={SHARED_LABEL[o.key] ?? o.label} value={value}
+                      choices={{ ...(value === MIXED ? { [MIXED]: 'Different on some pieces' } : {}), ...Object.fromEntries(o.choices.map(c => [c, c])) }}
+                      onChange={v => { if (v !== MIXED) setState(s => applyShared(s.shared, s.overrides, o.key, v)); }} />
+                    {SHARED_HINT[o.key] && <p className="-mt-1 pb-2 text-[11px] text-white/70">{t(SHARED_HINT[o.key])}</p>}
+                  </div>;
+                })}
+              </section>
               <HouseStonesNote />
-              {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={() => setPicks(startingPicks(entry, catalogue))}>{t('Back to the collection as designed')}</button>}
+              {customised && <button type="button" className="ames-pill mt-4 min-h-10 rounded-full px-4 text-[12px]" onClick={startOver} data-set-start-over>{own ? t('Undo my changes') : `${t('Start again from')} ${t(entry.name)}`}</button>}
             </MakeItYours>
             {/* the pieces in the set, floating; tap one to make it yours */}
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this set')} data-set-strip>
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('Pieces in this collection')} data-set-strip>
               {designs.map(d => (
                 <button key={d.code} type="button" role="listitem" onClick={() => { setFocus(d.category); setSheet(true); }}
                   className="flex w-[22%] min-w-[72px] shrink-0 flex-col items-center text-center" aria-label={`${t(d.name)}: ${t('make it yours')}`} data-set-piece={d.code}>
-                  <span className="block h-20 w-full"><DesignThumb design={d} sizes="96px" /></span>
+                  <span className="block h-20 w-full"><DesignThumb design={d} metal={resolved.find(p => p.code === d.code)?.choice.metal} sizes="96px" /></span>
                   <span className="mt-1 text-[11px] leading-tight text-white">{t(d.name)}</span>
                   <span className="text-[10px] leading-tight text-white/75" data-piece-metal>{t((c => c?.metal ? METAL_SHORT(c.metal) : c?.leather ?? c?.colour ?? '')(resolved.find(p => p.code === d.code)?.choice))}</span>
                 </button>
               ))}
             </div>
             {(onShare || onSave) && <div className="mt-3" data-creation-own>
-              <label className="block text-[11px] text-white/80" htmlFor="ames-collection-name">{t('Name your collection')}</label>
-              <input id="ames-collection-name" value={name} maxLength={NAME_MAX} onChange={e => { setName(e.target.value); setSaveNote(''); }} placeholder={t('My creation')}
+              <label className="block text-[11px] text-white/80" htmlFor="ames-collection-name">{own ? t('Name your collection') : t('Keep this collection: give it a name')}</label>
+              <input id="ames-collection-name" value={name} maxLength={NAME_MAX} onChange={e => { setName(e.target.value); setSaveNote(''); }} placeholder={own ? t('My collection') : `${t(entry.name)}, ${t('my version')}`}
                 className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} data-collection-name />
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {onSave && <button type="button" disabled={!designs.length} className="min-h-10 rounded-full px-4 text-[13px] font-medium disabled:opacity-40" style={bubble} data-collection-save
                   onClick={() => { const saved = onSave(current()); setSaveNote(`${t('Saved to My collections as')} “${saved}”`); }}>{t('Save to My collections')}</button>}
                 {onShare && <button type="button" className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }} data-creation-share
-                  onClick={async () => { const r = await onShare(current()); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share my creation')}</button>}
+                  onClick={async () => { const r = await onShare(current()); setShareNote(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r); }}>{t('Share')}</button>}
                 <span className="text-[11px] text-white/80" role="status" aria-live="polite">{saveNote || shareNote}</span>
               </div>
             </div>}
             {designs.length > 0
               ? <div className="mt-3" data-package-price><SampleQuote key={request} heading={priceLine} configuration={request.slice(0, 2000)} stone={entry.name}
                   setting={(resolved.find(p => p.design.category === 'necklace') ?? resolved[0]).design.category} cut="" metal={setValue('metal') === MIXED ? 'Mixed' : setValue('metal')} subject={entry.id === 'my-creation' ? (name.trim() ? `${name.trim()} · ${t('own collection')}` : t('Own collection')) : `${t(entry.name).replace(/^The /, "")} ${t("set")}`} /></div>
-              : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to request this set.')}</p>}
+              : <p className="mt-3 border-t border-white/15 py-3 text-sm text-white" data-package-price>{t('Choose at least one piece to ask for your price.')}</p>}
           </>}>
           <p className="mt-3 text-sm" style={{ color: '#ffffff' }}>{t(entry.description)}</p>
           <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>
             {price.complete
-              ? (price.discountPercent ? `${t('Bought separately')} ${money(price.currency, price.subtotal)}. ${t('Together')} ${money(price.currency, price.total)} (${price.discountPercent}% ${t('set discount')}).` : t('Add a second piece for the set discount.'))
-              : `${price.discountPercent ? `${price.discountPercent}% ${t('off the pieces together')}. ` : `${t('The set discount starts from two pieces.')} `}${t('Each piece is made to order; the house confirms the package price with your quote.')}`}
+              ? (price.discountPercent ? `${t('Bought separately')} ${money(price.currency, price.subtotal)}. ${t('Together')} ${money(price.currency, price.total)} (${price.discountPercent}% ${t('off')}).` : t('Add a second piece: two or more cost less together.'))
+              : `${price.discountPercent ? `${price.discountPercent}% ${t('off the pieces together')}. ` : `${t('Two or more pieces cost less together.')} `}${t('Each piece is made to order for you. Ask for your price and we send it to you.')}`}
           </p>
           {TRY_ON_ENABLED && <p className="mt-2 text-xs" style={{ color: '#ffffff' }}>{t('Try on the set: earrings and necklace on your 3D portrait, the watch or bracelet on your 3D hand, together.')}</p>}
           {staff && <StaffDiscount value={discount ?? 10} onSaved={setDiscount} />}

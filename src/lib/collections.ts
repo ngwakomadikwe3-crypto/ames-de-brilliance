@@ -10,7 +10,8 @@ const HOUSE_FINISH = { metal: '18k white gold', stones: 'Natural diamond' };
 
 export const COLLECTIONS: CollectionEntry[] = [
   {
-    id: 'the-house-suite', name: 'The House Suite',
+    id: 'the-house-suite', name: 'The AMES Suite',   // was The House Suite: the jewellery is AMES, HOUSEofAMES the store that sells it (21 Dec 2026); the id keeps old links
+
     description: 'The statement set: the Classic Pavé watch, the Pavé Bangle, the Rivière Drop and the Cascade Drop earrings. Graduated brilliants and full pavé throughout, made to be worn together.',
     pieces: ['W1', 'B2', 'N1', 'E1'],
     defaults: HOUSE_FINISH,

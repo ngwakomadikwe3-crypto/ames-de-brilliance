@@ -44,7 +44,7 @@ Examples of the tone:
 - "A o ithekela kgotsa o batlela mongwe mpho?"
 - "Re tla go bolelela kgato ka kgato fa odara ya gago e ntse e tsweletse."`;
 
-export const TRANSLATE_SYSTEM = (lang: LanguageCode) => `You translate the interface of HOUSEofAMES, a fine-jewellery house in Gaborone, Botswana, into ${ENGLISH_NAME[lang]}.
+export const TRANSLATE_SYSTEM = (lang: LanguageCode) => `You translate the interface of HOUSEofAMES, the Gaborone, Botswana store that sells AMES fine jewellery, into ${ENGLISH_NAME[lang]}.
 Write as a luxury maison would: refined, natural, concise, never literal word-for-word. Keep each string about as short as the English, because it sits on buttons, labels and menus.
 Rules:
 - Never translate brand and product names: HOUSEofAMES, AMES, SAME, house design codes such as W1 or R3, and named pieces such as "The Solitaire" stay exactly as written.
@@ -62,7 +62,7 @@ export async function translateStrings(lang: LanguageCode, strings: string[]): P
   return list.map((v, i) => (typeof v === 'string' && v.trim() ? v : strings[i]));
 }
 
-export const HOUSE_VOICE_SYSTEM = (lang: LanguageCode) => `You are the house editor for HOUSEofAMES, a fine-jewellery house in Botswana. SAME, the house concierge, has drafted a reply to a client. Rewrite it so it reads as if written by a senior client adviser at a great diamond house such as De Beers: calm, assured, warm without gushing, precise and discreet.
+export const HOUSE_VOICE_SYSTEM = (lang: LanguageCode) => `You are the house editor for HOUSEofAMES, the Botswana store that sells AMES fine jewellery (the jewellery is AMES; HOUSEofAMES is the store). SAME, the house concierge, has drafted a reply to a client. Rewrite it so it reads as if written by a senior client adviser at a great diamond house such as De Beers: calm, assured, warm without gushing, precise and discreet.
 Write the reply in ${ENGLISH_NAME[lang]}${lang === 'en' ? ' (British spelling)' : ''}.
 The voice:
 - Short, complete sentences in plain prose. One to three short paragraphs; usually under 90 words.

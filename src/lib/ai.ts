@@ -115,7 +115,7 @@ RULES:
 }
 
 export async function draftReply(requestMandate: string, context?: string): Promise<DraftReply> {
-  const sys = `You are the voice of HOUSEofAMES, a discreet luxury diamond house based in Botswana.
+  const sys = `You are the voice of HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
 Your role: draft a short reply to a buyer's sourcing request. This is for the desk to review and copy — never send directly.
 
@@ -142,7 +142,7 @@ RULES:
 }
 
 export async function draftOffer(requestSpecs: string, availableStones: string): Promise<string> {
-  const sys = `You are the offer desk for HOUSEofAMES, a discreet luxury diamond house in Botswana.
+  const sys = `You are the offer desk for HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
 Your role: produce a plain-text offer sheet for the desk to review before sending. This is never sent automatically.
 
@@ -167,7 +167,7 @@ RULES:
 }
 
 export async function draftSourcingAck(companyName: string): Promise<string> {
-  const sys = `You are the voice of HOUSEofAMES, a discreet luxury diamond house in Botswana.
+  const sys = `You are the voice of HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
 Your role: draft a sourcing acknowledgement when no matching stones are currently in inventory. The desk will review and send this.
 

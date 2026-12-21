@@ -66,7 +66,7 @@ assert.match(words, /marquise cut/); assert.match(words, /6 claws/); assert.matc
 assert.match(await bespoke.locator('[data-chat-bespoke-beyond]').textContent(), /The bench makes yours exactly as written, with the marquise cut, 6 claws, the knife-edge band/);
 assert.match(decodeURIComponent(await bespoke.locator('[data-chat-bespoke-send]').getAttribute('href')), /"cut":"MARQUISE","stone":"RUBY"/);
 await page.locator('[data-chat-design-stage="R1"]').waitFor();
-assert.match(await page.locator('[data-chat-design-stage]').textContent(), /closest house ring/);
+assert.match(await page.locator('[data-chat-design-stage]').textContent(), /closest AMES ring/);
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('PASS: a piece described in the chat appears as a house design with those choices, a follow-up changes it, the heart saves it, and it opens in the Boutique exactly so');

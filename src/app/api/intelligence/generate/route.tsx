@@ -116,7 +116,7 @@ async function aggregateData(reportType: string): Promise<AggregatedData> {
   };
 }
 
-const STYLE_GUIDE = `You are the intelligence desk of HOUSEofAMES, a diamond house in Botswana. Write in a calm, authoritative voice — precise, never speculative, never promotional. Use only the data provided. Write four sections:
+const STYLE_GUIDE = `You are the intelligence desk of HOUSEofAMES, the Botswana store that sells AMES fine jewellery. Write in a calm, authoritative voice — precise, never speculative, never promotional. Use only the data provided. Write four sections:
 
 1. Market Overview — current inventory snapshot and price range
 2. On the Ground — what is active right now (reserves, sales, movement)

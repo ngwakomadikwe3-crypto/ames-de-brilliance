@@ -20,7 +20,7 @@ import { SavePiece } from './PieceAccountActions';
 import { loadPublishedBoutiqueContent, originLabel, stockLabel } from '@/lib/catalogue-content';
 import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
-import { DesignDetail, DesignTile } from './CustomDesigns';
+import { DesignDetail, DesignTile, designTile } from './CustomDesigns';
 import { WishHeart, WishlistNews, WishlistView, useWishlist, useWishlistPriceWatch } from './Wishlist';
 import ShareLook from './ShareLook';
 import { DropHint } from './HouseMoments';
@@ -136,8 +136,8 @@ function PieceDetail({ piece, onClose, onAskSame, initialChoice }: { piece: Bout
 function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedCollection[]; catalogue: CustomDesign[]; onOpen: (c: SavedCollection) => void; onRemove: (id: string) => void }) {
   const { t } = useAtelierLanguage();
   return (
-    <section className="mt-6" aria-label={t('My collections')} data-my-collections>
-      <h3 className="mb-3 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('My collections')}</h3>
+    <section className="mt-5" aria-label={t('My collections')} data-my-collections>
+      <p className="mb-3 text-center text-xs" style={{ color: '#ffffff' }}>{t('Kept on this device. Tap one to open it with every choice as you left it.')}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {list.map(c => {
           const designs = c.picks.map(code => catalogue.find(d => d.code === code)).filter((d): d is CustomDesign => !!d);
@@ -146,7 +146,7 @@ function MyCollections({ list, catalogue, onOpen, onRemove }: { list: SavedColle
               <button type="button" onClick={() => onOpen(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${t('Open')} ${c.name}`}>
                 <span className="flex shrink-0 -space-x-4">{designs.slice(0, 3).map(d => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v5.webp`} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
+                  <img key={d.code} src={d.poster ?? designTile(d.code, c.metal)} alt="" className="h-12 w-12 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.25)' }} />))}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{c.name}</span>
                   <span className="block truncate text-[11px] text-white/75">{designs.length} {t(designs.length === 1 ? 'piece' : 'pieces')} · {t(c.gem)}{c.metal ? ` · ${t(c.metal)}` : ''}</span>
@@ -186,6 +186,8 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   const [collection, setCollection] = useState<CollectionEntry | null>(null);
   // the customer's own collection, kept while they open it and come back to change it
   const [creation, setCreationState] = useState<Creation>({ picks: [], gem: 'Diamond' });
+  // Collections opens on one choice at a time (Dec 2026 audit): build your own, the house's, or the ones saved here
+  const [collectionsTab, setCollectionsTab] = useState<'build' | 'house' | 'saved'>('build');
   // kept on this device between visits
   const setCreation = (c: Creation) => { setCreationState(c); try { localStorage.setItem('ames-creation', creationLink('', c.picks, c.gem, c.metal, c).replace(/^\/app/, '')); } catch {} };
   // My collections: the customer's named collections, kept on this device; the one open now (to save over it), and a
@@ -280,17 +282,26 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
       {catalogueError && !pieces.length && <p role="status" className="px-5 pt-20 text-xs text-white">{catalogueError}</p>}
       {collection ? <CollectionView key={collection.id === 'my-creation' ? `${collection.id}-${opened}` : collection.id} entry={collection} onClose={() => setCollection(null)}
         catalogue={collection.id === 'my-creation' ? creationCatalogue(pieces, CUSTOM_DESIGNS) : undefined}
-        onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : undefined}
-        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; } : undefined} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
+        onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : c => shareCreation(c)}
+        onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; }
+          // a house collection, changed or not, is kept as the customer's own; the collection being built stays as it was
+          : c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); return r.saved.name; }} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
           {category === 'wishlist' && <WishlistView onOpen={openWish} />}
-          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 980 }}>
-            <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
-              onCreate={() => openCreation(creation)} />
-            {saved.length > 0 && <MyCollections list={saved} catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} onOpen={c => openCreation(c, c.id)}
-              onRemove={id => keepSaved(removeCollection(saved, id))} />}
-            <h3 className="mb-3 mt-6 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Or begin with a house collection')}</h3>
-            <div className="grid gap-4 sm:grid-cols-2">{activeCollections().map(c => <CollectionCard key={c.id} entry={c} onOpen={() => setCollection(c)} />)}</div>
+          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-20 pb-6" style={{ maxWidth: 980 }}>
+            <p className="mx-auto mt-6 max-w-md text-center text-[13px]" style={{ color: '#ffffff' }} data-collections-intro>{t('Matching AMES pieces, made to order for you. Build your own, or start from an AMES collection.')}</p>
+            <div className="mt-3 flex justify-center">
+              <div className="inline-flex gap-1 rounded-full p-1" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }} role="tablist" aria-label={t('Collections')} data-collections-tabs>
+                {([['build', t('Build your own')], ['house', t('AMES collections')], ...(saved.length ? [['saved', `${t('Saved')} (${saved.length})`]] : [])] as [typeof collectionsTab, string][]).map(([key, label]) =>
+                  <button key={key} type="button" role="tab" aria-selected={collectionsTab === key} onClick={() => setCollectionsTab(key)} data-collections-tab={key}
+                    className="min-h-10 rounded-full px-4 text-[13px]" style={collectionsTab === key ? { background: '#ffffff', color: '#0c3b2e' } : { color: '#ffffff' }}>{label}</button>)}
+              </div>
+            </div>
+            {collectionsTab === 'build' && <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
+              onCreate={() => openCreation(creation)} onBrowse={() => setCollectionsTab('house')} />}
+            {collectionsTab === 'house' && <div className="mt-5 grid gap-4 sm:grid-cols-2">{activeCollections().map(c => <CollectionCard key={c.id} entry={c} onOpen={() => { setOpenSaved(null); setCollection(c); }} />)}</div>}
+            {(collectionsTab === 'saved' && saved.length > 0) && <MyCollections list={saved} catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} onOpen={c => openCreation(c, c.id)}
+              onRemove={id => { const next = removeCollection(saved, id); keepSaved(next); if (!next.length) setCollectionsTab('build'); }} />}
           </section>}
           {category !== 'collections' && category !== 'wishlist' && groups.length === 0 && (sorted ? shown : designsInCategory(category)).length === 0 && <div data-none-yet className="flex items-center justify-center px-8 py-16 text-center" style={{ color: '#ffffff', fontSize: 14 }}>No pieces in this category yet.</div>}
           {groups.map((group, index) => <section key={`${category}-${index}`} data-boutique-group={index}

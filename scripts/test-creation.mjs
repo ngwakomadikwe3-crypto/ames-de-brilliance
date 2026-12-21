@@ -2,7 +2,7 @@
 // the creation opening as a collection (with the Boutique pieces in its catalogue).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import './ts-resolve.mjs';   // app modules import each other without extensions
 const C = await import('../src/lib/creation.ts');
 const L = await import('../src/lib/collection-logic.ts');
@@ -103,4 +103,28 @@ test('the app wires My collections: save and share carry the whole creation, sav
   assert.ok(panel.includes('<MyCollections') && panel.includes("'ames-my-collections'") && panel.includes('saveCollection(saved, { ...c, id: openSaved'));
   assert.ok(view.includes('data-collection-name') && view.includes('data-collection-save') && view.includes('overrides: { ...(entry.overrides'));
   assert.ok(view.includes("const worn = designs.filter(d => d.category !== 'accessory')"));
+});
+
+// The owner, 21 Dec 2026: "audit collections and make it intuitive and not confusing, easy to use, choose and make your own"
+test('Collections: one choice at a time, a guided builder on the curved ring, pieces chosen by picture, any collection kept', () => {
+  const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8'), ring = readFileSync('src/components/CreationCarousel.tsx', 'utf8');
+  const view = readFileSync('src/components/CollectionView.tsx', 'utf8'), card = readFileSync('src/components/CollectionCard.tsx', 'utf8'), thumbs = readFileSync('src/lib/design-tiles.ts', 'utf8');
+  // the tab opens on building your own; the house's and the saved ones are a tap away
+  assert.match(panel, /useState<'build' \| 'house' \| 'saved'>\('build'\)/); assert.match(panel, /data-collections-tabs/);
+  // the builder keeps its curved ring, in two numbered steps, filtered by kind, and says what a choice replaces
+  assert.match(ring, /perspective: 800/); assert.match(ring, /`1 · \$\{t\('Pieces'\)\}/); assert.match(ring, /`2 · \$\{t\('Stone'\)\}/);
+  assert.match(ring, /data-creation-kind=\{k\}/); assert.match(ring, /data-creation-replaces/);
+  assert.match(ring, /picked\.length > 0 && <button type="button" role="listitem" onClick=\{\(\) => turnTo\('gems'\)\}/, 'no stone shown in an empty collection');
+  assert.doesNotMatch(ring, /'Create my collection'|in your creation/);
+  // inside: the pieces first, by picture; one metal and stones after, in plain words; per-piece metal folded away
+  assert.ok(view.indexOf('data-set-places') < view.indexOf('data-set-choices'));
+  assert.match(view, /data-set-option=\{id\}/); assert.match(view, /stones: 'Diamonds', accent: 'Colour stones'/); assert.match(view, /data-piece-own/);
+  assert.doesNotMatch(view, /Not in my set|Same as the set/);
+  // a house collection can be kept and shared too, without touching the one being built
+  assert.match(panel, /: c => \{ const r = saveCollection\(saved, \{ \.\.\.c, id: openSaved \?\? undefined \}\); keepSaved\(r\.list\); setOpenSaved\(r\.saved\.id\); return r\.saved\.name; \}/);
+  assert.match(view, /`\$\{entry\.name\}, my version`/);
+  // pictures in the metal a house collection opens in
+  assert.match(card, /metal=\{entry\.defaults\?\.metal\}/);
+  for (const code of [...thumbs.match(/WHITE_TILES = new Set\(\[([^\]]+)\]\)/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]))
+    assert.ok(existsSync(`public/atelier/designs/${code}/tile-white-v1.webp`), code + ' white tile');
 });

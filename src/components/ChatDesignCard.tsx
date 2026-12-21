@@ -30,7 +30,7 @@ export function ChatDesignStage({ custom, closest = false }: { custom: ChatCusto
   return (
     <div className="mx-auto w-full shrink-0 text-center" style={{ maxWidth: 420, padding: '4px 16px 8px' }} data-chat-design-stage={custom.code}>
       <div style={{ height: 'clamp(230px, 32dvh, 300px)' }}><DesignStage key={design.code} design={design} wear="full" live={designLiveUrl(design, custom.choice)} /></div>
-      <p className="mt-1 text-[13px]" style={{ fontFamily: 'var(--font-satoshi)', color: '#ffffff' }}>{t(custom.name)} <span className="text-[11px] opacity-80">· {t(closest ? 'the closest house ring to yours' : 'your design')}</span></p>
+      <p className="mt-1 text-[13px]" style={{ fontFamily: 'var(--font-satoshi)', color: '#ffffff' }}>{t(custom.name)} <span className="text-[11px] opacity-80">· {t(closest ? 'the closest AMES ring to yours' : 'your design')}</span></p>
     </div>
   );
 }
@@ -86,7 +86,7 @@ function BespokeCard({ bespoke, onOpen }: { bespoke: BespokeRing; onOpen: (c: Ch
         </ul>
       </div>
       {bespoke.beyond.length > 0 && <p className="text-[12px] opacity-90" data-chat-bespoke-beyond>
-        {t('Shown in 3D: the closest house ring')}, {t(custom.name)}. {t('The bench makes yours exactly as written, with')} {bespoke.beyond.join(', ')}.
+        {t('Shown in 3D: the closest AMES ring')}, {t(custom.name)}. {t('The bench makes yours exactly as written, with')} {bespoke.beyond.join(', ')}.
       </p>}
       {bespoke.notes.map(n => <p key={n} className="text-[11px] opacity-80">{n}</p>)}
       <div className="flex items-center gap-2">

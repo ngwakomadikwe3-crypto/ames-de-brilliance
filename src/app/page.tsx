@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website', url: '/', siteName: 'HOUSEofAMES', title, description, locale: 'en_BW',
-    images: [{ url: '/landing/og.jpg', width: 1200, height: 630, alt: 'A pavé solitaire diamond ring on emerald silk — HOUSEofAMES' }],
+    images: [{ url: '/landing/og.jpg', width: 1200, height: 630, alt: 'An AMES pavé solitaire diamond ring on emerald silk' }],
   },
   twitter: { card: 'summary_large_image', title, description, images: ['/landing/og.jpg'] },
   robots: { index: true, follow: true },

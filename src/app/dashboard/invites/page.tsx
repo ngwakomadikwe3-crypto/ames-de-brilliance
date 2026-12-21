@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-/** Staff: invite a guest to the private House of AMES. The link lets them in until it lapses. */
+/** Staff: invite a guest to the private HOUSEofAMES. The link lets them in until it lapses. */
 export default function InvitesPage() {
   const [name, setName] = useState(''), [days, setDays] = useState(90), [link, setLink] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   async function make() {
@@ -15,7 +15,7 @@ export default function InvitesPage() {
   return (
     <main className="mx-auto max-w-xl space-y-6 p-8 text-white">
       <h1 className="text-3xl">Invitations</h1>
-      <p className="text-sm">House of AMES is private. Make a link for each guest and send it to them yourself; opening it lets them into the House until it lapses.</p>
+      <p className="text-sm">HOUSEofAMES is private. Make a link for each guest and send it to them yourself; opening it lets them into the House until it lapses.</p>
       <label className="block text-sm">Guest&apos;s name<input className="mt-1 block w-full rounded-xl bg-black/30 p-3" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Lerato Moeng" /></label>
       <label className="block text-sm">Valid for<select className="mt-1 block w-full rounded-xl bg-black/30 p-3" value={days} onChange={e => setDays(Number(e.target.value))}>
         {[7, 30, 90, 180, 365].map(d => <option key={d} value={d}>{d} days</option>)}</select></label>

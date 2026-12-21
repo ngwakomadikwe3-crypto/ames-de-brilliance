@@ -13,7 +13,7 @@ const LOOSE_ONLY_HOUSE = ['stone-paraiba-tourmaline', 'stone-tsavorite-garnet', 
 export function landingFacts(today = new Date()) {
   const houseStones = registry as { id: string }[];
   const collections = activeCollections(today).map(c => ({
-    id: c.id, name: c.name, description: c.description,
+    id: c.id, name: c.name, description: c.description, metal: c.defaults?.metal,
     pieces: collectionDesigns(c).map(d => ({ code: d.code, name: d.name, category: d.category })),
   }));
   return {

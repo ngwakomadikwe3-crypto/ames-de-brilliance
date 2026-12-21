@@ -288,13 +288,14 @@ for node in gems:
 watch['buffers'][0]['byteLength']=len(binary)
 for ext in ('KHR_materials_ior','KHR_materials_volume','KHR_materials_transmission'):
     if ext not in watch['extensionsUsed']: watch['extensionsUsed'].append(ext)
-# Set real diamond hour markers between the dial surface and the crystal.
+# Set real diamond hour markers into the dial, their tables just under the hour hand (z 6.2): at z 6.58 they stood taller
+# than the hands, up against the crystal (the owner, 21 Dec 2026: "the diamonds are on the glass of the watch").
 head = next(n for n in watch['nodes'] if n['name']=='Watch head')
 crown = next(n for n in watch['nodes'] if n['name']=='Crown diamond')
 for hour in range(12):
     angle = hour*math.tau/12
     marker = copy.deepcopy(crown)
-    marker.update(name=f'Dial diamond {hour or 12}',translation=[12.1*math.sin(angle),12.1*math.cos(angle),6.58],
+    marker.update(name=f'Dial diamond {hour or 12}',translation=[12.1*math.sin(angle),12.1*math.cos(angle),5.65],
                   rotation=[math.sqrt(.5),0,0,math.sqrt(.5)],scale=[.93,.78,.93])
     head['children'].append(len(watch['nodes']))
     watch['nodes'].append(marker)
