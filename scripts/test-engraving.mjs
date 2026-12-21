@@ -58,7 +58,7 @@ test('SAME knows what the customer kept: the wishlist with its choices and the s
   const wish = JSON.stringify([{ kind: 'design', code: 'R7', name: 'The Trilogy', setting: 'ring', options: 'R7 The Trilogy · Metal: 18k rose gold · Centre cut: Oval', price: { currency: 'BWP', amount: 38500 } }]);
   const saved = JSON.stringify([{ id: 'c1', name: 'Our <anniversary>', picks: ['N2', 'R7'], gem: 'Tanzanite' }]);
   const ctx = S.sameContext(wish, saved);
-  assert.match(ctx, /Wishlist: The Trilogy \(18k rose gold · Oval\), BWP 38500/);
+  assert.match(ctx, /Wishlist: The Trilogy \(18k rose gold · Oval cut\), BWP 38500/);
   assert.match(ctx, /Saved collections: Our anniversary : N2, R7, in Tanzanite|Saved collections: Our anniversary: N2, R7, in Tanzanite/);
   assert.ok(!/[<>{}[\]]/.test(ctx));
   assert.equal(S.sameContext(null, null), ''); assert.equal(S.acceptContext({ x: 1 }), ''); assert.equal(S.acceptContext('a'.repeat(5000)).length, S.CONTEXT_MAX);

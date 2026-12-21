@@ -1,3 +1,4 @@
+import { configurationWords } from './choice-words';
 // The wishlist: pieces a customer hearts, kept on their device (no account needed), each with the configuration it
 // was hearted in and the last price seen for it, so the app can say when a piece is newly priced or its price falls.
 // Dependency-free (the tests import it directly).
@@ -99,8 +100,9 @@ export function readPieceChoice(raw: string | null): Record<string, string> {
 /** The choices a customer reads, from a configuration line: "R7 The Trilogy · Metal: 18k rose gold · Ring size: Not sure
  *  yet · Centre cut: Oval" → "18k rose gold · Oval" (the design's own code and name, undecided choices and 'None' left out). */
 export function shortConfiguration(configuration: string, max = 5): string {
-  return configuration.split(' · ').map(p => p.trim()).filter((p, i) => p && !(i === 0 && /^[A-Z]{1,3}\d+\b/.test(p)))
-    .map(p => p.includes(': ') ? p.slice(p.indexOf(': ') + 2) : p).filter(v => v && !/^(Not sure yet|None)$/i.test(v)).slice(0, max).join(' · ');
+  const parts = configuration.split(' · ').map(p => p.trim()).filter((p, i) => p && !(i === 0 && /^[A-Z]{1,3}\d+\b/.test(p)))
+    .map(p => (p.includes(': ') ? [p.slice(0, p.indexOf(': ')), p.slice(p.indexOf(': ') + 2)] : ['', p]) as [string, string]);
+  return configurationWords(parts, max).join(' · ');   // "Emerald cut", "Four claws", "Size N": each choice reads on its own
 }
 
 export const HOUSE_WHATSAPP = '26772839152';

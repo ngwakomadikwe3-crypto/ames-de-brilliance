@@ -5,6 +5,7 @@ import SavedHandPanel from './SavedHandPanel';
 import { useState, useSyncExternalStore, useCallback } from 'react';
 
 import Link from 'next/link';
+import { readSoundsOn, saveSoundsOn, subscribeSounds, tink } from '@/lib/jewellery-sound';
 
 import AppAccountShell from './AppAccountShell';
 
@@ -113,6 +114,7 @@ export default function CustomerProfile() {
           </button>
 
         </div>
+        <SoundsSwitch />
 
         <button type="submit" disabled={!dirty || !ready || saving} className="w-full rounded-xl bg-[#dceae2] px-4 py-3 text-sm font-medium text-[#08231e] disabled:opacity-40">{saving ? 'Saving…' : 'Save profile'}</button>
 
@@ -134,3 +136,18 @@ export default function CustomerProfile() {
 
 }
 
+
+/** The jewellery's own quiet sounds (jewellery-sound.ts): kept on this device, changed at once. */
+function SoundsSwitch() {
+  const on = useSyncExternalStore(subscribeSounds, readSoundsOn, () => true);
+  return (
+    <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-5" data-profile-sounds>
+      <div><p className="text-sm">Jewellery sounds</p><p id="sounds-help" className="mt-1 text-xs text-white">The quiet sounds of the pieces themselves: a chain&apos;s links, a watch ticking, a clasp closing. Kept on this device.</p></div>
+      <button type="button" role="switch" aria-label="Jewellery sounds" aria-describedby="sounds-help" aria-checked={on}
+        onClick={() => { saveSoundsOn(!on); if (!on) tink('white', 0.6); }}
+        className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? 'border-emerald-200 bg-emerald-200' : 'border-white/30 bg-[#28433b]'}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#061d19] transition-all ${on ? 'left-6' : 'left-0.5'}`} />
+      </button>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 'use client';
 import { designTile } from '../lib/design-tiles';
+import { configurationWords } from '../lib/choice-words';
 // The eight custom-order designs in the Boutique: grid cards, the detail view (Front / Back gallery, 3D when the
 // design's model exists, configuration beside the front view, "One pair, two looks" for the convertible earrings),
 // the try-on entry and the made-to-order quote. The renders are shown exactly as delivered: no crop, filter or text.
@@ -222,7 +223,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours summary={[...new Set(design.options.map(o => choice[o.key] ?? o.choices[0]).filter(v => v !== 'None' && v !== 'Not sure yet').map(v => t(v))), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+        <MakeItYours summary={[...configurationWords(design.options.map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           <div className="space-y-4 pt-2">
             {design.options.map(o => (
               <fieldset key={o.key}>

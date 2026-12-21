@@ -66,7 +66,7 @@ const CENTRE_STONE: DesignOption = { key: 'accent', label: 'Centre stone', choic
 /** The colour of the stones around the centre (halo, pavé, shoulders, a band's row), shown live on the piece. */
 const SIDE_STONES: DesignOption = { key: 'side', label: 'Side stone colour', choices: RING_STONES };
 const STONE_COLOUR: DesignOption = { ...SIDE_STONES, label: 'Stone colour' };
-const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] };
+const RING_SIZE: DesignOption = { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Z+1', 'Z+2', 'Z+3'] };   // Z+1 to Z+3: the larger sizes men often wear
 const CENTRE_CUT: DesignOption = { key: 'cut', label: 'Centre cut', choices: ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald', 'Pear', 'Marquise'] };
 /** The seven order-template pieces (scripts/blender/order): built on Blender + JewelCraft to casting rules and
  *  exported for the app by order_to_app.py. No studio renders yet: the 3D piece and its tile are the design. */
@@ -176,11 +176,11 @@ const DESIGNS: CustomDesign[] = [
     code: 'R4', name: 'The Wedding Band', category: 'ring', ...tmpl('R4', 'wedding-band'),
     summary: 'A classic polished band with a domed outside and a comfort-fit inside, plain or with a row of diamonds.',
     alt: { front: 'The Wedding Band — a polished domed band', back: 'The Wedding Band — the comfort-fit inside' },
-    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'count', label: 'Diamonds', choices: ['None', 'Five', 'Nine'] }, STONE_COLOUR],
+    options: [METAL, RING_SIZE, { key: 'width', label: 'Width', choices: ['4 mm', '3 mm', '5 mm', '6 mm'] }, { key: 'count', label: 'Number of stones', choices: ['None', 'Five', 'Nine'] }, STONES, STONE_COLOUR],
   },
   {
     code: 'R5', name: 'The Signet', category: 'ring', ...tmpl('R5', 'signet-ring'),
-    summary: 'A diamond signet: a centre stone ringed by a halo of pavé, set into a polished face that flares into tapered shoulders.',
+    summary: 'A diamond signet: a centre stone set into a polished face that flares into tapered shoulders, with a halo of pavé round it if you choose.',
     alt: { front: 'The Signet ring — a centre diamond in a pavé halo on a polished oval face', back: 'The Signet ring — the shoulders and band' },
     options: [METAL, RING_SIZE, { key: 'face', label: 'Face', choices: ['Oval', 'Round', 'Cushion'] }, { key: 'count', label: 'Number of stones', choices: ['Centre and halo', 'Centre stone only'] }, { key: 'crest', label: 'Crest on the face', choices: ['None', 'A crest (to agree with the house)'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
@@ -277,13 +277,13 @@ const DESIGNS: CustomDesign[] = [
     code: 'S4', name: 'The Family Ring', category: 'ring', audience: 'seniors', wearer: 'women', ...kids('S4', 'family-ring'),
     summary: 'Five small stones in low bezels across the top of a band, one for each child or grandchild. Choose one colour, or a birthstone for each and tell the house which.',
     alt: { front: 'The Family Ring: five bezel stones in a row', back: 'The Family Ring: the band' },
-    options: [METAL, RING_SIZE, { key: 'count', label: 'Stones', choices: ['Five', 'Four', 'Three', 'Two', 'Six'] },
+    options: [METAL, RING_SIZE, { key: 'count', label: 'Number of stones', choices: ['Five', 'Four', 'Three', 'Two', 'Six'] },
       { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
   },
   // --- Boys (Dec 2026): the same care as the girls' pieces (no claws, rounded edges, light), plainer shapes.
   {
     code: 'K5', name: 'The First Signet', category: 'ring', audience: 'kids', wearer: 'boys', engravable: true, ...kids('K5', 'first-signet'),
-    summary: 'A small signet for a boy: a smooth oval face with one stone set flush, so nothing stands proud to knock or catch, on a comfort-fit band. Engrave initials inside.',
+    summary: 'A small signet for a boy: a smooth cushion face with one stone set flush, so nothing stands proud to knock or catch, on a comfort-fit band. Engrave initials inside.',
     alt: { front: 'The First Signet: an oval signet face with one flush-set stone', back: 'The First Signet: the comfort-fit band' },
     options: [METAL, { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
   },
@@ -548,9 +548,18 @@ const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
   S8: { metal: '18k white gold' },
   S9: { metal: '18k rose gold' },
 };
+/** A choice's number, where it has one: '2.5 mm' 2.5, '1 ct' 1, 'Five' 5. */
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const amount = (c: string) => { const n = parseFloat(c); return Number.isFinite(n) ? n : NUMBER_WORDS.indexOf(c.toLowerCase()); };
+/** The house's choice first (it opens with it), then the rest smallest to largest where they are amounts (widths,
+ *  carats, lengths, numbers of stones). The first choice in DESIGNS stays the design's own model (design-variants.json). */
+const inOrder = (choices: string[]) => {
+  const [first, ...rest] = choices;
+  return rest.length > 1 && rest.every(c => amount(c) >= 0) ? [first, ...[...rest].sort((a, b) => amount(a) - amount(b))] : choices;
+};
 export const CUSTOM_DESIGNS: CustomDesign[] = DESIGNS.map(d => ({ ...d, options: d.options.map(o => {
   const first = SIGNATURE[d.code as DesignCode]?.[o.key];
-  return first && o.choices.includes(first) ? { ...o, choices: [first, ...o.choices.filter(c => c !== first)] } : o;
+  return { ...o, choices: inOrder(first && o.choices.includes(first) ? [first, ...o.choices.filter(c => c !== first)] : o.choices) };
 }) }));
 
 export const designByCode = (code: string) => CUSTOM_DESIGNS.find(d => d.code === code.toUpperCase());
@@ -653,7 +662,7 @@ for (const code of new Set(Object.values(EDIT).flatMap(e => [...e.kids.women, ..
   const d = CUSTOM_DESIGNS.find(x => x.code === code); if (!d || d.audience === 'kids') continue;
   d.options = d.options.map(o => {          // a new list: the size lists are shared with designs no child is shown
     const more = CHILD_SIZES[o.key]?.(o.label, o.choices).filter(c => !o.choices.includes(c)) ?? [], unsure = o.choices[0] === 'Not sure yet' ? 1 : 0;
-    return !more.length ? o : { ...o, choices: unsure ? [o.choices[0], ...more, ...o.choices.slice(1)] : [...o.choices, ...more] };
+    return !more.length ? o : { ...o, choices: unsure ? [o.choices[0], ...more, ...o.choices.slice(1)] : inOrder([...o.choices, ...more]) };
   });
 }
 

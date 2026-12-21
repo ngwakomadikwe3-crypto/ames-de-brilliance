@@ -16,7 +16,6 @@ import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { fitLoop } from '../lib/ar/model-fit';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
 import { LOAD_ORDER } from '../lib/collections';
-import HandClasp from './HandClasp';
 import { useSilk, type Background } from './SilkPreference';
 
 /** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
@@ -252,9 +251,6 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     <div ref={host} className="relative h-full w-full" data-collection-scene>
       <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="The collection in 3D. Drag to turn, pinch to zoom." />
       {loading && <p role="status" data-viewer-loading className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] text-white">{loading}</p>}
-      <div className="absolute right-3 top-3">   {/* top right, clear of the Try on bubble below */}
-        <HandClasp onMove={(x, y) => api.current?.move(x, y)} onZoom={f => api.current?.zoom(f)} onReset={() => api.current?.reset()} />
-      </div>
     </div>
   );
 }

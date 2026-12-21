@@ -1,9 +1,9 @@
 "use client";
 
 import {hapticTap} from '../lib/customer-preferences';
-import HandClasp from './HandClasp';
+import {chain, clasp, crystal, jingle, kindOf, metalOf, readSoundsOn, saveSoundsOn, subscribeSounds, ticking, tink} from '../lib/jewellery-sound';
 import dynamic from "next/dynamic";
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {useReducedMotion} from '@/lib/use-reduced-motion';
 import type { JewelryOpticsProfile, CameraPreset } from "ames-engine";
 
@@ -72,7 +72,7 @@ function SelectedViewer({
   posterZoom,
   alt,
   style,
-  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, chatGestures = true, opticsProfile = "soft-studio", autoLoad = false, finish, staged,
+  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, opticsProfile = "soft-studio", autoLoad = false, finish, staged,
 }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -182,17 +182,36 @@ function SelectedViewer({
   const toggleClasp = useCallback(() => {
     const canvas = host.current?.querySelector('canvas'); if (!canvas) return;
     hapticTap();
-    const next = !flat; setFlat(next); setMeasured(false);
+    const next = !flat; setFlat(next); setMeasured(false); clasp(metalOf(src));
     canvas.dispatchEvent(new CustomEvent('ames:bracelet', { detail: { flat: next } }));
     if (next) { const check = setInterval(() => { if (canvas.dataset.amesBraceletState === 'flat') { setMeasured(true); clearInterval(check); } }, 100); setTimeout(() => clearInterval(check), 4000); }
-  }, [flat]);
+  }, [flat, src]);
+  // The piece's own sounds (jewellery-sound.ts): links settling as a necklace turns, earrings touching, a watch ticking
+  // while held or open, the clasp, and a tink or a crystal tic when another metal or stone is chosen.
+  const soundsOn = useSyncExternalStore(subscribeSounds, readSoundsOn, () => true);
+  const metal = metalOf(src), kind = bracelet && kindOf(src) !== 'bangle' ? 'chain' : kindOf(src);
+  const heldNow = useRef(false), openNow = useRef(false), lastMove = useRef<{ x: number; y: number; t: number } | null>(null);
+  useEffect(() => { heldNow.current = held; if (!held) lastMove.current = null; }, [held]);
+  useEffect(() => { openNow.current = opened; }, [opened]);
+  const chosen = useRef(src);
+  useEffect(() => {   // another metal, stone, cut or shape chosen: the new metal rings, or the stone tics
+    const before = chosen.current; chosen.current = src;
+    if (before === src) return;
+    if (metalOf(before) !== metalOf(src)) tink(metalOf(src), 0.8); else crystal();
+  }, [src]);
+  const wasOpen = useRef(opened);
+  useEffect(() => { if (wasOpen.current !== opened) clasp(metal); wasOpen.current = opened; }, [opened, metal]);
+  useEffect(() => kind === 'watch' && state === 'ready' ? ticking(() => heldNow.current || openNow.current) : undefined, [kind, state]);
+  const handled = (e: React.PointerEvent) => {   // turning the piece: chains and earrings answer the movement
+    if (!heldNow.current || state !== 'ready' || (kind !== 'chain' && kind !== 'earrings' && kind !== 'bangle')) return;
+    const now = performance.now(), last = lastMove.current; lastMove.current = { x: e.clientX, y: e.clientY, t: now };
+    if (!last || now - last.t > 400) return;   // a slow phone draws a move every 60–250 ms
+    const speed = Math.hypot(e.clientX - last.x, e.clientY - last.y) / Math.max(8, now - last.t);   // px per ms
+    if (speed < 0.35) return;
+    const strength = Math.min(1, speed / 2.5);
+    if (kind === 'chain') chain(metal, strength); else if (kind === 'earrings') jingle(metal, strength); else if (speed > 1.2) jingle(metal, 0.4);
+  };
   const [gestureReset,setGestureReset]=useState(0);
-  const command=useCallback((detail:{x?:number;y?:number;zoom?:number;reset?:boolean})=>{
-    host.current?.querySelector('canvas')?.dispatchEvent(new CustomEvent('ames:view-gesture',{detail}));
-  },[]);
-  const moveJewellery=(x:number,y:number)=>command({x,y});
-  const zoomJewellery=(zoom:number)=>command({zoom});
-  const resetJewellery=()=>command({reset:true});
   useEffect(()=>{
     const element=host.current;if(!element)return;
     const done=()=>setGestureReset(value=>value+1);
@@ -201,7 +220,7 @@ function SelectedViewer({
   const modelUrl = attempt && !src.startsWith('blob:') ? `${src}${src.includes('?') ? '&' : '?'}ames_retry=${attempt}` : src;
   const showPoster = poster && !posterFailed && state !== 'ready';
   return (
-    <div ref={host} onPointerDownCapture={e=>{if((e.target as HTMLElement).tagName==="CANVAS"){setHeld(true);hapticTap();}}} className="ames-object-display" data-ames-engine-host data-viewer-state={state} data-model-source={src} data-optics-profile={opticsProfile} data-camera-preset={cameraPreset} data-zoom={zoom} data-turntable-enabled={effectiveTurntable} aria-label={alt ?? 'Jewelry preview'} style={{ position: "relative", width: "100%", height: "100%", overflow: 'hidden', ...style }}>
+    <div ref={host} onPointerMove={handled} onPointerDownCapture={e=>{if((e.target as HTMLElement).tagName==="CANVAS"){setHeld(true);hapticTap();}}} className="ames-object-display" data-ames-engine-host data-viewer-state={state} data-model-source={src} data-optics-profile={opticsProfile} data-camera-preset={cameraPreset} data-zoom={zoom} data-turntable-enabled={effectiveTurntable} aria-label={alt ?? 'Jewelry preview'} style={{ position: "relative", width: "100%", height: "100%", overflow: 'hidden', ...style }}>
       <div style={{position:'absolute',inset:0,overflow:'hidden'}}>
       <span aria-hidden="true" className="ames-presentation-frame" />
       {showPoster && <img src={poster} alt={alt ?? "Jewelry preview"} onError={() => setPosterFailed(true)} loading="eager" decoding="async" style={{ position: "absolute", inset: 0, width: '100%', height: "100%", objectFit: 'contain', ...(posterZoom && zoom ? { transform: `scale(${zoom / posterZoom})` } : {}), zIndex: 1, pointerEvents: "none" }} />}
@@ -224,7 +243,7 @@ function SelectedViewer({
         {(bracelet.length_mm / 10).toFixed(1)} cm · {bracelet.kind === 'necklace' ? necklaceLength(bracelet.length_mm) : `fits a wrist up to ${Math.floor(bracelet.length_mm / 10 - 1.5)} cm`}
       </span>}
       {state==='ready' && hint && bracelet && <span className="absolute left-1/2 top-12 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/60 px-3 py-1 text-[10px] text-white backdrop-blur-md">{bracelet.kind==='watch'?'Drag to rotate · pinch to zoom':'Drag a link to fold · pinch to zoom'}</span>}
-      {state==='ready' && (!reducedMotion&&turntableEnabled!==false || bracelet || openable || (chatGestures&&!paused)) && <>
+      {state==='ready' && (!reducedMotion&&turntableEnabled!==false || bracelet || openable) && <>
         <button type="button" aria-label="More" aria-expanded={menu} onClick={()=>setMenu(m=>!m)} data-viewer-more className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
         <div role="menu" hidden={!menu} data-viewer-menu className="absolute right-3 top-16 z-30 min-w-52 overflow-hidden rounded-2xl bg-black/85 py-1 text-sm text-white shadow-xl backdrop-blur">
@@ -232,7 +251,8 @@ function SelectedViewer({
           {bracelet && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={flat} onClick={()=>{toggleClasp();setMenu(false)}}>{flat ? 'Close the clasp' : 'Unclasp & measure'}</button>}
           {staged && openable && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={stagedOut} data-viewer-staged onClick={()=>{toggleStaged();setMenu(false)}}>{stagedOut ? `Put the ${staged.label} back` : `Take the ${staged.label} out`}</button>}
           {openable && !bracelet && <button role="menuitem" type="button" className="block w-full px-4 py-3 text-left" aria-pressed={opened} onClick={()=>{toggleOpen();setMenu(false)}}>{opened ? `Close the ${openable}` : `Open the ${openable}`}</button>}
-          {!paused && (bracelet || openable || chatGestures) && <div className="px-4 py-3 text-left" data-viewer-gestures><style>{'[data-viewer-gestures]>div{text-align:left}[data-viewer-gestures] button{all:unset;cursor:pointer;display:block;width:100%;font-size:14px;font-weight:400}'}</style><HandClasp onReset={resetJewellery} onZoom={zoomJewellery} onMove={moveJewellery} onPose={bracelet?open=>{if(open!==flat)toggleClasp()}:openable?open=>{if(open!==opened)toggleOpen()}:undefined}/></div>}
+          <button role="menuitemcheckbox" type="button" className="block w-full px-4 py-3 text-left" aria-checked={soundsOn} data-viewer-sounds onClick={()=>{saveSoundsOn(!soundsOn);setMenu(false);if(!soundsOn)tink(metal,0.6)}}>{soundsOn ? 'Jewellery sounds: on' : 'Jewellery sounds: off'}</button>
+
         </div>
       </>}
       {state === 'idle' && <button type="button" onClick={load3D} data-load-3d className="ames-pill absolute bottom-4 left-1/2 z-20 min-h-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 text-[11px] backdrop-blur-md">View interactive 3D</button>}

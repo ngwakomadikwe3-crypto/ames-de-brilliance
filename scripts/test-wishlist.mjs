@@ -76,7 +76,7 @@ test('the app wires hearts, the wishlist tab, the price watch, links and Share t
   assert.match(readFileSync('node_modules/ames-engine/src/engine/renderer/JewelryViewer.tsx', 'utf8'), /preserveDrawingBuffer:[^,]*\[data-ring-photo\]/);
 });
 test('the short configuration a customer reads', () => {
-  assert.equal(W.shortConfiguration('R7 The Trilogy · Metal: 18k rose gold · Ring size (UK/SA): Not sure yet · Centre cut: Oval · Accent stones: None'), '18k rose gold · Oval');
+  assert.equal(W.shortConfiguration('R7 The Trilogy · Metal: 18k rose gold · Ring size (UK/SA): Not sure yet · Centre cut: Oval · Accent stones: None'), '18k rose gold · Oval cut');   // each choice reads on its own (choice-words.ts)
   assert.equal(W.shortConfiguration('18k white gold · Original stones · Round'), '18k white gold · Original stones · Round');
   assert.equal(W.shortConfiguration(''), '');
 });
