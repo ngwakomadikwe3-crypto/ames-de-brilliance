@@ -167,7 +167,7 @@ export default function Landing() {
         <ul className="lp-cat-grid">
           {([['Rings', LINKS.rings, '/ames-engine/demo-pave-solitaire/web/poster-v7.webp'], ['Earrings', LINKS.earrings, '/ames-engine/ames-pear-drop-earrings/web/poster-v7.webp'],
             ['Necklaces', LINKS.necklaces, '/ames-engine/ames-pear-fringe-necklace/web/poster-v7.webp'], ['Bracelets', LINKS.bracelets, '/ames-engine/ames-tennis-bracelet/web/poster-v7.webp'],
-            ['Watches', LINKS.watches, '/ames-engine/ames-iced-watch/web/poster-v7.webp'], ['Gemstones', LINKS.gemstones, '/ames-engine/stone-emerald/web/poster.webp']] as const).map(([name, href, img], i) =>
+            ['Watches', LINKS.watches, '/ames-engine/ames-iced-watch/web/poster-v8.webp'], ['Gemstones', LINKS.gemstones, '/ames-engine/stone-emerald/web/poster.webp']] as const).map(([name, href, img], i) =>
             <li key={name} data-reveal style={{ '--d': `${(i % 3) * 80}ms` } as React.CSSProperties}>
               <Link prefetch={false} href={href} className="lp-cat"><img src={img} alt="" loading="lazy" decoding="async" /><span>{name} <Arrow /></span></Link>
             </li>)}

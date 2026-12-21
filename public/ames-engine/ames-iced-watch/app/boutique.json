@@ -6,10 +6,10 @@
   "visualApproval": "pending",
   "category": "watch",
   "name": "AMES iced watch",
-  "thumbnail": "web/poster-v7.webp",
-  "heroImage": "web/poster-v7.webp",
+  "thumbnail": "web/poster-v8.webp",
+  "heroImage": "web/poster-v8.webp",
   "interactiveGlb": "web/watch-iced-v3.glb",
-  "poster": "web/poster-v7.webp",
+  "poster": "web/poster-v8.webp",
   "essentialSpecs": {
     "physicalScaleConfirmed": false,
     "unitMeaning": "Authored concept; not measured inventory.",

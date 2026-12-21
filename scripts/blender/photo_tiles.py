@@ -197,6 +197,12 @@ def shoot(code, url, preset):
                 fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.25; mx = N('ShaderNodeMixShader')      # an anti-reflective sapphire crystal
                 nt.links.new(fr.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs['Surface']); s.material = m
             print('  ', code, o.name[:30], '|', n[:34], flush=True) if '--names' in sys.argv else None
+    # A dial set with stones (the iced watch's Square shape): light inside a dial stone passes the dial plate, as an open
+    # setting lets it, and the crystal is left out of the still (as render_watch_poster.py does), which would grey the dial.
+    if any(o.name.startswith('Dial diamond') for o in ms):
+        for o in ms:
+            if o.name == 'Dial': o.visible_transmission = False
+            if o.get('ames_glass'): o.hide_render = True
     # light: metal sees the set, stones see the set with its lamps
     w = bpy.data.worlds.new('set'); sc.world = w; w.use_nodes = True; nt = w.node_tree; N = nt.nodes.new
     th, ph = {'front': (0, 75), 'three_quarter': (35, 40)}[preset]; th, ph = math.radians(th), math.radians(ph)

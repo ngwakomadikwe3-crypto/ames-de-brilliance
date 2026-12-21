@@ -46,7 +46,7 @@ test('the iced watch: coloured pavé, the Boutique on the new model and poster',
   for (const g of ['stone-diamond', 'house-pink-sapphire', 'house-yellow-sapphire']) assert.ok(gems.has(g), g);
   for (const name of ['house-pink-sapphire', 'house-yellow-sapphire']) assert.ok(j.materials.find(m => m.name === name)?.extensions?.KHR_materials_volume, `${name} has its colour`);
   const listing = JSON.parse(readFileSync('public/ames-engine/ames-iced-watch/app/boutique.json', 'utf8'));
-  assert.equal(listing.interactiveGlb, 'web/watch-iced-v3.glb'); assert.equal(listing.poster, 'web/poster-v7.webp');   // the square iced watch, re-rendered Dec 2026
+  assert.equal(listing.interactiveGlb, 'web/watch-iced-v3.glb'); assert.equal(listing.poster, 'web/poster-v8.webp');   // the Square shape it opens in (watch-square.glb), photographed 21 Dec 2026
 });
 test('the bracelet tapers and its links are thin (shared parts)', () => {
   const parts = readFileSync('scripts/blender/ames_watch_parts.py', 'utf8');
