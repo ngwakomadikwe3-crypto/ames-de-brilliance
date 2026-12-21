@@ -33,7 +33,8 @@ test('a collection is a boutique case: each piece on its own stand, every stone 
   const s = readFileSync('src/components/CollectionScene.tsx', 'utf8'), stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
   assert.match(s, /buildCase\(caseMats\)/, 'the velvet case'); assert.match(s, /box\.lid\.rotation\.x = -CASE\.open/, 'its lid lifts as the set opens');
   assert.match(s, /standFor\(p\.category, scaled, caseMats\.velvet\)/, 'each piece on its stand');
-  for (const f of ['neckBust', 'watchPillow', 'loopCone', 'earringPlaque']) assert.match(stands, new RegExp(`export function ${f}\\(`), f);
+  for (const f of ['drapedNecklace', 'wrappedWatch', 'coneBracelet', 'earringPlaque']) assert.match(stands, new RegExp(`function ${f}\\(`), f);
+  assert.match(stands, /layOnLoop\(L, /, 'linked pieces laid link by link on their stands');
   assert.match(s, /sparkleMaterial\(mesh\.geometry, studio/, 'the Chat diamond\'s facet tracing on every stone');
   assert.match(s, /compileAsync\(root, camera, scene\)/, 'shaders compiled before a piece appears');
   assert.doesNotMatch(stands, /Math\.(min|max)\(\.\.\.pts/, 'no spread over many points');
@@ -48,4 +49,13 @@ test('the floating diamond takes any cut, with four voices to describe it', () =
   const route = readFileSync('src/app/api/cut-voice/route.ts', 'utf8');
   assert.match(route, /s-maxage=31536000/, 'each recording is made once and kept');
   assert.match(route, /never a voice made to sound like a real person/);
+});
+
+test('the visitor chooses the case colour, and can see the set unclasped', () => {
+  const v = readFileSync('src/components/CollectionView.tsx', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
+  const stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
+  for (const c of ['Ruby', 'Sapphire', 'Emerald', 'Amethyst', 'Rose', 'Onyx']) assert.match(stands, new RegExp(`\\b${c}: \\{ shell:`), c);
+  assert.match(v, /<CaseSwatches \/>/); assert.match(v, /chooseCaseColour\(chosen === c \? null : c\)/, 'tap again: back to matching the silk');
+  assert.match(s, /CASE_COLOURS\[caseNow\.current \?\? SILK_CASE\[b\]/);
+  assert.match(v, /data-unclasp-toggle/); assert.match(s, /root = layOpen\(scaled, p\.category\)/);
 });

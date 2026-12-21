@@ -16,6 +16,9 @@ import { wornUrl } from '../lib/ar/jewel-dress';
 import { designModel } from '../lib/design-live';
 import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
 import CollectionScene from './CollectionScene';
+import { chooseCaseColour, useCaseColour } from './CasePreference';
+import { CASE_COLOUR_NAMES, CASE_COLOURS, SILK_CASE } from '../lib/boutique-stands';
+import { useSilk } from './SilkPreference';
 import SampleQuote from './SampleQuote';
 import { DesignThumb } from './CustomDesigns';
 import { useAtelierLanguage } from './AtelierLanguage';
@@ -61,6 +64,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const [sceneFailed, setSceneFailed] = useState('');
   const webgl = useSyncExternalStore(noop, canRun3D, () => null);   // null until the browser has answered
   const [trySet, setTrySet] = useState(false);
+  const [unclasped, setUnclasped] = useState(false);   // the set on its stands, or laid open in the tray (Dec 2026)
   const [shareNote, setShareNote] = useState('');
 
   const shared = useMemo(() => sharedOptions(catalogue.filter(d => (SET_PLACES as readonly string[]).includes(d.category))), [catalogue]);
@@ -138,12 +142,16 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg></button>}
         {view3d === 'on'
           ? (trySet ? <div className="h-full" aria-hidden /> /* one scene at a time: the still life rests while the set is tried on */
-            : <CollectionScene pieces={scenePieces} onFallback={w => setSceneFailed(w || 'The 3D set could not load')} />)
+            : <CollectionScene pieces={scenePieces} unclasped={unclasped} onFallback={w => setSceneFailed(w || 'The 3D set could not load')} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
               {worn.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
         {view3d === 'on' && !trySet && worn.length > 0 && <CollectionCover title={own ? (name.trim() || t('My collection')) : t(entry.name)}
           dek={t(entry.dek ?? (own ? 'Chosen by you, piece by piece. Precious because it is yours.' : entry.description))} credits={worn.map(d => t(d.name))} />}
+        {view3d === 'on' && !trySet && worn.length > 0 && <CaseSwatches />}
+        {view3d === 'on' && !trySet && worn.length > 0 && <button type="button" onClick={() => setUnclasped(u => !u)} aria-pressed={unclasped}
+          className="absolute right-6 top-[60px] z-10 min-h-10 rounded-full px-4 text-xs font-medium shadow-lg" style={bubble} data-unclasp-toggle>
+          {unclasped ? t('Show on stands') : t('Unclasp')}</button>}
         {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
       </div>
       {why && <p className="mx-auto mt-1 px-6 text-center text-[10px]" style={{ color: '#ffffff', maxWidth: 820 }} data-hero-fallback>{t(why)}</p>}
@@ -303,6 +311,25 @@ function CollectionCover({ title, dek, credits }: { title: string; dek: string; 
       <ol className="absolute bottom-8 right-8 hidden space-y-1 text-right text-white sm:block" style={{ fontSize: 11, letterSpacing: '0.04em' }}>
         {credits.map((c, i) => <li key={c + i}><span style={{ opacity: 0.7, marginRight: 10, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>{c}</li>)}
       </ol>
+    </div>
+  );
+}
+
+/** The case's colour, chosen by the visitor (Dec 2026): a row of lacquer swatches at the top right of the stage. The
+ *  case follows the silk until one is chosen; tapping the chosen one again hands it back to the silk. */
+function CaseSwatches() {
+  const { t } = useAtelierLanguage();
+  const chosen = useCaseColour(), silk = useSilk(), shown = chosen ?? SILK_CASE[silk] ?? 'Ruby';
+  return (
+    <div className="absolute right-6 top-3 z-10 flex items-center gap-1.5 rounded-full px-2.5 py-1.5" role="radiogroup" aria-label={t('Case colour')}
+      style={{ background: 'rgba(0,0,0,0.28)', backdropFilter: 'blur(8px)' }} data-case-colours>
+      {CASE_COLOUR_NAMES.map(c => (
+        <button key={c} type="button" role="radio" aria-checked={shown === c} aria-label={`${t('Case colour')}: ${t(c)}`} title={t(c)}
+          onClick={() => chooseCaseColour(chosen === c ? null : c)} data-case-colour={c}
+          className="flex h-8 w-8 items-center justify-center rounded-full" style={{ boxShadow: shown === c ? '0 0 0 2px #ffffff' : 'none' }}>
+          <span className="block h-5 w-5 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.45), transparent 45%), ${CASE_COLOURS[c].swatch}`, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.35)' }} />
+        </button>
+      ))}
     </div>
   );
 }

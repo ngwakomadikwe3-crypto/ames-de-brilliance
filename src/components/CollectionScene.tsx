@@ -21,7 +21,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
-import { buildCase, CASE, CASE_TONES, caseMaterials, STAND_SPOT, standFor, toneCase } from '../lib/boutique-stands';
+import { buildCase, CASE, CASE_COLOURS, caseMaterials, SILK_CASE, STAND_SPOT, standFor, toneCase } from '../lib/boutique-stands';
+import { useCaseColour } from './CasePreference';
+import { layOpen } from '../lib/unclasp';
 import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
 import { LOAD_ORDER } from '../lib/collections';
 import { useSilk, type Background } from './SilkPreference';
@@ -55,7 +57,7 @@ const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: s
 const silkHeight = (x: number, z: number) =>
   6 * Math.sin(x * 0.012 + z * 0.004) + 4 * Math.sin(z * 0.019 - x * 0.006 + 1.3) + 2.5 * Math.sin((x + z) * 0.031) + Math.max(0, -z - 120) ** 2 * 0.0016;
 
-export default function CollectionScene({ pieces, onFallback, onReady }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void }) {
+export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean }) {
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useRef(pieces); live.current = pieces;
   const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number) => void; reset: () => void; refresh: () => void } | null>(null);
@@ -65,8 +67,10 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
   const key = pieces.map(p => p.code + p.glb).join('|');
   const silk = useSilk();
   const silkNow = useRef(silk); silkNow.current = silk;
+  const caseColour = useCaseColour();
+  const caseNow = useRef(caseColour);
   const tone = useRef<((b: Background) => void) | null>(null);
-  useEffect(() => { tone.current?.(silk); }, [silk]);
+  useEffect(() => { caseNow.current = caseColour; tone.current?.(silk); }, [silk, caseColour]);
 
   useEffect(() => {
     const canvas = canvasRef.current, el = host.current;
@@ -113,7 +117,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       const t = SILK_TONES[b] ?? SILK_TONES.Emerald;
       (scene.background as Color).set(t.backdrop); silkMat.color.set(t.cloth); silkMat.sheenColor.set(t.sheen);
       hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
-      toneCase(caseMats, CASE_TONES[b] ?? CASE_TONES.Emerald);
+      toneCase(caseMats, CASE_COLOURS[caseNow.current ?? SILK_CASE[b] ?? 'Ruby']);
     };
     tone.current(silkNow.current);
 
@@ -191,8 +195,9 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const scaled = new Group(); scaled.add(piece); scaled.updateMatrixWorld(true);
         const size = new Box3().setFromObject(piece).getSize(new Vector3());
         if (Math.max(size.x, size.y, size.z) < 2) { scaled.scale.setScalar(1000); scaled.updateMatrixWorld(true); }
-        let root = standFor(p.category, scaled, caseMats.velvet);
-        if (root) { const at = STAND_SPOT[p.category] ?? { x: 0, z: 0, turn: 0 }; root.position.set(at.x, CASE.floor, at.z); root.rotation.y = at.turn; }
+        let root = unclasped ? null : standFor(p.category, scaled, caseMats.velvet);
+        if (unclasped) { root = layOpen(scaled, p.category); root.position.y += CASE.floor; }
+        else if (root) { const at = STAND_SPOT[p.category] ?? { x: 0, z: 0, turn: 0 }; root.position.set(at.x, CASE.floor, at.z); root.rotation.y = at.turn; }
         else {   // no stand fits: laid on the velvet floor, on its thinnest side
           root = new Group(); root.add(scaled);
           const lying = new Box3().setFromObject(scaled).getSize(new Vector3()), axes = [lying.x, lying.y, lying.z], thin = axes.indexOf(Math.min(...axes));
@@ -298,7 +303,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       scene.traverse((o: Object3D) => { const m = o as Mesh; if (m.isMesh) { m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x?.dispose()); } });
       disposables.forEach(d => d.dispose()); api.current = null;
     };
-  }, [key]);
+  }, [key, unclasped]);
 
   // configuration changes recolour live (no reload)
   useEffect(() => { api.current?.refresh(); }, [pieces]);
