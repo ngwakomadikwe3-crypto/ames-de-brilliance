@@ -4,6 +4,7 @@ import { LanguageSetting, readLanguage } from '@/components/AtelierLanguage';
 import { sameContext } from '@/lib/same-context';
 import {backgrounds,chooseBackground,useSilk,type Background} from '@/components/SilkPreference';
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
+import { quizWaiting, subscribeQuiz } from "../../lib/stone-quiz";
 import { subscribeCustomerPreferences, readCustomerDisplayName, hapticTap } from '../../lib/customer-preferences';
 import { customerAnswer } from '../../lib/same-answer';
 import dynamic from "next/dynamic";
@@ -31,6 +32,11 @@ const VideoIntro = dynamic(() => import("../../components/VideoIntro"), { ssr: f
    MAIN PAGE
    ═══════════════════════════════════════════ */
 
+/** Today's five stone questions are waiting: a small dot on the Gemstones tab until they are answered. */
+function QuizDot() {
+  const waiting = useSyncExternalStore(subscribeQuiz, quizWaiting, () => false);
+  return waiting ? <span data-quiz-dot aria-label="five new stone questions today" className="ml-1 inline-block h-1.5 w-1.5 rounded-full align-super" style={{ background: '#ffffff' }} /> : null;
+}
 const PANEL_LABELS = ["Boutique", "Chat", "Videos", "Gemstones"] as const;
 
 export default function AppPage() {
@@ -212,7 +218,7 @@ export default function AppPage() {
         {PANEL_LABELS.map((label, i) => <button key={label} type="button" data-page-tab={i}
           onClick={() => { hapticTap(); turnTo(i); }} aria-current={activePanel === i ? 'page' : undefined}
           aria-controls={`ames-page-${i}`} aria-label={label}>
-          <span className="ames-page-number" aria-hidden="true">0{i + 1}</span>{label}
+          <span className="ames-page-number" aria-hidden="true">0{i + 1}</span>{label}{i === 3 && <QuizDot />}
         </button>)}
       </nav>
       <span className="sr-only" role="status">{PANEL_LABELS[activePanel]}, page {activePanel + 1} of {PANEL_LABELS.length}</span>

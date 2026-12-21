@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAtelierLanguage } from './AtelierLanguage';
 import { BIRTHSTONES, stoneOfMonth } from '../lib/house-week';
 import { STONE_TINT } from '../lib/house-stones';
-import { QUIZ, quizScore } from '../lib/stone-quiz';
+import { PER_DAY, questionsForDay, quizDay, quizScore, readStreak, readToday, saveToday, type QuizQuestion } from '../lib/stone-quiz';
 
 const swatch = (stone: string) => ({ background: `radial-gradient(circle at 35% 30%, #ffffff, ${STONE_TINT[stone] ?? '#e8eef5'} 58%, rgba(0,0,0,.35))` });
 const setLink = (stone: string) => `/app?category=collections&creation=&stone=${encodeURIComponent(stone)}`;
@@ -25,20 +25,27 @@ function StoneCard({ month, stone, note, label }: { month: string; stone: string
   );
 }
 
+/** Know your stones: five questions a day from the bank of over a thousand, the same five for everyone that day. */
 function Quiz() {
   const { t } = useAtelierLanguage();
-  const [at, setAt] = useState(0), [answers, setAnswers] = useState<number[]>([]), [best, setBest] = useState(0);
-  useEffect(() => { try { const b = Number(localStorage.getItem('ames-quiz-best') ?? 0); if (b) queueMicrotask(() => setBest(b)); } catch {} }, []);
-  const q = QUIZ[at], picked = answers[at], done = answers.length === QUIZ.length && at === QUIZ.length - 1 && picked !== undefined;
-  const score = quizScore(answers);
+  const [day, setDay] = useState<number | null>(null), [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [at, setAt] = useState(0), [answers, setAnswers] = useState<number[]>([]), [streak, setStreak] = useState(0);
+  useEffect(() => {   // the customer's own date, so this runs in the browser only
+    const d = quizDay(), saved = readToday(d), qs = questionsForDay(d);
+    queueMicrotask(() => { setDay(d); setQuestions(qs); setAnswers(saved.answers); setStreak(readStreak(d));
+      setAt(Math.min(saved.answers.filter(a => a !== undefined).length, PER_DAY - 1)); });
+  }, []);
+  if (day === null || !questions.length) return <div className="min-h-40 rounded-2xl" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)' }} data-stone-quiz aria-busy />;
+  const q = questions[at], picked = answers[at], done = answers.filter(a => a !== undefined).length === PER_DAY;
+  const score = quizScore(answers, questions);
   const choose = (i: number) => {
     if (picked !== undefined) return;
-    const next = [...answers]; next[at] = i; setAnswers(next);
-    if (next.length === QUIZ.length) { const s = quizScore(next); if (s > best) { setBest(s); try { localStorage.setItem('ames-quiz-best', String(s)); } catch {} } }
+    const next = [...answers]; next[at] = i; setAnswers(next); saveToday(next, day);
+    if (next.filter(a => a !== undefined).length === PER_DAY) setStreak(readStreak(day));
   };
   return (
-    <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)' }} data-stone-quiz>
-      <div className="flex items-center justify-between text-[11px] opacity-85"><span>{t('Know your stones')} · {at + 1}/{QUIZ.length}</span>{best > 0 && <span>{t('Your best')}: {best}/{QUIZ.length}</span>}</div>
+    <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)' }} data-stone-quiz data-quiz-day={day}>
+      <div className="flex items-center justify-between text-[11px] opacity-85"><span>{t('Know your stones')} · {t("Today's five")} · {at + 1}/{PER_DAY}</span>{streak > 0 && <span data-quiz-streak>{t('Days in a row')}: {streak}</span>}</div>
       <p className="mt-2 text-[16px]" style={{ fontFamily: 'var(--font-satoshi)' }}>{t(q.question)}</p>
       <div className="mt-3 grid gap-2">
         {q.choices.map((c, i) => {
@@ -50,10 +57,10 @@ function Quiz() {
         })}
       </div>
       {picked !== undefined && <p className="mt-3 text-[12px]" role="status">{t(picked === q.answer ? 'Right.' : 'Not quite.')} {t(q.why)}</p>}
-      <div className="mt-3 flex justify-end gap-2">
-        {picked !== undefined && at < QUIZ.length - 1 && <button type="button" onClick={() => setAt(at + 1)} className="min-h-10 rounded-full px-5 text-[13px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Next')}</button>}
-        {done && <><p className="mr-auto self-center text-[13px]" data-quiz-score>{t('You scored')} {score}/{QUIZ.length}</p>
-          <button type="button" onClick={() => { setAt(0); setAnswers([]); }} className="min-h-10 rounded-full px-5 text-[13px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Try again')}</button></>}
+      <div className="mt-3 flex items-center justify-end gap-2">
+        {at > 0 && <button type="button" onClick={() => setAt(at - 1)} className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }}>{t('Back')}</button>}
+        {picked !== undefined && at < PER_DAY - 1 && <button type="button" onClick={() => setAt(at + 1)} className="min-h-10 rounded-full px-5 text-[13px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Next')}</button>}
+        {done && at === PER_DAY - 1 && <p className="mr-auto self-center text-[13px]" data-quiz-score>{t('You scored')} {score}/{PER_DAY} {t('today')}. {t('Five new questions tomorrow.')}</p>}
       </div>
     </div>
   );
