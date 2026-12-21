@@ -27,22 +27,44 @@ export const METAL_COLOURS: Record<string, string> = {
 };
 export const ACCENT_COLOURS = STONE_COLOURS;
 
-/** A watch's bracelet laid open and flat on the silk, as the 3D viewer's Unclasp lays it (PhysicalStudioModel): each
- *  link at its place in the flat line (ames_flat_x, or its order × pitch), all facing the same way. false: no links. */
-function unclasp(piece: Object3D): boolean {
-  let info: { links: number; pitch: number; lay?: string } | null = null; const links: Object3D[] = [];
-  piece.traverse(o => { const b = o.userData.ames_bracelet; if (b && typeof b.pitch === 'number') info = b; if (typeof o.userData.ames_link === 'number') links.push(o); });
-  const b = info as { links: number; pitch: number; lay?: string } | null;
+/** A piece built link by link (a watch's bracelet, a necklace, a tennis bracelet) set down unclasped, as the 3D viewer's
+ *  Unclasp opens it (PhysicalStudioModel): the clasp parted and each hinge eased from its closed bend towards straight,
+ *  the ends by the clasp first, every link keeping hold of its neighbour. amount 1 lays the line out straight; less
+ *  leaves it an open curve, as a long chain is laid on a tray. false: the piece has no links. */
+function unclasp(piece: Object3D, amount = 1): boolean {
+  let found: { links: number; pitch: number; lay?: string } | null = null;
+  const links: { object: Object3D; order: number; p: Vector3; q: Quaternion }[] = [];
+  piece.traverse(o => { const b = o.userData.ames_bracelet; if (b && typeof b.pitch === 'number') found = b;
+    if (typeof o.userData.ames_link === 'number') links.push({ object: o, order: o.userData.ames_link, p: o.position.clone(), q: o.quaternion.clone() }); });
+  const b = found as { links: number; pitch: number; lay?: string } | null;
   if (!b || links.length !== b.links) return false;
   const hang = b.lay === 'hang', half = (b.links - 1) / 2;
-  const q = hang ? new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0))) : new Quaternion();
-  for (const l of links) { const at = l.userData.ames_flat_x; l.position.set((hang ? -1 : 1) * (typeof at === 'number' ? at : (l.userData.ames_link - half) * b.pitch), 0, 0); l.quaternion.copy(q); }
+  const flatQ = hang ? new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0))) : new Quaternion();
+  const flatP = links.map(l => { const at = l.object.userData.ames_flat_x; return new Vector3((hang ? -1 : 1) * (typeof at === 'number' ? at : (l.order - half) * b.pitch), 0, 0); });
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const chain = links.map((_, k) => k).sort((x, y) => links[x].order - links[y].order);
+  const headAt = links.findIndex(l => /head/i.test(l.object.name)), rootAt = headAt >= 0 ? chain.indexOf(headAt) : Math.floor(chain.length / 2), root = chain[rootAt];
+  const rel = (pp: Vector3, pq: Quaternion, cp: Vector3, cq: Quaternion) => { const inv = pq.clone().invert(); return { q: inv.clone().multiply(cq), p: cp.clone().sub(pp).applyQuaternion(inv) }; };
+  const steps: { i: number; parent: number; hops: number; c: { q: Quaternion; p: Vector3 }; f: { q: Quaternion; p: Vector3 } }[] = [];
+  for (const dir of [1, -1]) for (let k = rootAt + dir, hops = 1; k >= 0 && k < chain.length; k += dir, hops++) {
+    const i = chain[k], parent = chain[k - dir];
+    steps.push({ i, parent, hops, c: rel(links[parent].p, links[parent].q, links[i].p, links[i].q), f: rel(flatP[parent], flatQ, flatP[i], flatQ) });
+  }
+  const reach = Math.max(1, ...steps.map(x => x.hops)), place = links.map(() => ({ p: new Vector3(), q: new Quaternion() }));
+  const e = ease(Math.min(1, Math.max(0, amount)));
+  place[root].p.lerpVectors(links[root].p, flatP[root], e); place[root].q.slerpQuaternions(links[root].q, flatQ, e);
+  for (const x of steps) {
+    const t = ease(Math.min(1, Math.max(0, amount * 1.5 - 0.5 * (1 - x.hops / reach)))), pa = place[x.parent];
+    const q = new Quaternion().slerpQuaternions(x.c.q, x.f.q, t), pos = new Vector3().lerpVectors(x.c.p, x.f.p, t);
+    place[x.i].q.copy(pa.q).multiply(q); place[x.i].p.copy(pos).applyQuaternion(pa.q).add(pa.p);
+  }
+  links.forEach((l, k) => { l.object.position.copy(place[k].p); l.object.quaternion.copy(place[k].q); });
   piece.updateMatrixWorld(true);
   return true;
 }
+/** How far each kind is laid open in a collection: the watch straight across the front, a long chain left an open curve. */
+const OPEN: Record<string, number> = { watch: 1, necklace: 0.42, bracelet: 0.25 };
 
-/** The plane a necklace's chain makes (modelled as worn, the loop tilted round a neck): the rotation that lays it flat,
- *  its front, where the pendant hangs, towards the viewer. From the spread of its points (the axis they vary least along). */
 /** World points of an object's meshes (a few hundred per mesh), for its shape. */
 function pointsOf(obj: Object3D): Vector3[] {
   const pts: Vector3[] = [], v = new Vector3();
@@ -203,17 +225,18 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         const size = new Box3().setFromObject(piece).getSize(new Vector3());
         if (Math.max(size.x, size.y, size.z) < 2) root.scale.setScalar(1000);
         // a watch lies open, its bracelet unclasped and laid out flat beside the other pieces (owner, 21 Dec 2026)
-        const open = p.category === 'watch' && unclasp(piece);
+        const open = p.category in OPEN && unclasp(piece, OPEN[p.category]);
         if (open) root.updateMatrixWorld(true);
         const lying = open ? new Box3().setFromObject(piece).getSize(new Vector3()) : size;
-        if (p.category === 'watch' && !open) {
+        if (p.category === 'watch' && !open) {   // a watch without links stands on its bracelet
           let head: Object3D | undefined;
           piece.traverse(o => { if (o.name.replace(/_/g, ' ') === 'Watch head') head = o; });
           const loop = fitLoop(piece, head ? { up: head.getWorldPosition(new Vector3()) } : undefined);
           root.quaternion.setFromUnitVectors(loop.up.clone().normalize(), new Vector3(0, 1, 0));
         } else {
-          if (p.category === 'necklace') root.quaternion.copy(layFlat(piece));
-          const axes = [lying.x, lying.y, lying.z], thin = p.category === 'necklace' ? 1 : axes.indexOf(Math.min(...axes));
+          const curve = open && OPEN[p.category] < 1;   // an open curve lies on its own plane
+          if (p.category === 'necklace' || curve) root.quaternion.copy(layFlat(piece));
+          const axes = [lying.x, lying.y, lying.z], thin = p.category === 'necklace' || curve ? 1 : axes.indexOf(Math.min(...axes));
           if (thin === 2) root.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
           else if (thin === 0) root.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
         }

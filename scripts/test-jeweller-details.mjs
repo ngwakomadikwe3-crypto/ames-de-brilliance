@@ -29,9 +29,10 @@ test('a watch on leather comes in any of the leather colours, offered only with 
   }
 });
 
-test('in a collection the watch lies open and the necklace flat', () => {
+test('in a collection every link piece lies unclasped: the watch flat, chains as open curves', () => {
   const s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
-  assert.match(s, /function unclasp\(/); assert.match(s, /p\.category === 'watch' && unclasp\(piece\)/);
+  assert.match(s, /function unclasp\(piece: Object3D, amount = 1\)/); assert.match(s, /p\.category in OPEN && unclasp\(piece, OPEN\[p\.category\]\)/);
+  assert.match(s, /const OPEN: Record<string, number> = \{ watch: 1, necklace: [0-9.]+, bracelet: [0-9.]+ \}/, 'watch, necklace and link bracelet all laid unclasped');
   assert.match(s, /function layFlat\(/); assert.match(s, /root\.quaternion\.copy\(layFlat\(piece\)\)/);
 });
 
