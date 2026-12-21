@@ -5,20 +5,20 @@
 // Every stand is measured from its own piece (millimetres, y up, +z toward the viewer), so any design in a customer's
 // own collection gets a stand that fits it. Each builder returns a group standing on y = 0, centred on x = z = 0.
 import {
-  Box3, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Matrix4, Mesh,
+  Box3, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, TubeGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Matrix4, Mesh,
   MeshPhysicalMaterial, PlaneGeometry, Quaternion, Shape, ShapeGeometry, SRGBColorSpace, Vector3, type Object3D,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { fitLoop } from './ar/model-fit';
 
 /** The case, in millimetres: room for a neck form at the back, a plaque and a cone either side, the watch in front. */
-export const CASE = { w: 360, d: 236, h: 40, wall: 10, floor: 12, lid: 26, open: 1.86 } as const;
+export const CASE = { w: 430, d: 252, h: 42, wall: 10, floor: 12, lid: 26, open: 1.86 } as const;
 /** Where each stand stands on the velvet floor (x right, z toward the viewer). */
 export const STAND_SPOT: Record<string, { x: number; z: number; turn: number }> = {
   // the neck form in the middle at the back, the plaque and the cone turned a little toward it, the watch at the front
   // right on a slant so the pendant stays in view, a ring at the front left
-  necklace: { x: 0, z: -36, turn: 0 }, earrings: { x: -124, z: -24, turn: 0.32 }, bracelet: { x: 124, z: -24, turn: -0.32 },
-  watch: { x: 84, z: 64, turn: -0.3 }, ring: { x: -96, z: 66, turn: 0.2 },
+  necklace: { x: 0, z: -40, turn: 0 }, earrings: { x: -158, z: -30, turn: 0.32 }, bracelet: { x: 170, z: -46, turn: Math.PI / 2 + 0.32 },
+  watch: { x: 82, z: 72, turn: -0.26 }, ring: { x: -128, z: 74, turn: 0.2 },
 };
 
 export interface CaseTone { velvet: string; sheen: string; shell: string; lining: string; swatch: string }
@@ -62,6 +62,7 @@ export function caseMaterials(): CaseMaterials {
   const liningCanvas = document.createElement('canvas'); liningCanvas.width = 1024; liningCanvas.height = Math.round(1024 * (CASE.d - 2 * CASE.wall - 8) / (CASE.w - 2 * CASE.wall - 8));
   const liningMap = new CanvasTexture(liningCanvas); liningMap.colorSpace = SRGBColorSpace; liningMap.anisotropy = 4;
   const lining = new MeshPhysicalMaterial({ map: liningMap, roughness: 0.34, sheen: 0.5, sheenRoughness: 0.28, sheenColor: new Color('#ffffff'), envMapIntensity: 0.25 });
+  velvet.name = 'AMES velvet'; shell.name = 'AMES lacquer'; lining.name = 'AMES lining';   // the photograph's renderer finds them by name
   return { velvet, shell, lining, liningCanvas, liningMap };
 }
 
@@ -124,6 +125,20 @@ export function buildCase(m: CaseMaterials): { group: Group; lid: Group } {
   const lidShell = new Mesh(lidGeo, m.shell); lidShell.castShadow = true; lidShell.receiveShadow = true; lid.add(lidShell);
   const liningGeo = new PlaneGeometry(w - 2 * wall - 8, d - 2 * wall - 8); liningGeo.rotateX(Math.PI / 2); liningGeo.translate(0, -0.4, d / 2);
   const lining = new Mesh(liningGeo, m.lining); lining.receiveShadow = true; lid.add(lining);
+  // a real case's hardware, as in the photographs: two barrel hinges on the back edge, a polished clasp at the front,
+  // piping where the velvet tray meets the walls
+  const chrome = new MeshPhysicalMaterial({ color: '#e4e6e8', metalness: 1, roughness: 0.14, name: 'AMES hinge metal' });
+  for (const x of [-110, 110]) {
+    const hingeGeo = new CylinderGeometry(4.2, 4.2, 34, 32); hingeGeo.rotateZ(Math.PI / 2);
+    const hinge = new Mesh(hingeGeo, chrome); hinge.position.set(x, h + 1.5, -d / 2 - 2.6); hinge.castShadow = true; group.add(hinge);
+  }
+  const claspGeo = new RoundedBoxGeometry(26, 12, 3.2, 3, 1.2), clasp = new Mesh(claspGeo, chrome);
+  clasp.position.set(0, h - 9, d / 2 + 1.6); group.add(clasp);
+  const iw = (w - 2 * wall) / 2 - 1.2, id = (d - 2 * wall) / 2 - 1.2, pr = 6, path: Vector3[] = [];
+  for (const [cx, cz, a0] of [[iw - pr, id - pr, 0], [-(iw - pr), id - pr, 90], [-(iw - pr), -(id - pr), 180], [iw - pr, -(id - pr), 270]] as const)
+    for (let k = 0; k < 7; k++) { const a = ((a0 + 15 * k) * Math.PI) / 180; path.push(new Vector3(cx + pr * Math.cos(a), floor + 1.3, cz + pr * Math.sin(a))); }
+  const pipeGeo = new TubeGeometry(new CatmullRomCurve3(path, true, 'centripetal'), 240, 1.3, 8, true), pipe = new Mesh(pipeGeo, m.shell);
+  pipe.name = 'Piping'; group.add(pipe);
   return { group, lid };
 }
 
@@ -196,14 +211,16 @@ export function neckBust(piece: Object3D, velvet: MeshPhysicalMaterial): Group {
 interface Bust { section(y: number): { rx: number; rz: number; zc: number; square: number }; base: number; neckBase: number; top: number }
 function displayBust(scale: number): Bust {
   // a jeweller's display bust: a long slim neck, shoulders that slope away quickly, a flat chest below
-  const neckRx = 31 * scale, neckRz = 28 * scale, shoulderRx = 92 * scale, chestRz = 44 * scale;
-  const base = 8 * scale, neckBase = 124 * scale, top = 190 * scale, slope = 64 * scale;
+  const neckRx = 33 * scale, neckRz = 30 * scale, shoulderRx = 110 * scale, chestRz = 58 * scale;
+  const base = 8 * scale, neckBase = 124 * scale, top = 194 * scale, slope = 34 * scale;
   return { base, neckBase, top, section(y: number) {
     if (y >= neckBase) { const t = Math.min(1, (y - neckBase) / (top - neckBase)); return { rx: neckRx * (1 - 0.05 * t), rz: neckRz * (1 - 0.04 * t), zc: -2 * scale * t, square: 0 }; }
     // the shoulder line falls away from the neck almost straight, as the trapezius does, rounding at the shoulder's point;
     // below it the body narrows a little toward the foot, as a bust cut at the arms does
-    const u = Math.min(1, (neckBase - y) / slope), e = 1 - (1 - u) ** 1.7;
-    const below = Math.max(0, (neckBase - slope - y) / Math.max(1, neckBase - slope - base));
+    // the shoulder line falls gently from the neck (the trapezius, about 25 degrees), rounds over the shoulder's point,
+    // and the bust is cut almost straight down at the arms, narrowing a touch to its foot
+    const u = Math.max(0, (neckBase - y) / slope), e = u < 0.75 ? u : 0.75 + 0.25 * (1 - (1 - Math.min(1, (u - 0.75) / 0.5)) ** 2);
+    const shoulderY = neckBase - slope * 1.25, below = Math.max(0, (shoulderY - y) / Math.max(1, shoulderY - base));
     const low = Math.max(0, (base + 14 * scale - y) / (14 * scale)) + 0.9 * below;
     // a round neck, a squarer body: the chest flattens and the shoulders square off as they widen
     return { rx: (neckRx + (shoulderRx - neckRx) * e) * (1 - 0.05 * low), rz: (neckRz + (chestRz - neckRz) * e) * (1 - 0.06 * low), zc: 7 * scale * e, square: e };
@@ -227,7 +244,7 @@ function restingLoop(b: Bust, length: number, samples = 360) {
   // neck on the shoulders; so the drop grows with the square of the distance forward from the back of the neck
   const yb = b.neckBase + 1, zb = onBust(b, yb, Math.PI).z, span = Math.max(1, onBust(b, b.base + 20, 0).z - zb);
   const at = (t: number, th: number) => {
-    const g = (y: number) => y - yb + t * span * Math.max(0, (onBust(b, y, th).z - zb) / span) ** 2.2;
+    const g = (y: number) => y - yb + t * span * Math.max(0, (onBust(b, y, th).z - zb) / span) ** 3;
     let hi = b.top, lo = b.base + 2;
     if (g(lo) > 0) return onBust(b, lo, th);                       // past the foot of the bust: held at its foot
     for (let i = 0; i < 40; i++) { const mid = (hi + lo) / 2; if (g(mid) > 0) hi = mid; else lo = mid; }
@@ -239,6 +256,37 @@ function restingLoop(b: Bust, length: number, samples = 360) {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (len(loop(mid)) < length) lo = mid; else hi = mid; }
   const pts = loop((lo + hi) / 2);
   return { pts, length: len(pts), shortest: len(loop(0)), longest: len(loop(8)) };
+}
+
+/** Let a chain settle on the bust as a real one does: a loop of beads of its exact length, pulled down by gravity,
+ *  each bead kept outside the bust (it may hang free in front of it) and a bead's length from its neighbours. Starts
+ *  from the resting loop and returns where it comes to rest, with the bust's outward normal at each bead. */
+function settleChain(b: Bust, start: { p: Vector3; th: number }[], length: number): { p: Vector3; th: number }[] {
+  const n = start.length, rest = length / n, P = start.map(q => q.p.clone()), prev = P.map(p => p.clone()), g = 0.04;
+  const inside = (x: number, y: number, z: number) => {
+    if (y > b.top + 1 || y < b.base) return 2;
+    const s = b.section(y), k = 2 * (1 + 0.55 * s.square); return Math.abs(x / s.rx) ** k + Math.abs((z - s.zc) / s.rz) ** k;
+  };
+  const keepOut = (p: Vector3) => {
+    const f = inside(p.x, p.y, p.z); if (f >= 1) return;
+    // out by the shorter way: sideways at this height, or up (over a gentle shoulder, up is nearly always shorter)
+    const s = b.section(p.y), k = 2 * (1 + 0.55 * s.square), m = f > 1e-6 ? f ** (-1 / k) : 1.001;
+    const side = new Vector3(p.x * m, p.y, s.zc + (p.z - s.zc) * m);
+    let lo = p.y, hi = b.top + 1.5;
+    for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (inside(p.x, mid, p.z) < 1) lo = mid; else hi = mid; }
+    if (hi - p.y < side.distanceTo(p)) p.y = hi; else p.copy(side);
+  };
+  for (let step = 0; step < 700; step++) {
+    for (let i = 0; i < n; i++) { const v = P[i].clone().sub(prev[i]).multiplyScalar(0.9); prev[i].copy(P[i]); P[i].add(v); P[i].y -= g; }
+    for (let it = 0; it < 32; it++) {   // a chain does not stretch: many passes, so every link keeps its length
+      for (let i = 0; i < n; i++) {
+        const a = P[i], c = P[(i + 1) % n], d = c.clone().sub(a), len = d.length() || 1e-6, fix = d.multiplyScalar((len - rest) / len / 2);
+        a.add(fix); c.sub(fix);
+      }
+      for (const p of P) { keepOut(p); if (p.y < b.base + 1) p.y = b.base + 1; }
+    }
+  }
+  return P.map(p => { const s = b.section(p.y); return { p, th: Math.atan2(p.x / s.rx, (p.z - s.zc) / s.rz) }; });
 }
 
 /** A piece's links in order, with the gap from each to the next (the last closing the loop) and how far each link's
@@ -303,12 +351,17 @@ export function drapedNecklace(piece: Object3D, velvet: MeshPhysicalMaterial): G
   const L = linksOf(hold); if (!L) return null;
   const lift = L.lift[Math.floor(L.lift.length / 2)], chain = L.chain - 2 * Math.PI * lift;   // the surface loop runs inside the links' centres
   // a bust the chain fits: a short chain still clears the neck, a long one still reaches the chest
-  let scale = 1, b = displayBust(scale), rest = restingLoop(b, chain);
-  if (chain < rest.shortest * 1.04 || chain > rest.longest * 0.98) {
-    scale = chain < rest.shortest * 1.04 ? chain / (rest.shortest * 1.1) : chain / (rest.longest * 0.9);
-    b = displayBust(scale); rest = restingLoop(b, chain);
-  }
-  layOnLoop(L, rest.pts.map(q => ({ p: q.p, n: bustNormal(b, q.p.y, q.th) })), 0, new Vector3(0, 1, 0));
+  // and a chain must be shorter than the bust is round at the shoulders, or it would slip off, as on a person
+  const round = (bb: Bust) => { const y = bb.neckBase - 50 * (bb.neckBase / 124); let l = 0; for (let i = 0; i < 240; i++) l += onBust(bb, y, (i / 240) * 2 * Math.PI).distanceTo(onBust(bb, y, ((i + 1) / 240) * 2 * Math.PI)); return l; };
+  let scale = 1, b = displayBust(scale);
+  scale = Math.max(1, (chain * 1.12) / round(b)); b = displayBust(scale);
+  let rest = restingLoop(b, chain);
+  if (chain < rest.shortest * 1.04) { scale = chain / (rest.shortest * 1.1); b = displayBust(scale); rest = restingLoop(b, chain); }
+  // from the resting loop, settled as a real chain settles (round the back, it may re-centre: start from the back bead)
+  const settled = settleChain(b, rest.pts, chain);
+  let back = 0; settled.forEach((q, i) => { if (Math.abs(q.p.x) < 6 && q.p.z < settled[back].p.z) back = i; });
+  const loop = [...settled.slice(back), ...settled.slice(0, back)];
+  layOnLoop(L, loop.map(q => ({ p: q.p, n: bustNormal(b, Math.min(b.top, Math.max(b.base, q.p.y)), q.th) })), 0, new Vector3(0, 1, 0));
   hold.updateMatrixWorld(true);
   // the bust itself, from the same sections the chain was laid on, so the two meet exactly
   const seg = 72, rows = 96, pos: number[] = [], idx: number[] = [];
@@ -361,31 +414,6 @@ function wrappedWatch(piece: Object3D, velvet: MeshPhysicalMaterial): Group | nu
   return out;
 }
 
-/** A link bracelet round a velvet cone: a true circle as long as the bracelet, where the cone is that wide. */
-function coneBracelet(piece: Object3D, velvet: MeshPhysicalMaterial): Group | null {
-  const hold = holder(piece);
-  const L = linksOf(hold); if (!L) return null;
-  const band = [...L.lift].sort((a, b) => a - b)[Math.floor(L.lift.length / 2)];
-  const H = 96, foot = 6, at = 46;   // the cone's height, its plinth, where the bracelet rests
-  const rc = L.chain / (2 * Math.PI) - band;                       // the cone's radius under the links
-  const rb = rc + (rc * 0.55 * at) / H, rt = rb - rc * 0.55;       // a slope a bracelet slides down and stops on
-  const slope = Math.atan2(rb - rt, H), seg = 180;
-  const loop: LoopPoint[] = Array.from({ length: seg }, (_, i) => {
-    const ph = -Math.PI / 2 + (2 * Math.PI * i) / seg;   // from the back, round
-    const d = new Vector3(Math.cos(ph), 0, Math.sin(ph));
-    return { p: d.clone().multiplyScalar(rc).setY(foot + at), n: d.clone().multiplyScalar(Math.cos(slope)).setY(Math.sin(slope)).normalize() };
-  });
-  layOnLoop(L, loop, 0, new Vector3(0, -1, 0));
-  const coneGeo = new CylinderGeometry(rt, rb, H, 72, 1); coneGeo.translate(0, H / 2 + foot, 0);
-  const cone = new Mesh(coneGeo, velvet); cone.castShadow = true; cone.receiveShadow = true; cone.name = 'Bracelet cone';
-  const tipGeo = new CapsuleGeometry(rt, 0.1, 6, 32); tipGeo.scale(1, 0.45, 1); tipGeo.translate(0, H + foot, 0);
-  const tip = new Mesh(tipGeo, velvet); tip.castShadow = true;
-  const baseGeo = new CylinderGeometry(rb + 3, rb + 5, foot, 72); baseGeo.translate(0, foot / 2, 0);
-  const base = new Mesh(baseGeo, velvet); base.castShadow = true; base.receiveShadow = true;
-  const stand = new Group(); stand.add(hold, cone, tip, base);
-  const out = new Group(); out.add(stand); out.updateMatrixWorld(true);
-  return out;
-}
 
 /** The watch closed round a velvet pillow, its head on top. */
 export function watchPillow(piece: Object3D, velvet: MeshPhysicalMaterial): Group {
@@ -400,6 +428,95 @@ export function watchPillow(piece: Object3D, velvet: MeshPhysicalMaterial): Grou
   const pillow = new Mesh(pillowGeo, velvet); pillow.castShadow = true; pillow.receiveShadow = true; pillow.name = 'Watch pillow';
   const stand = new Group(); stand.add(spin, pillow);
   return settle(stand, pillow);   // the pillow rests on the velvet; the bracelet under it presses into the floor
+}
+
+/** A rounded-square section (centred, from the bottom round), its outward normals: for the watch pillow and the bracelet bar. */
+function roundSection(a: number, aspect: number, power: number, seg: number, from = -Math.PI / 2): LoopPoint[] {
+  return Array.from({ length: seg }, (_, i) => {
+    const th = from - (2 * Math.PI * i) / seg;
+    const at = (t: number) => new Vector3(0, aspect * a * Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** power, a * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** power);
+    const tan = at(th + 0.002).sub(at(th - 0.002)), p = at(th), n = new Vector3(0, -tan.z, tan.y).normalize();
+    if (n.dot(p) < 0) n.negate();
+    return { p, n };
+  });
+}
+/** A velvet bolster along x with that section, its ends rounding off. */
+function bolster(section: LoopPoint[], length: number, velvet: MeshPhysicalMaterial, name: string) {
+  const seg = section.length, rows = 56, R = Math.min(length / 2, Math.max(...section.map(q => Math.abs(q.p.z))) * 0.9), pos: number[] = [], idx: number[] = [];
+  for (let r = 0; r <= rows; r++) {
+    const x = -length / 2 + (length * r) / rows, over = Math.max(0, Math.abs(x) - (length / 2 - R)), f = Math.sqrt(Math.max(0.0004, 1 - (over / R) ** 2));
+    for (let k = 0; k <= seg; k++) { const q = section[k % seg].p; pos.push(x, q.y * f, q.z * f); }
+  }
+  for (let r = 0; r < rows; r++) for (let k = 0; k < seg; k++) { const p0 = r * (seg + 1) + k, p1 = p0 + seg + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
+  const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new Mesh(geo, velvet); m.castShadow = true; m.receiveShadow = true; m.name = name;
+  // which way round the section runs decides the faces' side: flip if the first face looks inward
+  const a = new Vector3().fromBufferAttribute(geo.getAttribute('position') as never, idx[0]), b = new Vector3().fromBufferAttribute(geo.getAttribute('position') as never, idx[1]), c = new Vector3().fromBufferAttribute(geo.getAttribute('position') as never, idx[2]);
+  const n = new Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)); if (n.dot(new Vector3(0, a.y, a.z)) < 0) { geo.setIndex(idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); geo.computeVertexNormals(); }
+  return m;
+}
+
+/** A jeweller's bracelet bar: a velvet bolster held between two velvet uprights on a velvet foot. A bangle or cuff
+ *  hangs from it, its inside resting on the bar's top; a link bracelet wraps a bolster made to its length, clasp below. */
+export function braceletBar(piece: Object3D, velvet: MeshPhysicalMaterial): Group {
+  const hold = holder(piece), L = linksOf(hold);
+  let bar: Mesh, length: number, low: number;
+  if (L) {
+    const band = [...L.lift].sort((x, y) => x - y)[Math.floor(L.lift.length / 2)];
+    let lo = 4, hi = 60;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (loopLength(lifted(roundSection(mid, 1, 0.86, 160), band)) < L.chain) lo = mid; else hi = mid; }
+    const a = (lo + hi) / 2, section = roundSection(a, 1, 0.86, 160);
+    layOnLoop(L, section, 0, new Vector3(1, 0, 0));
+    length = Math.max(new Box3().setFromObject(hold).getSize(new Vector3()).x + 64, 96);
+    bar = bolster(section, length, velvet, 'Bracelet bar'); low = -a - 2 * band;
+  } else {
+    const fit = fitLoop(hold);
+    const basis = new Matrix4().makeBasis(fit.axis, fit.up, new Vector3().crossVectors(fit.axis, fit.up).normalize());
+    const turn = new Quaternion().setFromRotationMatrix(basis).invert();
+    const r = Math.min(13, fit.innerUp * 0.42), spin = new Group(); spin.add(hold); spin.quaternion.copy(turn);
+    spin.position.copy(fit.centre.clone().applyQuaternion(turn).negate()).add(new Vector3(0, r - fit.innerUp + 0.4, 0));   // its inside resting on the bar
+    const section = roundSection(r, 1, 1, 96); length = Math.max(fit.width + 70, 96);
+    bar = bolster(section, length, velvet, 'Bracelet bar');
+    const s = new Group(); s.add(spin); s.updateMatrixWorld(true); low = new Box3().setFromObject(s).min.y;
+    hold.userData.amesSpin = spin;
+  }
+  const stand = new Group(); stand.add((hold.userData.amesSpin as Group | undefined) ?? hold, bar);
+  delete hold.userData.amesSpin;
+  const footTop = low - 10, post = -footTop, ph = post + 4;
+  {   // one upright, at the bar's far end: the bar runs away from the viewer, so the bracelet hangs face-on
+    const upGeo = new RoundedBoxGeometry(14, ph, 24, 3, 5); const up = new Mesh(upGeo, velvet);
+    up.position.set(length / 2 + 5, footTop + ph / 2, 0); up.castShadow = true; up.receiveShadow = true; stand.add(up);
+  }
+  const footGeo = new RoundedBoxGeometry(length * 0.62, 7, 44, 3, 3), foot = new Mesh(footGeo, velvet);
+  foot.position.set(length * 0.22, footTop - 3.5, 0); foot.castShadow = true; foot.receiveShadow = true; stand.add(foot);
+  return settle(stand, foot);
+}
+
+/** The case's ring cushion: two velvet rolls pressed together, a slit between them along the front. Every case has one;
+ *  a set's ring stands in it (ringInCushion), and without one it waits empty, as in a real case. */
+export const RING_CUSHION = { w: 62, h: 30, d: 34 } as const;
+export function ringCushion(velvet: MeshPhysicalMaterial): Group {
+  const g = new Group(); g.name = 'Ring cushion';
+  for (const side of [-1, 1]) {
+    const geo = new CapsuleGeometry(RING_CUSHION.d / 4, RING_CUSHION.w - RING_CUSHION.d / 2, 8, 32); geo.rotateZ(Math.PI / 2); geo.scale(1, (RING_CUSHION.h / 2) / (RING_CUSHION.d / 4), 1);
+    const roll = new Mesh(geo, velvet); roll.position.set(0, RING_CUSHION.h / 2, side * (RING_CUSHION.d / 4 + 0.35)); roll.castShadow = true; roll.receiveShadow = true; g.add(roll);
+  }
+  const trayGeo = new RoundedBoxGeometry(RING_CUSHION.w + 8, 6, RING_CUSHION.d + 8, 3, 3), tray = new Mesh(trayGeo, velvet);
+  tray.position.y = 3; tray.receiveShadow = true; g.add(tray);
+  g.children.forEach(c => { if (c !== tray) c.position.y += 4; });
+  return g;
+}
+/** A ring set in the cushion's slit: face toward the viewer, its stone up, its lower part held in the velvet. */
+export function ringInCushion(piece: Object3D): Group {
+  const hold = holder(piece), fit = fitLoop(hold);
+  const axis = fit.axis.clone().normalize(), up = fit.up.clone().normalize();
+  const basis = new Matrix4().makeBasis(new Vector3().crossVectors(up, axis).normalize(), up, axis);   // the ring's axis toward the viewer
+  const turn = new Quaternion().setFromRotationMatrix(basis).invert();
+  const spin = new Group(); spin.add(hold); spin.quaternion.copy(turn);
+  const centre = fit.centre.clone().applyQuaternion(turn);
+  spin.position.set(-centre.x, 4 + RING_CUSHION.h - 3 + fit.innerUp * 0.55 - centre.y, -centre.z);
+  const out = new Group(); out.add(spin); out.updateMatrixWorld(true);
+  return out;
 }
 
 /** A bracelet or bangle, or a ring, down a velvet cone: it comes to rest where the cone is as wide as it is inside. */
@@ -453,9 +570,12 @@ export function standFor(category: string, piece: Object3D, velvet: MeshPhysical
   try {
     if (category === 'necklace') return drapedNecklace(piece, velvet) ?? neckBust(piece, velvet);
     if (category === 'watch') return wrappedWatch(piece, velvet) ?? watchPillow(piece, velvet);
-    if (category === 'bracelet') return coneBracelet(piece, velvet) ?? loopCone(piece, velvet);
-    if (category === 'ring') return loopCone(piece, velvet, true);
+    if (category === 'bracelet') return braceletBar(piece, velvet);
+    if (category === 'ring') return ringInCushion(piece);
     if (category === 'earrings') return earringPlaque(piece, velvet);
   } catch { /* an unusual model: laid on the velvet instead */ }
   return null;
 }
+
+/** For the tests: the bust and the chain's settling, on their own. */
+export const __bust = { displayBust, restingLoop, settleChain, onBust };

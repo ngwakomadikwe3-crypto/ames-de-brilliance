@@ -33,7 +33,7 @@ test('a collection is a boutique case: each piece on its own stand, every stone 
   const s = readFileSync('src/components/CollectionScene.tsx', 'utf8'), stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
   assert.match(s, /buildCase\(caseMats\)/, 'the velvet case'); assert.match(s, /box\.lid\.rotation\.x = -CASE\.open/, 'its lid lifts as the set opens');
   assert.match(s, /standFor\(p\.category, scaled, caseMats\.velvet\)/, 'each piece on its stand');
-  for (const f of ['drapedNecklace', 'wrappedWatch', 'coneBracelet', 'earringPlaque']) assert.match(stands, new RegExp(`function ${f}\\(`), f);
+  for (const f of ['drapedNecklace', 'wrappedWatch', 'braceletBar', 'earringPlaque', 'ringCushion', 'ringInCushion', 'settleChain']) assert.match(stands, new RegExp(`function ${f}\\(`), f);
   assert.match(stands, /layOnLoop\(L, /, 'linked pieces laid link by link on their stands');
   assert.match(s, /sparkleMaterial\(mesh\.geometry, studio/, 'the Chat diamond\'s facet tracing on every stone');
   assert.match(s, /compileAsync\(root, camera, scene\)/, 'shaders compiled before a piece appears');
@@ -58,4 +58,25 @@ test('the visitor chooses the case colour, and can see the set unclasped', () =>
   assert.match(v, /<CaseSwatches \/>/); assert.match(v, /chooseCaseColour\(chosen === c \? null : c\)/, 'tap again: back to matching the silk');
   assert.match(s, /CASE_COLOURS\[caseNow\.current \?\? SILK_CASE\[b\]/);
   assert.match(v, /data-unclasp-toggle/); assert.match(s, /root = layOpen\(scaled, p\.category\)/);
+});
+
+test('a necklace settles on the bust as a real chain does: on the shoulders, never slipping off or stretching', async () => {
+  const { __bust } = await import('../src/lib/boutique-stands.ts');
+  const b = __bust.displayBust(1);
+  for (const chain of [410, 440]) {
+    const s = __bust.settleChain(b, __bust.restingLoop(b, chain).pts, chain);
+    const ys = s.map(q => q.p.y); let len = 0; for (let i = 0; i < s.length; i++) len += s[i].p.distanceTo(s[(i + 1) % s.length].p);
+    assert.ok(Math.max(...ys) > b.neckBase - 6, `${chain}: the back rests at the base of the neck`);
+    assert.ok(Math.min(...ys) > b.base + 25, `${chain}: the front lies on the chest, not the foot`);
+    assert.ok(len < chain * 1.08, `${chain}: the chain keeps its length (${len.toFixed(0)})`);
+  }
+});
+
+test('the house collections lead with their photographs, and every piece can be looked at closer', () => {
+  const v = readFileSync('src/components/CollectionView.tsx', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
+  assert.match(v, /PHOTOGRAPHED = new Set\(\['the-house-suite', 'the-everyday-suite'\]\)/);
+  assert.match(v, /lookOf\(designs, resolved\) === houseLook/, 'only the set as photographed shows the photograph');
+  assert.match(v, /data-turn-3d/); assert.match(v, /function CollectionPhoto\(/); assert.match(v, /touchAction: 'pan-y'/, 'a finger can still scroll the page');
+  assert.match(s, /setFocus\(pick\(e\.clientX, e\.clientY\)\)/, 'hover looks closer in 3D'); assert.match(s, /onFocusRef\.current\?\.\(code\)/);
+  assert.match(s, /ringCushion\(caseMats\.velvet\)/, 'every case has its ring cushion');
 });

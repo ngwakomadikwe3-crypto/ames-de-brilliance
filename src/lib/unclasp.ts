@@ -67,7 +67,7 @@ function layFlat(piece: Object3D): Quaternion {
 export const OPEN: Record<string, number> = { watch: 1, necklace: 0.42, bracelet: 0.3 };
 /** Where each piece lies in the tray, unclasped (x right, z toward the viewer, millimetres; turn about y). */
 export const OPEN_SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -112, z: 24, turn: 0.35 }, bracelet: { x: 108, z: 18, turn: -0.4 },
+  necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -150, z: -6, turn: 0.35 }, bracelet: { x: 130, z: 18, turn: -0.4 },
   watch: { x: 0, z: 70, turn: 0.04 }, ring: { x: -4, z: 22, turn: -0.2 },
 };
 
