@@ -29,11 +29,14 @@ test('a watch on leather comes in any of the leather colours, offered only with 
   }
 });
 
-test('in a collection every link piece lies unclasped: the watch flat, chains as open curves', () => {
-  const s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
-  assert.match(s, /function unclasp\(piece: Object3D, amount = 1\)/); assert.match(s, /p\.category in OPEN && unclasp\(piece, OPEN\[p\.category\]\)/);
-  assert.match(s, /const OPEN: Record<string, number> = \{ watch: 1, necklace: [0-9.]+, bracelet: [0-9.]+ \}/, 'watch, necklace and link bracelet all laid unclasped');
-  assert.match(s, /function layFlat\(/); assert.match(s, /root\.quaternion\.copy\(layFlat\(piece\)\)/);
+test('a collection is a boutique case: each piece on its own stand, every stone sparkling', () => {
+  const s = readFileSync('src/components/CollectionScene.tsx', 'utf8'), stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
+  assert.match(s, /buildCase\(caseMats\)/, 'the velvet case'); assert.match(s, /box\.lid\.rotation\.x = -CASE\.open/, 'its lid lifts as the set opens');
+  assert.match(s, /standFor\(p\.category, scaled, caseMats\.velvet\)/, 'each piece on its stand');
+  for (const f of ['neckBust', 'watchPillow', 'loopCone', 'earringPlaque']) assert.match(stands, new RegExp(`export function ${f}\\(`), f);
+  assert.match(s, /sparkleMaterial\(mesh\.geometry, studio/, 'the Chat diamond\'s facet tracing on every stone');
+  assert.match(s, /compileAsync\(root, camera, scene\)/, 'shaders compiled before a piece appears');
+  assert.doesNotMatch(stands, /Math\.(min|max)\(\.\.\.pts/, 'no spread over many points');
 });
 
 test('the floating diamond takes any cut, with four voices to describe it', () => {

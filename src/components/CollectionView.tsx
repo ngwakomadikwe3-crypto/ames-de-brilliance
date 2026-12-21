@@ -281,7 +281,7 @@ function StaffDiscount({ value, onSaved }: { value: number; onSaved: (v: number)
   );
 }
 
-/** The collection as a magazine page (Dec 2026, "a chosen collection precious to the heart"): a masthead, the title
+/** The collection as a magazine page (Dec 2026, "a chosen collection precious to the heart"): the title
  *  set large over the still life, the dek in italics and the pieces credited by number, as a jewellery spread credits
  *  them, over a fine print grain so the scene reads as a photograph. It never takes a tap: the 3D below stays live. */
 const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")`;
@@ -293,11 +293,7 @@ function CollectionCover({ title, dek, credits }: { title: string; dek: string; 
       {/* phone: the type sits low under the set; wide screens: in the empty upper left, never over a piece */}
       <div className="absolute inset-x-0 bottom-0 h-2/5 sm:hidden" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.42), transparent)' }} />
       <div className="absolute inset-0 hidden sm:block" style={{ background: 'radial-gradient(ellipse 55% 50% at 0% 22%, rgba(0,0,0,0.3), transparent 70%), linear-gradient(to top, rgba(0,0,0,0.28), transparent 30%)' }} />
-      <div className="absolute inset-x-0 top-4 flex flex-col items-center text-white">
-        <p style={{ fontSize: 11, letterSpacing: '0.42em', fontWeight: 500 }}>AMES</p>
-        <p className="mt-1" style={{ fontSize: 9, letterSpacing: '0.32em', opacity: 0.85 }}>{t('THE EDIT')}</p>
-        <span className="mt-2 block h-px w-10 bg-white/60" />
-      </div>
+      {/* the house mark is the lid's own lining (boutique-stands), as in a photograph of a real case */}
       <div className="absolute bottom-6 left-5 right-5 text-white sm:bottom-auto sm:left-8 sm:right-auto sm:top-24" style={{ maxWidth: '30rem' }}>
         <p style={{ fontSize: 10, letterSpacing: '0.3em', opacity: 0.85 }}>{t('THE COLLECTION')}</p>
         <h2 className="mt-2 sm:max-w-[11ch]" style={{ fontSize: 'clamp(30px, 4.1vw, 44px)', lineHeight: 0.98, fontWeight: 300, letterSpacing: '-0.035em', textShadow: '0 2px 24px rgba(0,0,0,0.35)' }}>{title}</h2>

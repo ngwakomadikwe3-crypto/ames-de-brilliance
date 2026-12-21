@@ -1,13 +1,15 @@
 'use client';
-// A collection as one live 3D still-life on the visitor's chosen silk (emerald by default): the real design GLBs (the same files as the catalogue,
-// dressed with the same materials), the watch standing, the necklace, bracelet and earrings laid on the satin,
-// turning slowly. Metal and accent choices recolour every piece live. Pieces load heaviest-first (necklace,
+// A collection as one live 3D boutique display on the visitor's chosen silk (emerald by default): an open velvet-lined
+// jewellery case whose lid lifts as the set arrives, and in it the real design GLBs (the same files as the catalogue),
+// each on its own stand (boutique-stands: the necklace on a neck form, the watch round a pillow, the bracelet down a
+// cone, the earrings pinned to a plaque), every stone sparkling as the Chat's diamond does (diamond-sparkle), swaying
+// gently toward the visitor. Metal and accent choices recolour every piece live. Pieces load heaviest-first (necklace,
 // earrings, bracelet, watch) and appear as they arrive. Under 30 fps the scene thins the pavé (instanced stones)
 // before it would ever drop frames further. Any failure hands back to the stills (onFallback): never a broken view.
 import { useEffect, useRef, useState } from 'react';
 import {
-  ACESFilmicToneMapping, Box3, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
-  Matrix4, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
+  ACESFilmicToneMapping, Box3, SpotLight, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -18,8 +20,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
-import { fitLoop } from '../lib/ar/model-fit';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
+import { buildCase, CASE, CASE_TONES, caseMaterials, STAND_SPOT, standFor, toneCase } from '../lib/boutique-stands';
+import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
 import { LOAD_ORDER } from '../lib/collections';
 import { useSilk, type Background } from './SilkPreference';
 
@@ -32,83 +35,14 @@ export const METAL_COLOURS: Record<string, string> = {
 };
 export const ACCENT_COLOURS = STONE_COLOURS;
 
-/** A piece built link by link (a watch's bracelet, a necklace, a tennis bracelet) set down unclasped, as the 3D viewer's
- *  Unclasp opens it (PhysicalStudioModel): the clasp parted and each hinge eased from its closed bend towards straight,
- *  the ends by the clasp first, every link keeping hold of its neighbour. amount 1 lays the line out straight; less
- *  leaves it an open curve, as a long chain is laid on a tray. false: the piece has no links. */
-function unclasp(piece: Object3D, amount = 1): boolean {
-  let found: { links: number; pitch: number; lay?: string } | null = null;
-  const links: { object: Object3D; order: number; p: Vector3; q: Quaternion }[] = [];
-  piece.traverse(o => { const b = o.userData.ames_bracelet; if (b && typeof b.pitch === 'number') found = b;
-    if (typeof o.userData.ames_link === 'number') links.push({ object: o, order: o.userData.ames_link, p: o.position.clone(), q: o.quaternion.clone() }); });
-  const b = found as { links: number; pitch: number; lay?: string } | null;
-  if (!b || links.length !== b.links) return false;
-  const hang = b.lay === 'hang', half = (b.links - 1) / 2;
-  const flatQ = hang ? new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0))) : new Quaternion();
-  const flatP = links.map(l => { const at = l.object.userData.ames_flat_x; return new Vector3((hang ? -1 : 1) * (typeof at === 'number' ? at : (l.order - half) * b.pitch), 0, 0); });
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const chain = links.map((_, k) => k).sort((x, y) => links[x].order - links[y].order);
-  const headAt = links.findIndex(l => /head/i.test(l.object.name)), rootAt = headAt >= 0 ? chain.indexOf(headAt) : Math.floor(chain.length / 2), root = chain[rootAt];
-  const rel = (pp: Vector3, pq: Quaternion, cp: Vector3, cq: Quaternion) => { const inv = pq.clone().invert(); return { q: inv.clone().multiply(cq), p: cp.clone().sub(pp).applyQuaternion(inv) }; };
-  const steps: { i: number; parent: number; hops: number; c: { q: Quaternion; p: Vector3 }; f: { q: Quaternion; p: Vector3 } }[] = [];
-  for (const dir of [1, -1]) for (let k = rootAt + dir, hops = 1; k >= 0 && k < chain.length; k += dir, hops++) {
-    const i = chain[k], parent = chain[k - dir];
-    steps.push({ i, parent, hops, c: rel(links[parent].p, links[parent].q, links[i].p, links[i].q), f: rel(flatP[parent], flatQ, flatP[i], flatQ) });
-  }
-  const reach = Math.max(1, ...steps.map(x => x.hops)), place = links.map(() => ({ p: new Vector3(), q: new Quaternion() }));
-  const e = ease(Math.min(1, Math.max(0, amount)));
-  place[root].p.lerpVectors(links[root].p, flatP[root], e); place[root].q.slerpQuaternions(links[root].q, flatQ, e);
-  for (const x of steps) {
-    const t = ease(Math.min(1, Math.max(0, amount * 1.5 - 0.5 * (1 - x.hops / reach)))), pa = place[x.parent];
-    const q = new Quaternion().slerpQuaternions(x.c.q, x.f.q, t), pos = new Vector3().lerpVectors(x.c.p, x.f.p, t);
-    place[x.i].q.copy(pa.q).multiply(q); place[x.i].p.copy(pos).applyQuaternion(pa.q).add(pa.p);
-  }
-  links.forEach((l, k) => { l.object.position.copy(place[k].p); l.object.quaternion.copy(place[k].q); });
-  piece.updateMatrixWorld(true);
-  return true;
-}
-/** How far each kind is laid open in a collection: the watch straight across the front, a long chain left an open curve. */
-const OPEN: Record<string, number> = { watch: 1, necklace: 0.42, bracelet: 0.25 };
-
-/** World points of an object's meshes (a few hundred per mesh), for its shape. */
-function pointsOf(obj: Object3D): Vector3[] {
-  const pts: Vector3[] = [], v = new Vector3();
-  obj.updateMatrixWorld(true);
-  obj.traverse(o => { const m = o as Mesh; const pos = m.isMesh ? m.geometry.getAttribute('position') : null; if (!pos) return;
-    const step = Math.max(1, Math.floor(pos.count / 400));
-    for (let i = 0; i < pos.count; i += step) pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).clone()); });
-  return pts;
-}
-/** The axis a set of points spreads along least (the normal of the plane they make), and their centre. */
-function leastAxis(pts: Vector3[]): { n: Vector3; mean: Vector3 } {
-  const mean = pts.reduce((a, p) => a.add(p), new Vector3()).divideScalar(pts.length);
-  const c = [0, 0, 0, 0, 0, 0];   // xx xy xz yy yz zz
-  for (const p of pts) { const d = p.clone().sub(mean); c[0] += d.x * d.x; c[1] += d.x * d.y; c[2] += d.x * d.z; c[3] += d.y * d.y; c[4] += d.y * d.z; c[5] += d.z * d.z; }
-  const mul = (x: Vector3) => new Vector3(c[0] * x.x + c[1] * x.y + c[2] * x.z, c[1] * x.x + c[3] * x.y + c[4] * x.z, c[2] * x.x + c[4] * x.y + c[5] * x.z);
-  const big = c[0] + c[3] + c[5];   // the strongest axis of (big·I − C)
-  let n = new Vector3(0.3, 1, 0.2).normalize();
-  for (let i = 0; i < 60; i++) n = n.clone().multiplyScalar(big).sub(mul(n)).normalize();
-  return { n, mean };
-}
-function layFlat(piece: Object3D): Quaternion {
-  const pts = pointsOf(piece);
-  if (pts.length < 10) return new Quaternion();
-  const { n, mean } = leastAxis(pts);
-  if (n.y < 0) n.negate();
-  const flat = new Quaternion().setFromUnitVectors(n, new Vector3(0, 1, 0));
-  // the lowest point of the worn necklace is its front: turn it to face the viewer (+z)
-  const low = pts.reduce((a, p) => (p.y < a.y ? p : a), pts[0]).clone().sub(mean).applyQuaternion(flat); low.y = 0;
-  if (low.lengthSq() > 1e-6) flat.premultiply(new Quaternion().setFromUnitVectors(low.normalize(), new Vector3(0, 0, 1)));
-  return flat;
-}
-
-// Still-life layout on the silk, in millimetres (x right, z toward the viewer)
-// Close enough to read as one set and fill a phone screen, with room between pieces.
+// A piece with no stand of its own (an unusual model) lies on the case's velvet floor here, in millimetres
+// (x right, z toward the viewer); the stands themselves stand at STAND_SPOT.
 const SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  // the watch lies open across the front, its bracelet unclasped (about 20 cm laid flat); the rest above it
-  necklace: { x: 0, z: -66, turn: 0 }, earrings: { x: -66, z: 24, turn: 0.35 }, bracelet: { x: 66, z: 20, turn: -0.4 }, watch: { x: 0, z: 74, turn: 0.08 },
-  ring: { x: 2, z: 30, turn: -0.2 },
+  necklace: { x: 0, z: -40, turn: 0 }, earrings: { x: -122, z: -18, turn: 0.35 }, bracelet: { x: 122, z: -18, turn: -0.4 }, watch: { x: 0, z: 62, turn: 0.08 },
+  ring: { x: -118, z: 66, turn: -0.2 },
 };
+/** The case rests on the silk's folds, its floor above the highest of them. */
+const CASE_Y = 10;
 // The 3D cloth in each background colour, taken from the satin photos the app uses for that background.
 const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
   Emerald: { backdrop: '#062a21', cloth: '#063526', sheen: '#2f9e76', sky: '#e9fff6', ground: '#0b3328' },
@@ -138,7 +72,8 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     const canvas = canvasRef.current, el = host.current;
     if (!canvas || !el) return;
     let renderer: WebGLRenderer;
-    try { renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
+    // development only: the canvas keeps its last frame, so the browser checks can read the picture straight from it
+    try { renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: process.env.NODE_ENV === 'development' }); }
     catch { fallback.current('WebGL unavailable'); return; }
     let disposed = false, frame = 0;
     const disposables: { dispose: () => void }[] = [renderer];
@@ -156,11 +91,14 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     // Polished metal as a jeweller photographs it (owner, 21 Dec 2026: "they look plastic"): a light tent of mid-grey
     // walls and white softboxes, so the polish shows crisp light and dark bands instead of one flat grey.
     const polish = createMetalStudioEnvironment(renderer, 0.6, '#3c4047'); disposables.push(polish);
-    const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.24);   // little fill: shape comes from light and shade scene.add(hemi);
-    const key = new DirectionalLight('#fff7ec', 2.6); key.position.set(-180, 420, 260); key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3; key.shadow.bias = -0.0004;   // tighter, so each piece sits on the silk
-    Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1200 }); scene.add(key);
+    const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.13);   // little fill: shape comes from light and shade scene.add(hemi);
+    const key = new DirectionalLight('#fff7ec', 1.7); key.position.set(-180, 420, 260); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3; key.shadow.bias = -0.0004;   // tighter, so each piece sits on its stand
+    Object.assign(key.shadow.camera, { left: -340, right: 340, top: 340, bottom: -340, near: 50, far: 1500 }); scene.add(key);
     const rim = new DirectionalLight('#ffffff', 1.4); rim.position.set(260, 160, -320); scene.add(rim);   // a light from behind: bright edges on every piece
+    // the window light: a warm spot pooled on the case, the silk around it falling into shadow, as a lit boutique window
+    const pool = new SpotLight('#fff3e2', 2.4, 0, 0.42, 0.75, 0); pool.position.set(140, 640, 460); pool.target.position.set(0, 40, 0);
+    pool.castShadow = true; pool.shadow.mapSize.set(1024, 1024); pool.shadow.radius = 4; pool.shadow.bias = -0.0005; scene.add(pool, pool.target);
 
     // the silk: a satin cloth with soft folds, rising behind into a backdrop
     const silkGeo = new PlaneGeometry(1100, 1100, 200, 200); silkGeo.rotateX(-Math.PI / 2);
@@ -169,15 +107,24 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
     silkGeo.computeVertexNormals();
     const silk = new Mesh(silkGeo, silkMat); silk.receiveShadow = true; scene.add(silk); disposables.push(silkGeo, silkMat);
     // The cloth, backdrop and fill light follow the background the visitor chose, live.
+    // the case: lacquer outside, velvet inside and on every stand, a satin lining in the lid with the house mark
+    const caseMats = caseMaterials(); disposables.push(caseMats.velvet, caseMats.shell, caseMats.lining, caseMats.liningMap);
     tone.current = (b: Background) => {
       const t = SILK_TONES[b] ?? SILK_TONES.Emerald;
       (scene.background as Color).set(t.backdrop); silkMat.color.set(t.cloth); silkMat.sheenColor.set(t.sheen);
       hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
+      toneCase(caseMats, CASE_TONES[b] ?? CASE_TONES.Emerald);
     };
     tone.current(silkNow.current);
 
-    const table = new Group(); scene.add(table);                         // the arrangement turns as one
-    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: (MeshPhysicalMaterial | MeshStandardMaterial)[]; pave: { mesh: InstancedMesh; full: number }[]; stones: { m: MeshStandardMaterial; own: string }[] }>();
+    const table = new Group(); table.position.y = CASE_Y; scene.add(table);   // the case and its stands turn as one
+    const box = buildCase(caseMats); table.add(box.group);
+    const studio = sparkleStudio(); disposables.push(studio);
+    const sparkles = new Set<Sparkle>();
+    const plainStones = process.env.NODE_ENV === 'development' && (() => { try { return localStorage.getItem('ames-qa-plain-stones') === '1'; } catch { return false; } })();
+    let lidFrom = 0;   // when the lid began to lift (0: still shut)
+    type Tint = { color: Color };
+    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: Tint[]; pave: { mesh: InstancedMesh; full: number }[]; stones: { m: Tint; own: string }[] }>();
 
     // live configuration: metal and accent colours, pieces in or out of the set
     const refresh = () => {
@@ -202,20 +149,30 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         try { gltf = await loader.loadAsync(p.glb); } catch { if (!disposed) fallback.current(`model missing: ${p.code}`); return; }
         if (disposed) return;
         const piece = gltf.scene;
-        // Stones here are lit like the catalogue viewer's: bright reflective facets from the studio, not refraction.
-        // Refraction would show the dark silk through every small pavé stone, so one set read as two finishes.
+        // Every stone sparkles as the Chat's floating diamond does (owner, 21 Dec 2026: "real sparkle"): ray-traced
+        // refraction inside its own facets, lit by a small jeweller's studio, so no stone shows the velvet through it.
         const gems = dress(piece, metalStudio.texture);
-        const stones = gems.map(m => ({ m, own: '#' + m.color.getHexString() }));
-        for (const g of gems) {
-          // Mirror facets (Dec 2026: the half-metal, clear-coated stones read flat and milky, with the facets washed
-          // out): each facet mirrors the studio, so a stone shows bright and dark facets as a cut stone does.
-          g.transmission = 0; g.metalness = 1; g.roughness = 0; g.envMap = polish.texture; g.envMapIntensity = 2.6;   // the light tent: bright facets with a few dark ones, as a diamond under a jeweller's lamp   // (Dec 2026: brighter facets, the owner asked for more shine)
-          g.clearcoat = 0; g.dispersion = 0; g.flatShading = true; g.needsUpdate = true;
-        }
-        const metals: MeshStandardMaterial[] = [], accents: MeshStandardMaterial[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
+        const stones: { m: Tint; own: string }[] = [];
+        const metals: MeshStandardMaterial[] = [], accents: Tint[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
         piece.traverse(o => {
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
+          const was = mesh.material as MeshPhysicalMaterial;
+          const hsl = was.color.getHSL({ h: 0, s: 0, l: 0 }), clear = hsl.s < 0.18 && hsl.l > 0.55;   // a colourless stone: a diamond's white body, never grey
+          const spark = gems.includes(was) && !plainStones ? sparkleMaterial(mesh.geometry, studio, clear ? new Color('#ffffff') : was.color, (o as InstancedMesh).isInstancedMesh === true) : null;
+          if (gems.includes(was) && !spark) {   // a stone that is not a simple cut (or the development check): mirror facets
+            was.transmission = 0; was.metalness = 1; was.roughness = 0; was.envMap = polish.texture; was.envMapIntensity = 2.6; was.flatShading = true; was.needsUpdate = true;
+            stones.push({ m: was, own: '#' + was.color.getHexString() }); if (/accent/i.test(o.name) || /accent/i.test(was.name)) accents.push(was);
+            if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
+            return;
+          }
+          if (spark) {
+            spark.name = was.name; mesh.material = spark; sparkles.add(spark); mesh.castShadow = false;
+            stones.push({ m: spark, own: '#' + was.color.getHexString() });
+            if ((/accent/i.test(o.name) || /accent/i.test(was.name))) accents.push(spark);
+            if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
+            return;
+          }
           const m = mesh.material as MeshStandardMaterial;
           if (m.metalness >= 0.9 && !metals.includes(m) && !gems.includes(m as MeshPhysicalMaterial)) {   // stones are mirror-finished too: not metal
             metals.push(m);
@@ -230,49 +187,48 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
           if ((/accent/i.test(o.name) || /accent/i.test((m as Material).name)) && !accents.includes(m)) accents.push(m);
           if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
         });
-        // real size in millimetres, lying naturally on the silk (the watch stands on its bracelet)
-        const root = new Group(); root.add(piece); root.updateMatrixWorld(true);
+        // real size in millimetres, each piece on its own stand in the case (closed, as a jeweller dresses a window)
+        const scaled = new Group(); scaled.add(piece); scaled.updateMatrixWorld(true);
         const size = new Box3().setFromObject(piece).getSize(new Vector3());
-        if (Math.max(size.x, size.y, size.z) < 2) root.scale.setScalar(1000);
-        // a watch lies open, its bracelet unclasped and laid out flat beside the other pieces (owner, 21 Dec 2026)
-        const open = p.category in OPEN && unclasp(piece, OPEN[p.category]);
-        if (open) root.updateMatrixWorld(true);
-        const lying = open ? new Box3().setFromObject(piece).getSize(new Vector3()) : size;
-        if (p.category === 'watch' && !open) {   // a watch without links stands on its bracelet
-          let head: Object3D | undefined;
-          piece.traverse(o => { if (o.name.replace(/_/g, ' ') === 'Watch head') head = o; });
-          const loop = fitLoop(piece, head ? { up: head.getWorldPosition(new Vector3()) } : undefined);
-          root.quaternion.setFromUnitVectors(loop.up.clone().normalize(), new Vector3(0, 1, 0));
-        } else {
-          const curve = open && OPEN[p.category] < 1;   // an open curve lies on its own plane
-          if (p.category === 'necklace' || curve) root.quaternion.copy(layFlat(piece));
-          const axes = [lying.x, lying.y, lying.z], thin = p.category === 'necklace' || curve ? 1 : axes.indexOf(Math.min(...axes));
+        if (Math.max(size.x, size.y, size.z) < 2) { scaled.scale.setScalar(1000); scaled.updateMatrixWorld(true); }
+        let root = standFor(p.category, scaled, caseMats.velvet);
+        if (root) { const at = STAND_SPOT[p.category] ?? { x: 0, z: 0, turn: 0 }; root.position.set(at.x, CASE.floor, at.z); root.rotation.y = at.turn; }
+        else {   // no stand fits: laid on the velvet floor, on its thinnest side
+          root = new Group(); root.add(scaled);
+          const lying = new Box3().setFromObject(scaled).getSize(new Vector3()), axes = [lying.x, lying.y, lying.z], thin = axes.indexOf(Math.min(...axes));
           if (thin === 2) root.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
           else if (thin === 0) root.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+          const spot = SPOT[p.category] ?? { x: 0, z: 0, turn: 0 };
+          root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), spot.turn));
+          root.updateMatrixWorld(true);
+          const lay = new Box3().setFromObject(root), centre = lay.getCenter(new Vector3());
+          root.position.set(spot.x - centre.x, CASE.floor + 0.4 - lay.min.y, spot.z - centre.z);
         }
-        const spot = SPOT[p.category] ?? { x: 0, z: 0, turn: 0 };
-        root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), spot.turn));
-        root.updateMatrixWorld(true);
-        const box = new Box3().setFromObject(root), centre = box.getCenter(new Vector3());
-        root.position.set(spot.x - centre.x, silkHeight(spot.x, spot.z) + 0.6 - box.min.y, spot.z - centre.z);
+        // compile the piece's shaders (the diamond's is large) off the main thread before it appears, so the page never stalls
+        root.updateMatrixWorld(true);   // not in the scene yet: compiled with the scene's lights, then set in the case
+        try { await renderer.compileAsync(root, camera, scene); } catch { /* compiled on first draw instead */ }
+        if (disposed) return;
         table.add(root);
         loaded.set(p.code, { root, metals, accents, pave, stones });
         refresh();
       }
-      if (!disposed) { setLoading(''); ready.current?.(); }
+      if (!disposed) { setLoading(''); ready.current?.(); if (!lidFrom) lidFrom = performance.now(); }
     })();
 
     // camera, showcase turn, drag / pinch / hand gestures
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // The set turns on the silk, so it is framed by its turning radius: the whole set fits a phone's width too.
-    const SET_RADIUS = 124;   // the open watch reaches about 100 mm either side of the centre, 74 mm in front of it
-    let fitDistance = 560;
-    let yaw = 0, pitch = 0.72, distance = 560, targetYaw = 0, targetPitch = 0.72, targetDistance = 560, idleSince = performance.now();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, started = performance.now();
+    // The case sways toward the visitor, so it is framed by its own size: the whole case, lid open, fits a phone's width too.
+    const SET_RADIUS = 190;   // half the case's width; the open lid rises about 230 mm behind
+    const SET_HALF_HEIGHT = 196;   // from the case's front edge to the top of the open lid, about the frame's centre
+    let lookY = 112;               // aimed higher on a wide screen, where the whole open lid must show
+    const PITCH = 0.5;        // a little above the counter, looking into the case
+    let fitDistance = 760;
+    let yaw = 0, pitch = PITCH, distance = 760, targetYaw = 0, targetPitch = PITCH, targetDistance = 760, idleSince = performance.now();
     const touch = () => { idleSince = performance.now(); };
     api.current = {
       move: (x, y) => { targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
-      zoom: f => { targetDistance = Math.min(fitDistance * 1.6, Math.max(220, targetDistance / f)); touch(); },
-      reset: () => { targetYaw = 0; targetPitch = 0.72; targetDistance = fitDistance; touch(); },
+      zoom: f => { targetDistance = Math.min(fitDistance * 1.6, Math.max(240, targetDistance / f)); touch(); },
+      reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; touch(); },
       refresh,
     };
     const pointers = new Map<number, { x: number; y: number }>(); let pinchFrom = 0;
@@ -300,6 +256,7 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
         level++;
         const keep = [1, 0.6, 0.4, 0.25, 0.25][level];
         for (const item of loaded.values()) for (const p of item.pave) p.mesh.count = Math.max(1, Math.round(p.full * keep));
+        if (level === 3) easeSparkle(sparkles, 2);   // fewer reflections inside each stone
         if (level === 4) renderer.setPixelRatio(1);
       }
     };
@@ -314,19 +271,24 @@ export default function CollectionScene({ pieces, onFallback, onReady }: { piece
       renderer.setPixelRatio(level >= 4 ? 1 : Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
       composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
-      const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(430, SET_RADIUS / Math.min(halfH, halfH * camera.aspect));
+      // wide enough for the case, and tall enough for the open lid on a wide, short screen
+      const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(470, SET_RADIUS / (halfH * camera.aspect), SET_HALF_HEIGHT / halfH);
       if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
-      fitDistance = next;
+      fitDistance = next; lookY = camera.aspect > 1.2 ? 150 : 112;
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
     const loop = (now: number) => {
       if (disposed) return; frame = requestAnimationFrame(loop);
       if (document.hidden) return;
       govern(now);
-      if (!reduced && now - idleSince > 4000) targetYaw += 0.0026;            // slow showcase turn when left alone
+      if (!reduced && now - idleSince > 4000) targetYaw += (0.3 * Math.sin(now / 5200) - targetYaw) * 0.02;   // left alone, it sways back to face the visitor
+      // the lid lifts once the set is in (shut until then; at once for reduced motion), or after six seconds at most
+      if (!lidFrom && now - started > 6000) lidFrom = now;
+      const lift = lidFrom ? (reduced ? 1 : Math.min(1, (now - lidFrom) / 1700)) : 0;
+      box.lid.rotation.x = -CASE.open * (lift * lift * (3 - 2 * lift));
       const k = 0.12; yaw += (targetYaw - yaw) * k; pitch += (targetPitch - pitch) * k; distance += (targetDistance - distance) * k;
       table.rotation.y = yaw;
-      camera.position.set(0, Math.sin(pitch) * distance, Math.cos(pitch) * distance); camera.lookAt(0, 12, 10);
+      camera.position.set(0, lookY + Math.sin(pitch) * distance, Math.cos(pitch) * distance); camera.lookAt(0, lookY, 0);
       if (level >= 2) renderer.render(scene, camera); else composer.render();
     };
     frame = requestAnimationFrame(loop);
