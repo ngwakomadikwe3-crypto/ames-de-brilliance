@@ -3,6 +3,7 @@ import {SilkRoot} from '@/components/SilkPreference';
 import PageTranslator from '@/components/PageTranslator';
 import type { Metadata } from "next";
 import "./globals.css";
+import PhoneGate from "@/components/PhoneGate";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col">
         <SilkRoot /><JewellerUpdates/><PageTranslator/>
         <Header />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1"><PhoneGate>{children}</PhoneGate></main>
         <Footer />
       </body>
     </html>

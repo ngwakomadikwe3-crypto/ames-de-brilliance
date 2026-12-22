@@ -5,20 +5,24 @@ Set 22 December 2026. This is the standard: new features are built to it, and it
 
 The browser must be Chrome 111+ or Safari 16.4+ (what Next.js 16 supports). 3 GB of memory or more is assumed.
 
-| Level | What the customer gets | Phones |
-|---|---|---|
-| **1. Full** | Everything: live 3D at best quality, zoom, and the light-traced Photograph | **iPhone** 11 and newer, SE (2020 and 2022), on iOS 17+. **Samsung** Galaxy S21 and newer; A55 and A56; Z Flip3 / Z Fold3 and newer. **Google** Pixel 6 and newer |
-| **2. Standard** | Live 3D and zoom at a lighter setting; house collections as photographs. No Photograph button | **Samsung** Galaxy A26, A34, A35, A36, A53, A54, A73. **iPhone** 8, 8 Plus and X (iOS 16.4+) |
-| **3. Pictures** | Whole shop and Chat; collections as photographs or pictures. Single pieces still turn in 3D, slower | **Samsung** Galaxy A16 and below. **Tecno** Spark and Pop, and other phones with a Mali-G57 or smaller chip |
-| **Not supported** | May not open | iPhone 7 and older, any phone whose browser is older than the versions above |
+**High-end phones only (owner's decision, 22 December 2026).** The shop opens on:
 
-Phones not named (Huawei, Xiaomi, Tecno Camon and Phantom, others) are placed by their graphics chip, by the same rule.
+- **iPhone** 11 and newer, SE (2020 and 2022), on iOS 17+
+- **Samsung** Galaxy S21 and newer; A55 and A56; Z Flip3 / Z Fold3 and newer
+- **Google** Pixel 6 and newer
+- other phones with an equal or better graphics chip, and computers
+
+Any other phone sees a page saying so, with the House's WhatsApp. A customer's account, cart, orders and quotes, the legal
+pages, sign-in and the staff and jeweller workspaces still open on any phone (`src/lib/phone-gate.ts`).
+
+Examples of phones turned away: Galaxy A54, A53, A36, A35, A34, A26, A16 and below; Tecno Spark and Pop; iPhone X and older.
+A phone whose chip the app does not recognise is let in: it is most likely newer than this list.
 
 A website cannot read a phone's model. Android gives the graphics chip; iPhones give only the iOS version. So an iPhone XS or
-XR on iOS 17+ is also given level 1, though it is not on the list we promise.
+XR on iOS 17+ is also let in, though it is not on the list we promise.
 
 ## Test on real phones before promising the list
 
-One phone from each line: iPhone 11, Galaxy A55, Galaxy A54, Galaxy A16 or a Tecno Spark. For each: open a collection in 3D and turn
-it for 30 seconds; zoom into the hair pin; on level 1, take a Photograph. It passes if turning stays smooth, nothing reloads,
-and the Photograph finishes within 45 seconds without grain. A phone that fails moves down one level.
+iPhone 11 and Galaxy A55 are the weakest phones let in, so they decide the line. On each: turn a collection for 30 seconds, zoom into
+the hair pin, take a Photograph. It passes if turning stays smooth, nothing reloads, and the Photograph finishes within 45 seconds
+without grain. If one fails, the line moves up. Also open the shop on a Galaxy A54 or a Tecno Spark: it must show the page above.

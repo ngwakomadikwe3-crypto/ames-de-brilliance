@@ -4,7 +4,8 @@
 // drawn on those. Change the two together: scripts/test-device-level.mjs holds the named phones to their levels.
 import { useSyncExternalStore } from 'react';
 
-/** full: everything. standard: live 3D at a lighter setting, no light-traced Photograph. photos: pictures and the
+/** Since 22 Dec 2026 the shop opens on 'full' only (components/PhoneGate); the two lighter levels remain for the pages
+ *  that open on any phone. full: everything. standard: live 3D at a lighter setting, no light-traced Photograph. photos: pictures and the
  *  single-piece viewer; a whole collection is shown as pictures, not live 3D. */
 export type DeviceLevel = 'full' | 'standard' | 'photos';
 
@@ -22,7 +23,7 @@ export function levelOf(gpu: string, ua: string): DeviceLevel {
   const mali = Number(/mali-g(\d{2,3})/i.exec(gpu)?.[1] ?? 0);
   if (mali) return [76, 77, 78, 610, 710, 715, 720, 725, 925].includes(mali) ? 'full' : [68, 72, 615].includes(mali) ? 'standard' : 'photos';
   if (/mali-|powervr/i.test(gpu)) return 'photos';
-  return 'standard';   // a chip we do not know: the lighter setting, and the live view eases itself further if it must
+  return 'full';   // a chip we do not know is most likely newer than this list: never turn a new flagship away
 }
 
 let level: DeviceLevel | null = null;
