@@ -31,7 +31,17 @@ import type { Trace } from '../lib/trace-collection';
 import { deviceLevel } from '../lib/device-level';
 import { useSilk, type Background } from './SilkPreference';
 
+/** Whether a turn of the wheel over the case belongs to the page: rolling down with nothing zoomed, or up while the page is scrolled. */
+export function wheelIsForThePage(el: HTMLElement, deltaY: number, whole: boolean) {
+  if (!whole) return false; if (deltaY > 0) return true;
+  for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollTop > 2) return true;
+  return false;
+}
+
 setHouseScript(houseScriptFamily);   // the case's lid carries the app's own wordmark
+
+export type Handed = { yaw: number; pitch: number; zoom: number };
+export type CaseRemote = { current: { turn: (x: number, y: number) => void; zoom: (f: number) => void } | null };
 
 /** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
 export interface ScenePiece { code: string; category: string; glb: string; metal: string; accent: string; included: boolean; allStones?: boolean }
@@ -59,18 +69,20 @@ const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: s
   Dark: { backdrop: '#141517', cloth: '#1e2023', sheen: '#6d7178', sky: '#f2f2f2', ground: '#1a1b1e' },
   White: { backdrop: '#cbc9c5', cloth: '#dcdad6', sheen: '#ffffff', sky: '#ffffff', ground: '#b9b6b1' },
 };
-export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false, onFocus, photograph = false, onDeveloping }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean;
+export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false, onFocus, photograph = false, onDeveloping, remote, handed, onHandled }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** the stage's + and − buttons, and a drag begun on the photograph, work the case through this */ remote?: CaseRemote; /** the visitor has turned or zoomed the case: the stage clears its words away */ onHandled?: () => void; /** what the visitor had already done on the photograph while this was loading */ handed?: { current: Handed | null }; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean;
   /** the piece the visitor is looking closer at (hover, or a tap on a phone), or null */ onFocus?: (code: string | null) => void;
   /** develop the set, as it stands now, into a light-traced photograph (lib/trace-collection) */ photograph?: boolean;
   /** how far the photograph has developed, 0..1; null when there is none (off, or it could not be made) */ onDeveloping?: (f: number | null) => void }) {
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useRef(pieces); live.current = pieces;
-  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number) => void; reset: () => void; refresh: () => void; photograph: (on: boolean) => void } | null>(null);
+  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number, x?: number, y?: number) => void; reset: () => void; refresh: () => void; photograph: (on: boolean) => void } | null>(null);
   const developing = useRef(onDeveloping); useEffect(() => { developing.current = onDeveloping; }, [onDeveloping]);
   const wantPhoto = useRef(photograph); useEffect(() => { wantPhoto.current = photograph; }, [photograph]);
   const [loading, setLoading] = useState('');
   const fallback = useRef(onFallback); fallback.current = onFallback;
-  const ready = useRef(onReady); ready.current = onReady;
+  const ready = useRef(onReady); useEffect(() => { ready.current = onReady; }, [onReady]);
+  const handledRef = useRef(onHandled); useEffect(() => { handledRef.current = onHandled; }, [onHandled]);
+  const handedRef = useRef(handed), remoteRef = useRef(remote);
   const key = pieces.map(p => p.code + p.glb).join('|');
   const silk = useSilk();
   const silkNow = useRef(silk); silkNow.current = silk;
@@ -230,7 +242,16 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         refresh();
       }
       if (!disposed && deviceLevel() !== 'full') easeSparkle(sparkles, 3);
-      if (!disposed) { setLoading(''); ready.current?.(); if (!lidFrom) lidFrom = performance.now(); if (wantPhoto.current) api.current?.photograph(true); }
+      if (!disposed) {
+        setLoading('');
+        const h = handedRef.current?.current;   // begun on the photograph: the lid is already open, and the turn and zoom carry over
+        if (h) { lidFrom = 1; if (h.yaw || h.pitch) api.current?.move(h.yaw, h.pitch); if (h.zoom !== 1) api.current?.zoom(h.zoom); handedRef.current!.current = null; }
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (disposed) return;
+          if (remoteRef.current) remoteRef.current.current = { turn: (x, y) => api.current?.move(x, y), zoom: f => api.current?.zoom(f) };
+          ready.current?.();
+        }));
+        if (!lidFrom) lidFrom = performance.now(); if (wantPhoto.current) api.current?.photograph(true); }
     })();
 
     // camera, showcase turn, drag / pinch / hand gestures
@@ -285,16 +306,27 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     };
     disposables.push({ dispose: () => { tracing++; traced?.stop(); } });
     api.current = {
-      move: (x, y) => { targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
-      zoom: f => { targetDistance = Math.min(fitDistance * 1.6, Math.max(240, targetDistance / f)); touch(); },
+      move: (x, y) => { if (!turned) handledRef.current?.(); turned = true; setFocus(null); targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
+      zoom: (f, x, y) => {
+        // from where the eye now is, a piece it had drawn in to included, so the first notch always answers
+        if (focus) { targetDistance = distance = camera.position.distanceTo(look); closeOn.copy(focus.local); setFocus(null); focusMix = 0; }
+        else if (f > 1 && x !== undefined && targetDistance > fitDistance * 0.55) { const at = placeAt(x, y!); if (at) closeOn.lerp(at, closeOn.lengthSq() ? 0.35 : 1); }
+        targetDistance = Math.min(fitDistance * 1.6, Math.max(150, targetDistance / f)); if (!turned) handledRef.current?.(); turned = true; quietUntil = performance.now() + 1800; touch();
+      },
       reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; touch(); },
       refresh, photograph: on => { void photograph(on); },
     };
     // Looking closer (owner, 21 Dec 2026: "whichever piece is hovered over maximises so it can be seen"): the piece under
     // the mouse, or the one a finger taps, draws the camera in to it; off every piece, or a second tap, eases back.
     const ray = new Raycaster(), ndc = new Vector2();
+    // zooming goes to the place under the mouse or between the fingers, held on the case so it stays put as the case turns
+    let turned = false, quietUntil = 0; const closeOn = new Vector3();
+    const placeAt = (x: number, y: number) => {
+      const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(table, true)[0]; return hit ? table.worldToLocal(hit.point.clone()) : null;
+    };
     let focus: { code: string; local: Vector3; size: number } | null = null, focusMix = 0, lastPick = 0;
-    const look = new Vector3(0, 112, 0), aim = new Vector3();
+    const look = new Vector3(0, 112, 0), aim = new Vector3(), held = new Vector3();
     const pick = (x: number, y: number) => {
       const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
       const roots = [...loaded.entries()].filter(([, v]) => v.root.visible && v.root.parent);
@@ -314,27 +346,34 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     let downAt: { x: number; y: number } | null = null;
     canvas.addEventListener('pointerleave', () => { if (!pointers.size) setFocus(null); });
     const pointers = new Map<number, { x: number; y: number }>(); let pinchFrom = 0;
-    const down = (e: PointerEvent) => { if (frozen) return; downIn(e); };
+    // touching a developed photograph gives the case back to the hand: the picture steps aside and the drag carries on
+    const thaw = () => { if (frozen) developing.current?.(null); };
+    const down = (e: PointerEvent) => { downIn(e); };
     const downIn = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); downAt = { x: e.clientX, y: e.clientY }; touch(); };
     const moveP = (e: PointerEvent) => {
-      if (frozen) return;
-      if (e.pointerType === 'mouse' && !pointers.size && performance.now() - lastPick > 60) { lastPick = performance.now(); setFocus(pick(e.clientX, e.clientY)); }
+      if (frozen) { if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) thaw(); return; }
+      if (e.pointerType === 'mouse' && !pointers.size && performance.now() > quietUntil && targetDistance > fitDistance * 0.9 && performance.now() - lastPick > 60) { lastPick = performance.now(); setFocus(pick(e.clientX, e.clientY)); }
       const prev = pointers.get(e.pointerId); if (!prev) return;
-      if (pointers.size === 1) api.current!.move((e.clientX - prev.x) / canvas.clientWidth, (e.clientY - prev.y) / canvas.clientHeight);
+      if (pointers.size === 1 && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) api.current!.move((e.clientX - prev.x) / canvas.clientWidth, (e.clientY - prev.y) / canvas.clientHeight);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinchFrom) api.current!.zoom(d / pinchFrom); pinchFrom = d;
+        if (pinchFrom) api.current!.zoom(d / pinchFrom, (a.x + b.x) / 2, (a.y + b.y) / 2); pinchFrom = d;
       }
     };
     const up = (e: PointerEvent) => {
       // a tap (no drag) on a phone looks closer at the piece tapped; a tap off every piece, or on it again, steps back
-      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && pointers.size === 1) {
+      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && pointers.size === 1 && !frozen) {
         const code = pick(e.clientX, e.clientY); setFocus(code === focus?.code ? null : code);
       }
       pointers.delete(e.pointerId); if (pointers.size < 2) pinchFrom = 0; if (!pointers.size) downAt = null;
     };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); if (frozen) return; api.current!.zoom(Math.exp(-e.deltaY * 0.0012)); };
+    const wheel = (e: WheelEvent) => {
+      // the wheel zooms, but never traps the page: rolled down with the whole case in view, it scrolls on
+      if (!e.ctrlKey && wheelIsForThePage(canvas, e.deltaY, targetDistance >= fitDistance * 0.99 && !focus)) return;
+      e.preventDefault(); if (frozen) thaw();
+      api.current!.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY);
+    };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', moveP); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', wheel, { passive: false });
 
@@ -381,15 +420,20 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       if (document.hidden) return;
       govern(now);
       if (frozen) { if (level >= 2) renderer.render(scene, camera); else composer.render(); return; }   // held still under the photograph
-      if (!reduced && now - idleSince > 4000) targetYaw += (0.3 * Math.sin(now / 5200) - targetYaw) * 0.02;   // left alone, it sways back to face the visitor
+      if (!reduced && !turned && now - idleSince > 4000) targetYaw += (0.3 * Math.sin(now / 5200) - targetYaw) * 0.02;   // untouched, it sways a little; once the visitor has turned it, it stays where they put it
       // the lid lifts once the set is in (shut until then; at once for reduced motion), or after six seconds at most
       if (!lidFrom && now - started > 6000) lidFrom = now;
       const lift = lidFrom ? (reduced ? 1 : Math.min(1, (now - lidFrom) / 1700)) : 0;
       box.lid.rotation.x = -CASE.open * (lift * lift * (3 - 2 * lift));
       const k = 0.12; yaw += (targetYaw - yaw) * k; pitch += (targetPitch - pitch) * k; distance += (targetDistance - distance) * k;
       table.rotation.y = yaw;
+      if (process.env.NODE_ENV === 'development') { const v = `${Math.round((yaw * 180) / Math.PI)} ${(distance / fitDistance).toFixed(2)}`; if (el.dataset.view !== v) el.dataset.view = v; }   // for the browser checks
       focusMix += ((focus ? 1 : 0) - focusMix) * 0.08;
-      if (focus) { idleSince = now; aim.copy(focus.local); table.localToWorld(aim); } else aim.set(0, lookY, 0);
+      if (focus) { idleSince = now; aim.copy(focus.local); table.localToWorld(aim); } else {
+        aim.set(0, lookY, 0);
+        const near = Math.min(1, Math.max(0, (fitDistance - distance) / (fitDistance * 0.4)));   // the closer, the more it is about the place zoomed to
+        if (near && closeOn.lengthSq()) aim.lerp(table.localToWorld(held.copy(closeOn)), near); else if (targetDistance >= fitDistance) closeOn.set(0, 0, 0);
+      }
       look.lerp(aim, 0.08);
       const near = focus ? Math.min(fitDistance * 0.62, Math.max(150, focus.size * 3.2)) : distance, d = distance + (near - distance) * focusMix;
       camera.position.set(look.x, look.y + Math.sin(pitch) * d, look.z + Math.cos(pitch) * d); camera.lookAt(look);
@@ -412,7 +456,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
 
   return (
     <div ref={host} className="relative h-full w-full" data-collection-scene>
-      <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="The collection in 3D. Drag to turn, pinch to zoom." />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="The collection in 3D. Drag to turn it all the way round, pinch or scroll to zoom." />
       {/* a studio vignette: the edges of the silk fall softly into shadow, so the eye goes to the pieces */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 72% 66% at 50% 52%, transparent 55%, rgba(0,0,0,0.38) 100%)' }} />
       {loading && <p role="status" data-viewer-loading className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] text-white">{loading}</p>}

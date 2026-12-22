@@ -16,7 +16,7 @@ import { HouseChoices } from './HouseChoices';
 import { wornUrl } from '../lib/ar/jewel-dress';
 import { designModel } from '../lib/design-live';
 import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
-import CollectionScene from './CollectionScene';
+import CollectionScene, { wheelIsForThePage, type CaseRemote, type Handed } from './CollectionScene';
 import HouseWordmark from './HouseWordmark';
 import { chooseCaseColour, useCaseColour } from './CasePreference';
 import { CASE_COLOUR_NAMES, CASE_COLOURS, SILK_CASE } from '../lib/boutique-stands';
@@ -70,6 +70,9 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const [live3d, setLive3d] = useState(false);           // the photograph, or the live scene ("Turn in 3D")
   // a set with no house photograph (the visitor's own, or one they changed) is photographed in the browser, light-traced
   const [traced, setTraced] = useState(false), [developed, setDeveloped] = useState<number | null>(null);
+  // a drag, pinch or scroll on the photograph opens the live case, which takes the movement over once it has loaded
+  const [sceneReady, setSceneReady] = useState(false), [handled, setHandled] = useState(false);
+  const remote: CaseRemote = useRef(null), handed = useRef<Handed | null>(null);
   const [closer, setCloser] = useState<string | null>(null);   // the piece the visitor is looking closer at
   // the set exactly as it was photographed: the house's own picks and choices
   const [houseLook] = useState(() => {
@@ -160,29 +163,39 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
       <div className="ames-jewelry-stage relative mx-auto w-full shrink-0 px-4" style={{ maxWidth: 1040, height: 'clamp(320px, 70dvh, 980px)' }} data-try-on-host data-collection-stage>
         {onClose && <button type="button" onClick={onClose} aria-label="Back to Boutique" className="ames-pill absolute left-5 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M15 18l-6-6 6-6" /></svg></button>}
-        {showPhoto
-          ? <CollectionPhoto src={photo!} spots={photo!.replace(/-[a-z]+\.webp$/, '.json')} alt={t(`${entry.name}, photographed in its case`)} onFocus={setCloser} onMissing={() => setLive3d(true)} />
+        {/* the photograph stays over the live case until that has loaded, so the stage is never empty */}
+        {(showPhoto || (!!photo && view3d === 'on' && !sceneReady)) && <div className={showPhoto ? 'h-full' : 'absolute inset-x-4 inset-y-0 z-[4]'}>
+          <CollectionPhoto src={photo!} spots={photo!.replace(/-[a-z]+\.webp(\?.*)?$/, '.json')} alt={t(`${entry.name}, photographed in its case`)} onFocus={setCloser} onMissing={() => { setLive3d(true); setSceneReady(true); }}
+            remote={remote} handed={handed} onTurn={view3d === 'on' ? () => { if (!live3d) { setSceneReady(false); setLive3d(true); } } : undefined} />
+        </div>}
+        {showPhoto ? null
           : view3d === 'on'
           ? (trySet ? <div className="h-full" aria-hidden /> /* one scene at a time: the still life rests while the set is tried on */
-            : <CollectionScene pieces={scenePieces} unclasped={unclasped} onFocus={setCloser} onFallback={w => setSceneFailed(w || 'The 3D set could not load')}
+            : <CollectionScene pieces={scenePieces} unclasped={unclasped} remote={remote} handed={handed} onReady={() => setSceneReady(true)} onHandled={() => setHandled(true)} onFocus={setCloser} onFallback={w => setSceneFailed(w || 'The 3D set could not load')}
                 photograph={traced && !photo} onDeveloping={f => { setDeveloped(f); if (f === null) setTraced(false); }} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
               {worn.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
         {staged && closer && <p className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-white sm:bottom-auto sm:top-4" style={{ background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)' }} data-closer-name>
           {t(catalogue.find(d => d.code === closer)?.name ?? '')}</p>}
-        {staged && !closer && <CollectionCover title={own ? (name.trim() || t('My collection')) : t(entry.name)}
+        {staged && !closer && !(handled && !showPhoto) && <CollectionCover title={own ? (name.trim() || t('My collection')) : t(entry.name)}
           dek={t(entry.dek ?? (own ? 'Chosen by you, piece by piece. Precious because it is yours.' : entry.description))} credits={worn.map(d => t(d.name))} />}
         {staged && <CaseSwatches />}
-        {staged && <button type="button" onClick={() => setUnclasped(u => !u)} aria-pressed={unclasped}
+        {staged && <button type="button" onClick={() => { setHandled(false); setUnclasped(u => !u); }} aria-pressed={unclasped}
           className="absolute right-[128px] top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:right-6 sm:top-[60px] sm:min-h-10" style={bubble} data-unclasp-toggle>
           {unclasped ? t('Show on stands') : t('Unclasp')}</button>}
-        {staged && photo && view3d === 'on' && <button type="button" onClick={() => setLive3d(v => !v)} aria-pressed={live3d}
+        {staged && photo && view3d === 'on' && <button type="button" onClick={() => { setSceneReady(false); setHandled(false); handed.current = live3d ? null : { yaw: 0, pitch: 0, zoom: 1 }; setLive3d(!live3d); }} aria-pressed={live3d}
           className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-turn-3d>
           {live3d ? t('Photograph') : t('Turn in 3D')}</button>}
         {staged && !photo && view3d === 'on' && level === 'full' && <button type="button" onClick={() => setTraced(v => !v)} aria-pressed={traced}
           className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-photograph-set>
           {traced ? t('Turn in 3D') : t('Photograph')}</button>}
+        {staged && <div className="absolute bottom-6 right-6 z-10 flex gap-2 sm:bottom-auto sm:top-[156px]" data-case-zoom>
+          {([['Zoom out', 1 / 1.35, 'M6 12h12'], ['Zoom in', 1.35, 'M6 12h12M12 6v12']] as const).map(([label, f, d]) =>
+            <button key={label} type="button" aria-label={t(label)} onClick={() => { if (traced) setTraced(false); remote.current?.zoom(f); }} className="flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={bubble}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={d} /></svg></button>)}
+        </div>}
+        {staged && live3d && !sceneReady && photo && <p role="status" className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium text-white" style={{ background: 'rgba(0,0,0,0.45)' }} data-opening-3d>{t('Opening the case in 3D…')}</p>}
         {staged && traced && !photo && developed !== null && developed < 1 && <p role="status" className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium text-white" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }} data-developing>
           {developed === 0 ? t('Setting the lights…') : `${t('Developing the photograph')} ${Math.round(developed * 100)}%`}</p>}
         {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
@@ -379,7 +392,7 @@ function lookOf(designs: CustomDesign[], resolved: { code: string; choice: Recor
  *  tapping it, fills the frame (its place in the photo measured when it was made: public/collections/photos/*.json);
  *  off every piece it eases back. Scrolling the page with a finger still works: only a sideways sweep or a tap looks. */
 type Box = [number, number, number, number];
-function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string; spots: string; alt: string; onFocus: (code: string | null) => void; /** the photograph could not load: show the live scene */ onMissing: () => void }) {
+function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, handed }: { /** open the live case, when this device can: called at the first drag or zoom */ onTurn?: () => void; remote: CaseRemote; handed: { current: Handed | null }; src: string; spots: string; alt: string; onFocus: (code: string | null) => void; /** the photograph could not load: show the live scene */ onMissing: () => void }) {
   /** each piece's place in the photograph, and (close) the region its own sharp close-up covers, for the zoom */
   const [boxes, setBoxes] = useState<Record<string, { box: Box; close?: Box }>>({});
   const [sharp, setSharp] = useState<Record<string, boolean>>({});   // close-ups that have loaded
@@ -403,6 +416,49 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
       .sort((a, b) => (a[1].box[2] - a[1].box[0]) * (a[1].box[3] - a[1].box[1]) - (b[1].box[2] - b[1].box[0]) * (b[1].box[3] - b[1].box[1]));
     return hits[0] ? { code: hits[0][0], box: hits[0][1].box } : null;
   };
+  // The visitor's own hand on the picture: it grows and leans with the finger at once, and (onTurn) the live case takes over.
+  const [mine, setMine] = useState({ k: 1, x: 0, y: 0, lean: 0 });
+  const grow = (f: number, cx?: number, cy?: number) => {
+    const r = frame.current!.getBoundingClientRect(), px = (cx ?? r.left + r.width / 2) - r.left, py = (cy ?? r.top + r.height / 2) - r.top;
+    setZoom(null);
+    setMine(m => { const k = Math.min(3, Math.max(1, m.k * f)), q = k / m.k; return k === 1 ? { ...m, k, x: 0, y: 0 } : { ...m, k, x: px - (px - m.x) * q, y: py - (py - m.y) * q }; });
+    if (onTurn) { const h = (handed.current ??= { yaw: 0, pitch: 0, zoom: 1 }); h.zoom = Math.min(3, Math.max(0.7, h.zoom * f)); onTurn(); }
+  };
+  const growNow = useRef(grow); useEffect(() => { growNow.current = grow; });
+  useEffect(() => { const own = { turn: () => {}, zoom: (f: number) => growNow.current(f) }; remote.current = own; return () => { if (remote.current === own) remote.current = null; }; }, [remote]);
+  const wholeNow = useRef(true); useEffect(() => { wholeNow.current = mine.k <= 1.01; }, [mine.k]);
+  useEffect(() => {   // not a React handler: those cannot hold the page still
+    const el = frame.current; if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && wheelIsForThePage(el, e.deltaY, wholeNow.current)) return;
+      e.preventDefault(); growNow.current(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY);
+    };
+    el.addEventListener('wheel', wheel, { passive: false }); return () => el.removeEventListener('wheel', wheel);
+  }, []);
+  const fingers = useRef(new Map<number, { x: number; y: number }>()), spread = useRef(0), began = useRef<{ x: number; y: number } | null>(null), dragged = useRef(false);
+  const press = (e: React.PointerEvent<HTMLDivElement>) => {
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 1) { began.current = { x: e.clientX, y: e.clientY }; dragged.current = false; }
+  };
+  const drag = (e: React.PointerEvent<HTMLDivElement>): boolean => {
+    const was = fingers.current.get(e.pointerId); if (!was || !began.current) return false;
+    if (fingers.current.size === 2) {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const [a, b] = [...fingers.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (spread.current) grow(d / spread.current, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      spread.current = d; dragged.current = true; return true;
+    }
+    if (!dragged.current && Math.hypot(e.clientX - began.current.x, e.clientY - began.current.y) < 7) return true;
+    if (!dragged.current) { dragged.current = true; setZoom(null); e.currentTarget.setPointerCapture(e.pointerId); }
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const dx = e.clientX - was.x, dy = e.clientY - was.y;
+    if (onTurn) {
+      const h = (handed.current ??= { yaw: 0, pitch: 0, zoom: 1 }); h.yaw += dx / size.w; h.pitch += dy / size.h; onTurn();
+      setMine(m => ({ ...m, lean: Math.max(-16, Math.min(16, m.lean + (dx / size.w) * 60)) }));
+    } else setMine(m => (m.k > 1 ? { ...m, x: Math.min(0, Math.max(size.w * (1 - m.k), m.x + dx)), y: Math.min(0, Math.max(size.h * (1 - m.k), m.y + dy)) } : m));
+    return true;
+  };
+  const release = (e: React.PointerEvent<HTMLDivElement>) => { fingers.current.delete(e.pointerId); if (fingers.current.size < 2) spread.current = 0; if (!fingers.current.size) began.current = null; };
   const side = Math.min(size.w, size.h);
   let transform = 'translate(0px, 0px) scale(1)';
   if (zoom) {
@@ -414,9 +470,12 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
   }
   return (
     <div ref={frame} className="relative h-full overflow-hidden" style={{ touchAction: 'pan-y' }} data-collection-photo
-      onPointerMove={e => { if (e.pointerType === 'mouse' || e.buttons) { const z = at(e); if ((z?.code ?? null) !== (zoom?.code ?? null)) setZoom(z); } }}
+      onPointerDown={press} onPointerUp={release} onPointerCancel={release}
+      onPointerMove={e => { if (drag(e) || mine.k > 1.01 || handed.current) return; if (e.pointerType === 'mouse') { const z = at(e); if ((z?.code ?? null) !== (zoom?.code ?? null)) setZoom(z); } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse') setZoom(null); }}
-      onClick={e => { const z = at(e as unknown as React.PointerEvent<HTMLDivElement>); setZoom(zoom && (!z || z.code === zoom.code) ? null : z); }}>
+      onClick={e => { if (dragged.current || mine.k > 1.01) return; const z = at(e as unknown as React.PointerEvent<HTMLDivElement>); setZoom(zoom && (!z || z.code === zoom.code) ? null : z); }}>
+      <div className="absolute inset-0" style={{ transform: `translate(${mine.x}px, ${mine.y}px) scale(${mine.k})`, transformOrigin: '0 0' }}>
+      <div className="absolute inset-0" style={{ transform: `perspective(1400px) rotateY(${mine.lean}deg)`, transition: 'transform 90ms linear' }}>
       <div className="absolute inset-0" style={{ transform, transformOrigin: '0 0', transition: 'transform 520ms cubic-bezier(.2,.7,.2,1)', filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.25))' }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed photograph, sized by its stage */}
         <img src={src} alt={alt} draggable={false} onError={onMissing} className="h-full w-full select-none object-contain" style={{ objectPosition: `50% ${posY * 100}%` }} />
@@ -435,7 +494,7 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
                 opacity: sharp[code] ? 1 : 0, transition: 'opacity 380ms ease 200ms' }} />
           );
         })()}
-      </div>
+      </div></div></div>
     </div>
   );
 }
