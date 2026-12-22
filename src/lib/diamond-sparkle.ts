@@ -8,34 +8,47 @@ import { BufferGeometry, Color, CubeTexture, Matrix4, ShaderMaterial, SRGBColorS
 
 export interface FacetVolume { planes: Vector4[]; diameter: number }
 
-/** Facet half-spaces in the stone's own coordinates (the engine's convexGemVolume); null for a shape that is not convex. */
+/** The most facets one stone is traced with. */
+const MAX_FACETS = 96;
+
+/** Facet half-spaces in the stone's own coordinates; null for a shape that is not one convex stone. The model files are
+ *  compressed, so a facet's corners sit a hair off its plane (22 Dec 2026: an exact test turned away nearly every
+ *  necklace, bracelet, watch and earring stone, and they were drawn as grey mirrors). So: triangles that face the same
+ *  way are one facet, each facet is moved out to touch the stone's furthest corner, and the stone is refused only when a
+ *  facet has to move further than rounding explains, which is what a hollow or a second stone in the mesh looks like. */
 export function facetVolume(geometry: BufferGeometry): FacetVolume | null {
   const position = geometry.getAttribute('position'), index = geometry.index;
   if (!position || position.count < 4 || position.count > 4000) return null;
   const points = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i));
-  const center = points.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(points.length);
   geometry.computeBoundingBox();
   const diameter = geometry.boundingBox!.getSize(new Vector3()).length();
   if (!Number.isFinite(diameter) || diameter < 1e-8) return null;
-  const tolerance = diameter * 2e-5, planes: Vector4[] = [];
-  const edges = new Map<string, number>();
-  const key = (p: Vector3) => [p.x, p.y, p.z].map(v => Math.round(v / (diameter * 1e-6))).join(',');
+  const center = geometry.boundingBox!.getCenter(new Vector3());
+  const facets: { n: Vector3; area: number }[] = [];
   for (let i = 0; i < (index?.count ?? position.count); i += 3) {
     const [a, b, c] = [0, 1, 2].map(o => points[index ? index.getX(i + o) : i + o]);
     if (!a || !b || !c) return null;
-    const normal = b.clone().sub(a).cross(c.clone().sub(a));
-    if (normal.lengthSq() < tolerance ** 4) continue;
-    for (const [s, e] of [[a, b], [b, c], [c, a]]) { const edge = [key(s), key(e)].sort().join('|'); edges.set(edge, (edges.get(edge) ?? 0) + 1); }
-    normal.normalize();
-    if (normal.dot(a.clone().sub(center)) < 0) normal.negate();
-    const distance = normal.dot(a);
-    if (planes.some(p => normal.x * p.x + normal.y * p.y + normal.z * p.z > 1 - 1e-6 && Math.abs(p.w - distance) < tolerance)) continue;
-    if (points.some(point => normal.dot(point) > distance + tolerance)) return null;
-    planes.push(new Vector4(normal.x, normal.y, normal.z, distance));
-    if (planes.length > 144) return null;
+    const n = b.clone().sub(a).cross(c.clone().sub(a)), area = n.length();
+    if (area < diameter * diameter * 1e-7) continue;   // a sliver says nothing about its facet's direction
+    n.divideScalar(area); if (n.dot(a.clone().sub(center)) < 0) n.negate();
+    facets.push({ n, area });
   }
-  if ([...edges.values()].some(count => count !== 2)) return null;   // not one closed stone
-  return planes.length >= 4 ? { planes, diameter } : null;
+  facets.sort((a, b) => b.area - a.area);   // the big facets set the directions, the small ones join them
+  // merge facing triangles; a stone of very many tiny facets is merged a little more coarsely until it fits
+  for (const near of [0.9995, 0.998, 0.995, 0.985]) {
+    const groups: { sum: Vector3; n: Vector3 }[] = [];
+    for (const f of facets) {
+      let best: (typeof groups)[number] | null = null, d = near;
+      for (const g of groups) { const k = g.n.dot(f.n); if (k > d) { d = k; best = g; } }
+      if (best) { best.sum.addScaledVector(f.n, f.area); best.n.copy(best.sum).normalize(); } else groups.push({ sum: f.n.clone().multiplyScalar(f.area), n: f.n.clone() });
+    }
+    if (groups.length > MAX_FACETS) continue;
+    const planes = groups.map(({ n }) => new Vector4(n.x, n.y, n.z, points.reduce((m, p) => Math.max(m, n.dot(p)), -Infinity)));
+    // every corner must lie on the outside of the volume the planes enclose: one far inside is a hollow or a second stone
+    const inside = points.filter(p => planes.every(q => q.w - (q.x * p.x + q.y * p.y + q.z * p.z) > diameter * 0.03)).length;
+    return planes.length >= 4 && inside === 0 ? { planes, diameter } : null;
+  }
+  return null;
 }
 
 const volumes = new WeakMap<BufferGeometry, FacetVolume | null>();
@@ -57,7 +70,7 @@ export function sparkleStudio(): CubeTexture {
     g.addColorStop(0, '#d9dee3'); g.addColorStop(0.55, '#9ba5ae'); g.addColorStop(1, '#5d6871');
     x.fillStyle = g; x.fillRect(0, 0, size, size);
     // dark flags (the photographer's black cards): a cut stone shows them as its dark facets
-    x.save(); x.filter = `blur(${10 * s}px)`; x.fillStyle = '#14181c'; x.fillRect((face % 2 ? 300 : 40) * s, 60 * s, 120 * s, 360 * s); x.fillRect((face % 2 ? 60 : 330) * s, 300 * s, 90 * s, 160 * s); x.restore();
+    x.save(); x.filter = `blur(${10 * s}px)`; x.fillStyle = '#20262b'; x.fillRect((face % 2 ? 300 : 40) * s, 60 * s, 120 * s, 360 * s); x.fillRect((face % 2 ? 60 : 330) * s, 300 * s, 90 * s, 160 * s); x.restore();
     for (const [f, cx, cy, w, h, colour, blur] of cards) if (f === face) {
       x.save(); x.filter = `blur(${blur * s}px)`; x.fillStyle = colour; x.fillRect(cx * s, cy * s, w * s, h * s); x.restore();
     }
@@ -126,7 +139,13 @@ export function sparkleMaterial(geometry: BufferGeometry, studio: CubeTexture, c
         vec3 cameraRay = normalize(toWorld * (localPosition - localCamera));
         environmentDx = dFdx(cameraRay) * 1.25;
         environmentDy = dFdy(cameraRay) * 1.25;
-        vec3 normal = normalize(floor(normalize(localNormal) * 100000.0 + 0.5) / 100000.0);
+        // the facet this point lies on, from the stone's own planes: flat to its edges, whatever normals the file carries
+        vec3 normal = normalize(localNormal);
+        float outermost = -1e9;
+        for (int facet = 0; facet < FACET_COUNT; facet++) {
+          float out_ = dot(facets[facet].xyz, localPosition) - facets[facet].w;
+          if (out_ > outermost) { outermost = out_; normal = facets[facet].xyz; }
+        }
         vec3 incident = normalize(localPosition - localCamera);
         vec3 surface = environment(reflect(incident, normal));
         vec3 ray = refract(incident, normal, 1.0 / ior);
@@ -161,6 +180,10 @@ export function sparkleMaterial(geometry: BufferGeometry, studio: CubeTexture, c
           origin = boundary + ray * epsilon;
         }
         interior += throughput * environment(ray) * 0.25 + bodyColor * bodyFill;
+        // a stone only a few pixels wide holds more facets than the screen can draw: eased toward its own average light, it
+        // keeps its sparkle without breaking into black and white specks
+        float footprint = max(length(dFdx(localPosition)), length(dFdy(localPosition))) / diameter;
+        interior = mix(interior, bodyColor * 0.72, 0.6 * smoothstep(0.02, 0.14, footprint));
         float fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(-incident, normal), 0.0, 1.0), 5.0);
         gl_FragColor = vec4(mix(interior, surface, fresnel), 1.0);
         #include <tonemapping_fragment>

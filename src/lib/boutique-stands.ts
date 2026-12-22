@@ -56,7 +56,16 @@ export function caseMaterials(): CaseMaterials {
                    mix(mix(pileHash(i + vec3(0,0,1)), pileHash(i + vec3(1,0,1)), f.x), mix(pileHash(i + vec3(0,1,1)), pileHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float pile = pileNoise(vPile * 3.1) * 0.55 + pileNoise(vPile * 0.42) * 0.45;
-      diffuseColor.rgb *= 0.94 + 0.12 * pile;   // the faintest unevenness of pile, never a speckle`);
+      // the cloth's nap: broad patches brushed lighter and darker, fading out before they would shimmer from afar
+      float nap = pileNoise(vPile * 0.045 + 7.3) * 0.65 + pileNoise(vPile * 0.13) * 0.35;
+      diffuseColor.rgb *= (0.9 + 0.2 * pile) * (0.72 + 0.56 * nap);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {   // the pile leans this way and that, so light breaks up over it instead of sliding off as it does on plastic
+        float span = length(fwidth(vPile));
+        vec3 lean = vec3(pileNoise(vPile * 1.7), pileNoise(vPile * 1.7 + 19.1), pileNoise(vPile * 1.7 + 41.7)) - 0.5;
+        vec3 brush = vec3(pileNoise(vPile * 0.06 + 3.0), pileNoise(vPile * 0.06 + 11.0), pileNoise(vPile * 0.06 + 23.0)) - 0.5;
+        normal = normalize(normal + lean * 0.5 * (1.0 - smoothstep(0.35, 1.2, span)) + brush * 0.35);
+      }`);
   };
   // the shell: a fine pebble-grain leather, as a jeweller's presentation case is covered (owner, 22 Dec 2026: the case
   // looked shiny with no texture): a soft broad sheen over grain you can see, not a lacquered plastic gloss
@@ -76,7 +85,7 @@ export function caseMaterials(): CaseMaterials {
         float h = pebble(vGrain / 0.95) * 0.75 + pebble(vGrain / 0.31) * 0.25;   // millimetre pebbles, a finer grain within
         vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(h), hy = dFdy(h);
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
-        normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 0.16);
+        normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 0.16 * (1.0 - 0.75 * smoothstep(0.25, 0.9, length(fwidth(vGrain)))));   // the grain softens with distance, as leather does
       }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor + 0.12 * (0.5 - pebble(vGrain / 0.95)), 0.0, 1.0);   // the creases a little duller than the pebble tops`);
@@ -96,10 +105,12 @@ function paintLining(m: CaseMaterials, tone: CaseTone) {
   const base = new Color(tone.lining), light = base.clone().lerp(new Color('#ffffff'), 0.05), dark = base.clone().multiplyScalar(0.62);
   g.addColorStop(0, '#' + light.getHexString()); g.addColorStop(0.6, '#' + base.getHexString()); g.addColorStop(1, '#' + dark.getHexString());
   x.fillStyle = g; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 26; i++) {   // the soft ripples of stretched satin
-    x.fillStyle = `rgba(255,255,255,${0.005 + 0.007 * Math.sin(i * 1.7) ** 2})`;
-    x.fillRect(0, (i / 26) * h, w, h / 52);
-  }
+  // stretched satin: hair-fine threads across it, no two alike, and one soft fall of light (evenly spaced bars read as
+  // the scan lines of a screen)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < h; y++) { x.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${0.007 * rnd()})` : `rgba(0,0,0,${0.009 * rnd()})`; x.fillRect(0, y, w, 1); }
+  const fall = x.createRadialGradient(w * 0.34, h * 0.1, 0, w * 0.34, h * 0.1, w * 0.75);
+  fall.addColorStop(0, 'rgba(255,255,255,0.07)'); fall.addColorStop(1, 'rgba(0,0,0,0.16)'); x.fillStyle = fall; x.fillRect(0, 0, w, h);
   const ink = '#ffffff';   // the house mark in white, on every lining
   x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle';
   const font = (px: number, weight = 500) => `${weight} ${px}px Satoshi, "Helvetica Neue", Arial, sans-serif`;
@@ -114,7 +125,8 @@ function paintLining(m: CaseMaterials, tone: CaseTone) {
 
 export function toneCase(m: CaseMaterials, tone: CaseTone) {
   // the edge glow a shade under the colour's brightest, so the pile shines at its edges and stays deep elsewhere
-  m.velvet.color.set(tone.velvet); m.velvet.sheenColor.set(tone.sheen).multiplyScalar(0.62); m.shell.color.set(tone.shell);
+  m.velvet.color.set(tone.velvet); m.velvet.sheenColor.set(tone.sheen).multiplyScalar(0.34); m.shell.color.set(tone.shell).multiplyScalar(0.6);   // leather drinks light
+ 
   m.lining.sheenColor.set(tone.sheen).multiplyScalar(0.4);   // the satin's lustre in its own colour
   paintLining(m, tone);
   if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(() => paintLining(m, tone)).catch(() => {});
