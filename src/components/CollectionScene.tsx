@@ -27,6 +27,7 @@ import { layOpen } from '../lib/unclasp';
 import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
 import { LOAD_ORDER } from '../lib/collections';
 import type { Trace } from '../lib/trace-collection';
+import { deviceLevel } from '../lib/device-level';
 import { useSilk, type Background } from './SilkPreference';
 
 /** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
@@ -225,6 +226,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         loaded.set(p.code, { root, metals, accents, pave, stones });
         refresh();
       }
+      if (!disposed && deviceLevel() !== 'full') easeSparkle(sparkles, 3);
       if (!disposed) { setLoading(''); ready.current?.(); if (!lidFrom) lidFrom = performance.now(); if (wantPhoto.current) api.current?.photograph(true); }
     })();
 
@@ -358,10 +360,11 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const ao = new GTAOPass(scene, camera, 512, 512);
     ao.updateGtaoMaterial({ radius: 16, distanceExponent: 1.3, thickness: 8, scale: 1, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 });
     composer.addPass(ao);
+    const lighter = deviceLevel() !== 'full'; if (lighter) ao.enabled = false;   // a mid-range phone starts where it runs well (docs/supported-phones.md)
     composer.addPass(new OutputPass());
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-      renderer.setPixelRatio(level >= 4 ? 1 : Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
+      renderer.setPixelRatio(level >= 4 ? 1 : Math.min(lighter ? 1.5 : 2, devicePixelRatio)); renderer.setSize(w, h, false);
       composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       // wide enough for the case, and tall enough for the open lid on a wide, short screen

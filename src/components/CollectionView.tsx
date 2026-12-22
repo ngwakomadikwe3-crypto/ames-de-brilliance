@@ -6,6 +6,7 @@
 // house's set discount, from two pieces up) and one made-to-order request for the set as configured.
 import { TRY_ON_ENABLED } from '@/lib/try-on';
 import { canRun3D } from '../lib/webgl-support';
+import { useDeviceLevel } from '../lib/device-level';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import PieceDetails from './PieceDetails';
@@ -86,7 +87,8 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const worn = designs.filter(d => d.category !== 'accessory');
   // 3D when every piece has its model and the device runs WebGL; otherwise the stills
   const missing = worn.filter(d => !d.glb).map(d => d.code);
-  const why = !worn.length ? 'Add a piece of jewellery to see your collection on the silk' : missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : sceneFailed;
+  const level = useDeviceLevel();   // what this phone is supported for (docs/supported-phones.md)
+  const why = !worn.length ? 'Add a piece of jewellery to see your collection on the silk' : missing.length ? `3D models still to come: ${missing.join(', ')}` : webgl === false ? '3D is not available on this device' : level === 'photos' ? 'Shown in pictures on this phone' : sceneFailed;
   const view3d: 'pending' | 'on' | 'off' = why ? 'off' : webgl === null ? 'pending' : 'on';
   // The house's collections are photographed (scripts/blender/collection_photo.py, Dec 2026): the photograph leads, in the
   // case colour and the way (on stands or unclasped) the visitor chose; "Turn in 3D" opens the live scene. A set the
@@ -177,7 +179,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
         {staged && photo && view3d === 'on' && <button type="button" onClick={() => setLive3d(v => !v)} aria-pressed={live3d}
           className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-turn-3d>
           {live3d ? t('Photograph') : t('Turn in 3D')}</button>}
-        {staged && !photo && view3d === 'on' && <button type="button" onClick={() => setTraced(v => !v)} aria-pressed={traced}
+        {staged && !photo && view3d === 'on' && level === 'full' && <button type="button" onClick={() => setTraced(v => !v)} aria-pressed={traced}
           className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-photograph-set>
           {traced ? t('Turn in 3D') : t('Photograph')}</button>}
         {staged && traced && !photo && developed !== null && developed < 1 && <p role="status" className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium text-white" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }} data-developing>
