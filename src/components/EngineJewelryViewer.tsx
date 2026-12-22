@@ -88,7 +88,10 @@ function SelectedViewer({
   },[menu]);
   const [held,setHeld]=useState(false);
   useEffect(()=>{const release=()=>setHeld(false);window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);window.addEventListener('blur',release);return ()=>{window.removeEventListener('pointerup',release);window.removeEventListener('pointercancel',release);window.removeEventListener('blur',release)}},[]);
-  const effectiveTurntable = held || paused || reducedMotion || showcasePaused ? false : (turntableEnabled??true);
+  // The photograph (owner, 22 Dec 2026: "make the jewellery hyperrealistic"): the piece holds still and a light-traced
+  // still develops over the live view, real refraction and polish; touching the piece returns to the live 3D.
+  const [photo, setPhoto] = useState(false), [developed, setDeveloped] = useState<number | null>(null);
+  const effectiveTurntable = held || paused || reducedMotion || showcasePaused || photo ? false : (turntableEnabled??true);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'fallback'>(autoLoad ? 'loading' : 'idle');
   const [attempt, setAttempt] = useState(0);
   const [posterFailed, setPosterFailed] = useState(false);
@@ -217,10 +220,29 @@ function SelectedViewer({
     const done=()=>setGestureReset(value=>value+1);
     element.addEventListener('ames:view-restored',done);return ()=>element.removeEventListener('ames:view-restored',done);
   },[]);
+  useEffect(() => {
+    if (!photo) return;
+    const el = host.current; let live = true, stop: (() => void) | null = null;
+    const t = setTimeout(async () => {   // after the turntable has come to rest
+      try {
+        const canvas = el?.querySelector('canvas'); if (!canvas || !live) return;
+        const [{ _roots }, { traceScene }] = await Promise.all([import('@react-three/fiber'), import('../lib/trace-collection')]);
+        const store = _roots.get(canvas)?.store; if (!store || !live) throw new Error('no live scene');
+        const st = store.getState(), cam = st.camera as import('three').PerspectiveCamera;
+        if (!(cam as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) throw new Error('camera');
+        const r = canvas.getBoundingClientRect();
+        const still = await traceScene({ scene: st.scene, camera: cam, width: Math.round(r.width), height: Math.round(r.height), pixelRatio: st.gl.getPixelRatio() }, f => { if (live) setDeveloped(f); });
+        if (!live) { still.stop(); return; }
+        stop = still.stop; still.canvas.style.borderRadius = '14px'; still.canvas.style.zIndex = '2';
+        canvas.parentElement?.appendChild(still.canvas);
+      } catch (e) { console.warn('AMES photograph could not be made', e); if (live) setPhoto(false); }
+    }, 900);
+    return () => { live = false; clearTimeout(t); stop?.(); };
+  }, [photo, shownSrc]);
   const modelUrl = attempt && !src.startsWith('blob:') ? `${src}${src.includes('?') ? '&' : '?'}ames_retry=${attempt}` : src;
   const showPoster = poster && !posterFailed && state !== 'ready';
   return (
-    <div ref={host} onPointerMove={handled} onPointerDownCapture={e=>{if((e.target as HTMLElement).tagName==="CANVAS"){setHeld(true);hapticTap();}}} className="ames-object-display" data-ames-engine-host data-viewer-state={state} data-model-source={src} data-optics-profile={opticsProfile} data-camera-preset={cameraPreset} data-zoom={zoom} data-turntable-enabled={effectiveTurntable} aria-label={alt ?? 'Jewelry preview'} style={{ position: "relative", width: "100%", height: "100%", overflow: 'hidden', ...style }}>
+    <div ref={host} onPointerMove={handled} onPointerDownCapture={e=>{if((e.target as HTMLElement).tagName==="CANVAS"){setHeld(true);hapticTap();setPhoto(false);}}} className="ames-object-display" data-ames-engine-host data-viewer-state={state} data-model-source={src} data-optics-profile={opticsProfile} data-camera-preset={cameraPreset} data-zoom={zoom} data-turntable-enabled={effectiveTurntable} aria-label={alt ?? 'Jewelry preview'} style={{ position: "relative", width: "100%", height: "100%", overflow: 'hidden', ...style }}>
       <div style={{position:'absolute',inset:0,overflow:'hidden'}}>
       <span aria-hidden="true" className="ames-presentation-frame" />
       {showPoster && <img src={poster} alt={alt ?? "Jewelry preview"} onError={() => setPosterFailed(true)} loading="eager" decoding="async" style={{ position: "absolute", inset: 0, width: '100%', height: "100%", objectFit: 'contain', ...(posterZoom && zoom ? { transform: `scale(${zoom / posterZoom})` } : {}), zIndex: 1, pointerEvents: "none" }} />}
@@ -243,6 +265,14 @@ function SelectedViewer({
         {(bracelet.length_mm / 10).toFixed(1)} cm · {bracelet.kind === 'necklace' ? necklaceLength(bracelet.length_mm) : `fits a wrist up to ${Math.floor(bracelet.length_mm / 10 - 1.5)} cm`}
       </span>}
       {state==='ready' && hint && bracelet && <span className="absolute left-1/2 top-12 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/60 px-3 py-1 text-[10px] text-white backdrop-blur-md">{bracelet.kind==='watch'?'Drag to rotate · pinch to zoom':'Drag a link to fold · pinch to zoom'}</span>}
+      {state==='ready' && <button type="button" aria-label={photo ? 'Back to live 3D' : 'Photograph this piece'} aria-pressed={photo} onClick={()=>{if(!photo)setDeveloped(0);setPhoto(!photo)}} data-viewer-photograph
+        className="absolute right-[60px] top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
+        {photo && developed !== null && developed < 1 && <svg className="pointer-events-none absolute inset-0" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#0c3b2e" strokeOpacity="0.25" strokeWidth="2.5"/><circle cx="22" cy="22" r="20" fill="none" stroke="#0c3b2e" strokeWidth="2.5" strokeDasharray={`${(developed*125.7).toFixed(1)} 125.7`} transform="rotate(-90 22 22)" strokeLinecap="round"/></svg>}
+        {photo ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M12 12l9-4M12 12v9M12 12L3 8"/></svg>
+          : <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>}
+      </button>}
+      {state==='ready' && photo && developed !== null && developed < 1 && <span role="status" data-viewer-developing className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/70 px-3 py-1 text-[11px] text-white backdrop-blur-md">
+        {developed === 0 ? 'Setting the lights…' : `Developing the photograph ${Math.round(developed * 100)}%`}</span>}
       {state==='ready' && (!reducedMotion&&turntableEnabled!==false || bracelet || openable) && <>
         <button type="button" aria-label="More" aria-expanded={menu} onClick={()=>setMenu(m=>!m)} data-viewer-more className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>

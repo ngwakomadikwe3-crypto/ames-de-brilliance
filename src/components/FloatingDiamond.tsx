@@ -62,14 +62,15 @@ export function CutChooser({ silk, cut, onCut }: { silk: Background; cut: Diamon
   };
   return (
     <div className="mt-2 flex flex-col items-center gap-2" data-cut-chooser>
-      <div className="flex max-w-full flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Cut of the diamond">
+      {/* one row each, scrolled sideways on a narrow screen, so the chat box below always has room (22 Dec 2026) */}
+      <div className="ames-no-scrollbar mx-auto flex w-fit max-w-full justify-start gap-1.5 overflow-x-auto px-2" style={{ scrollbarWidth: 'none' }} role="radiogroup" aria-label="Cut of the diamond">
         {DIAMOND_CUTS.map(c => <button key={c} type="button" role="radio" aria-checked={c === shown} data-cut={c} onClick={() => { stop(); onCut(c); }}
-          className="min-h-9 rounded-full px-3 text-[12px]" style={bubble(c === shown)}>{c}</button>)}
+          className="min-h-9 shrink-0 rounded-full px-3 text-[12px]" style={bubble(c === shown)}>{c}</button>)}
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Hear this cut described" data-cut-voices={studio.length ? 'studio' : 'device'}>
-        <span className="text-[11px] text-white opacity-85">Hear it:</span>
+      <div className="mx-auto flex w-fit max-w-full items-center justify-start gap-1.5 overflow-x-auto px-2" style={{ scrollbarWidth: 'none' }} aria-label="Hear this cut described" data-cut-voices={studio.length ? 'studio' : 'device'}>
+        <span className="shrink-0 text-[11px] text-white opacity-85">Hear it:</span>
         {(studio.length ? studio : CUT_VOICES.map(v => v.label)).map((label, i) => <button key={label + i} type="button" aria-pressed={speaking === String(i)} data-cut-voice={i} onClick={() => hear(i)}
-          className="flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px]" style={bubble(speaking === String(i))}>
+          className="flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[12px]" style={bubble(speaking === String(i))}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{speaking === String(i) ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" />}</svg>{label}</button>)}
       </div>
     </div>

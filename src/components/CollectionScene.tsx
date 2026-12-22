@@ -27,6 +27,7 @@ import { useCaseColour } from './CasePreference';
 import { layOpen } from '../lib/unclasp';
 import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
 import { LOAD_ORDER } from '../lib/collections';
+import type { Trace } from '../lib/trace-collection';
 import { useSilk, type Background } from './SilkPreference';
 
 /** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
@@ -55,11 +56,15 @@ const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: s
   Dark: { backdrop: '#141517', cloth: '#1e2023', sheen: '#6d7178', sky: '#f2f2f2', ground: '#1a1b1e' },
   White: { backdrop: '#cbc9c5', cloth: '#dcdad6', sheen: '#ffffff', sky: '#ffffff', ground: '#b9b6b1' },
 };
-export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false, onFocus }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean;
-  /** the piece the visitor is looking closer at (hover, or a tap on a phone), or null */ onFocus?: (code: string | null) => void }) {
+export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false, onFocus, photograph = false, onDeveloping }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean;
+  /** the piece the visitor is looking closer at (hover, or a tap on a phone), or null */ onFocus?: (code: string | null) => void;
+  /** develop the set, as it stands now, into a light-traced photograph (lib/trace-collection) */ photograph?: boolean;
+  /** how far the photograph has developed, 0..1; null when there is none (off, or it could not be made) */ onDeveloping?: (f: number | null) => void }) {
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useRef(pieces); live.current = pieces;
-  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number) => void; reset: () => void; refresh: () => void } | null>(null);
+  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number) => void; reset: () => void; refresh: () => void; photograph: (on: boolean) => void } | null>(null);
+  const developing = useRef(onDeveloping); useEffect(() => { developing.current = onDeveloping; }, [onDeveloping]);
+  const wantPhoto = useRef(photograph); useEffect(() => { wantPhoto.current = photograph; }, [photograph]);
   const [loading, setLoading] = useState('');
   const fallback = useRef(onFallback); fallback.current = onFallback;
   const ready = useRef(onReady); ready.current = onReady;
@@ -164,8 +169,8 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
           const was = mesh.material as MeshPhysicalMaterial;
-          if (gems.includes(was)) mesh.userData.ames_stone = true;   // the photographs dress every stone as a stone, however it is drawn here
           const hsl = was.color.getHSL({ h: 0, s: 0, l: 0 }), clear = hsl.s < 0.18 && hsl.l > 0.55;   // a colourless stone: a diamond's white body, never grey
+          if (gems.includes(was)) { mesh.userData.ames_stone = true; mesh.userData.ames_body = clear ? '#ffffff' : '#' + was.color.getHexString(); }   // the photographs dress every stone as a stone, however it is drawn here
           const spark = gems.includes(was) && !plainStones ? sparkleMaterial(mesh.geometry, studio, clear ? new Color('#ffffff') : was.color, (o as InstancedMesh).isInstancedMesh === true) : null;
           if (gems.includes(was) && !spark) {   // a stone that is not a simple cut (or the development check): mirror facets
             was.transmission = 0; was.metalness = 1; was.roughness = 0; was.envMap = polish.texture; was.envMapIntensity = 2.6; was.flatShading = true; was.needsUpdate = true;
@@ -221,7 +226,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         loaded.set(p.code, { root, metals, accents, pave, stones });
         refresh();
       }
-      if (!disposed) { setLoading(''); ready.current?.(); if (!lidFrom) lidFrom = performance.now(); }
+      if (!disposed) { setLoading(''); ready.current?.(); if (!lidFrom) lidFrom = performance.now(); if (wantPhoto.current) api.current?.photograph(true); }
     })();
 
     // camera, showcase turn, drag / pinch / hand gestures
@@ -251,11 +256,35 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       } finally { scene.add(...kids); for (const [m, mat] of swaps) m.material = mat; }
     };
     const touch = () => { idleSince = performance.now(); };
+    // The photograph (owner, 22 Dec 2026): the view freezes where it stands, the live canvas keeps only the case's
+    // shadow on the silk, and the light-traced still develops over it.
+    let traced: Trace | null = null, tracing = 0, frozen = false;
+    const photograph = async (on: boolean) => {
+      const run = ++tracing; traced?.stop(); traced = null;
+      if (!on) { frozen = false; camera.layers.set(0); developing.current?.(null); return; }
+      if (loaded.size < live.current.length || !lidFrom) return;   // not set out yet: called again once it is
+      frozen = true; setFocus(null); targetYaw = yaw; targetPitch = pitch; targetDistance = distance;
+      box.lid.rotation.x = -CASE.open; lidFrom = 1; table.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+      developing.current?.(0);
+      try {
+        const { traceCollection } = await import('../lib/trace-collection');
+        if (run !== tracing || disposed) return;
+        const t = await traceCollection({ table, camera, width: el.clientWidth, height: el.clientHeight, pixelRatio: renderer.getPixelRatio(), velvet: caseMats.velvet, shell: caseMats.shell },
+          f => { if (run === tracing) developing.current?.(f); });
+        if (run !== tracing || disposed) { t.stop(); return; }
+        traced = t; el.insertBefore(t.canvas, canvas.nextSibling);
+        silk.layers.enable(1); camera.layers.set(1);   // the live view: only the shadow under the photograph
+      } catch (e) {
+        console.warn('AMES photograph could not be made', e);
+        if (run === tracing) { frozen = false; camera.layers.set(0); developing.current?.(null); }
+      }
+    };
+    disposables.push({ dispose: () => { tracing++; traced?.stop(); } });
     api.current = {
       move: (x, y) => { targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
       zoom: f => { targetDistance = Math.min(fitDistance * 1.6, Math.max(240, targetDistance / f)); touch(); },
       reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; touch(); },
-      refresh,
+      refresh, photograph: on => { void photograph(on); },
     };
     // Looking closer (owner, 21 Dec 2026: "whichever piece is hovered over maximises so it can be seen"): the piece under
     // the mouse, or the one a finger taps, draws the camera in to it; off every piece, or a second tap, eases back.
@@ -281,8 +310,10 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     let downAt: { x: number; y: number } | null = null;
     canvas.addEventListener('pointerleave', () => { if (!pointers.size) setFocus(null); });
     const pointers = new Map<number, { x: number; y: number }>(); let pinchFrom = 0;
-    const down = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); downAt = { x: e.clientX, y: e.clientY }; touch(); };
+    const down = (e: PointerEvent) => { if (frozen) return; downIn(e); };
+    const downIn = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); downAt = { x: e.clientX, y: e.clientY }; touch(); };
     const moveP = (e: PointerEvent) => {
+      if (frozen) return;
       if (e.pointerType === 'mouse' && !pointers.size && performance.now() - lastPick > 60) { lastPick = performance.now(); setFocus(pick(e.clientX, e.clientY)); }
       const prev = pointers.get(e.pointerId); if (!prev) return;
       if (pointers.size === 1) api.current!.move((e.clientX - prev.x) / canvas.clientWidth, (e.clientY - prev.y) / canvas.clientHeight);
@@ -299,7 +330,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       }
       pointers.delete(e.pointerId); if (pointers.size < 2) pinchFrom = 0; if (!pointers.size) downAt = null;
     };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); api.current!.zoom(Math.exp(-e.deltaY * 0.0012)); };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); if (frozen) return; api.current!.zoom(Math.exp(-e.deltaY * 0.0012)); };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', moveP); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', wheel, { passive: false });
 
@@ -342,6 +373,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       if (disposed) return; frame = requestAnimationFrame(loop);
       if (document.hidden) return;
       govern(now);
+      if (frozen) { if (level >= 2) renderer.render(scene, camera); else composer.render(); return; }   // held still under the photograph
       if (!reduced && now - idleSince > 4000) targetYaw += (0.3 * Math.sin(now / 5200) - targetYaw) * 0.02;   // left alone, it sways back to face the visitor
       // the lid lifts once the set is in (shut until then; at once for reduced motion), or after six seconds at most
       if (!lidFrom && now - started > 6000) lidFrom = now;
@@ -367,6 +399,9 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
 
   // configuration changes recolour live (no reload)
   useEffect(() => { api.current?.refresh(); }, [pieces]);
+  // a new photograph whenever what it shows changes: the case colour, a metal or stone, a piece in or out
+  const look = pieces.map(p => [p.code, p.metal, p.accent, p.included].join(':')).join('|');
+  useEffect(() => { api.current?.photograph(photograph); }, [photograph, key, unclasped, caseColour, look]);
 
   return (
     <div ref={host} className="relative h-full w-full" data-collection-scene>

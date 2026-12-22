@@ -605,7 +605,9 @@ function ChatPanel({ stageActive, assetId, prefill, onPrefillConsumed, draft, on
 
       {/* Floating bottom input card — Claude style */}
       {!chatStarted && (
-        <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))', position: 'relative', zIndex: 1 }}>
+        // held at the bottom of the screen, always in reach: on a short screen the diamond's cut and voice choices used to
+        // push it out of sight (owner, 22 Dec 2026: "there is no button to chat")
+        <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))', position: 'sticky', bottom: 0, zIndex: 5 }} data-chat-composer>
           <div className="mx-auto" style={{ maxWidth: 360 }}>
             {/* Floating card */}
             {attachments.length > 0 && (

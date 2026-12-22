@@ -104,3 +104,19 @@ test('looking closer at a photographed piece brings in its own sharp close-up, l
   assert.match(photo, /glossy_bounces = 1[0-9]/, "a diamond's light needs many reflections to come back out");
   assert.match(photo, /ShaderNodeTexVoronoi/, 'the photographs show the leather grain too');
 });
+
+test('a set or a piece can be photographed in the browser, light-traced, and the chat box is always in reach', () => {
+  const t = readFileSync('src/lib/trace-collection.ts', 'utf8'), v = readFileSync('src/components/CollectionView.tsx', 'utf8');
+  const j = readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
+  assert.match(t, /WebGLPathTracer/); assert.match(t, /function plain\(/, 'compressed piece geometry is made plain before tracing');
+  assert.match(t, /ior: clear \? 2\.417/, 'diamonds refract as diamonds'); assert.match(t, /DenoiseMaterial/);
+  assert.match(t, /export async function traceCollection/); assert.match(t, /export function traceScene/);
+  assert.match(v, /data-photograph-set/); assert.match(v, /photograph=\{traced && !photo\}/, 'a set without a house photograph is light-traced');
+  assert.match(s, /camera\.layers\.set\(1\)/, 'under the photograph the live view keeps only the shadow');
+  assert.match(j, /data-viewer-photograph/); assert.match(j, /_roots\.get\(canvas\)/);
+  const page = readFileSync('src/app/app/page.tsx', 'utf8');
+  assert.match(page, /position: 'sticky', bottom: 0, zIndex: 5 \}\} data-chat-composer/, 'the chat box stays on screen');
+  assert.match(readFileSync('src/components/ChatVisualStage.tsx', 'utf8'), /calc\(100dvh - 390px\)/);
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.ok(pkg.dependencies['three-gpu-pathtracer'] && pkg.dependencies['@react-three/fiber'], 'the light tracer is a direct dependency');
+});

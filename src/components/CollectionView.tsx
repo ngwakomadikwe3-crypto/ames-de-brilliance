@@ -66,6 +66,8 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   const [trySet, setTrySet] = useState(false);
   const [unclasped, setUnclasped] = useState(false);   // the set on its stands, or laid open in the tray (Dec 2026)
   const [live3d, setLive3d] = useState(false);           // the photograph, or the live scene ("Turn in 3D")
+  // a set with no house photograph (the visitor's own, or one they changed) is photographed in the browser, light-traced
+  const [traced, setTraced] = useState(false), [developed, setDeveloped] = useState<number | null>(null);
   const [closer, setCloser] = useState<string | null>(null);   // the piece the visitor is looking closer at
   // the set exactly as it was photographed: the house's own picks and choices
   const [houseLook] = useState(() => {
@@ -159,7 +161,8 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
           ? <CollectionPhoto src={photo!} spots={photo!.replace(/-[a-z]+\.webp$/, '.json')} alt={t(`${entry.name}, photographed in its case`)} onFocus={setCloser} onMissing={() => setLive3d(true)} />
           : view3d === 'on'
           ? (trySet ? <div className="h-full" aria-hidden /> /* one scene at a time: the still life rests while the set is tried on */
-            : <CollectionScene pieces={scenePieces} unclasped={unclasped} onFocus={setCloser} onFallback={w => setSceneFailed(w || 'The 3D set could not load')} />)
+            : <CollectionScene pieces={scenePieces} unclasped={unclasped} onFocus={setCloser} onFallback={w => setSceneFailed(w || 'The 3D set could not load')}
+                photograph={traced && !photo} onDeveloping={f => { setDeveloped(f); if (f === null) setTraced(false); }} />)
           : <div className="grid h-full grid-cols-2 gap-2" data-collection-stills>
               {worn.map(d => <div key={d.code} className="relative"><DesignThumb design={d} eager sizes="(min-width: 760px) 400px, 50vw" /></div>)}
             </div>}
@@ -174,6 +177,11 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
         {staged && photo && view3d === 'on' && <button type="button" onClick={() => setLive3d(v => !v)} aria-pressed={live3d}
           className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-turn-3d>
           {live3d ? t('Photograph') : t('Turn in 3D')}</button>}
+        {staged && !photo && view3d === 'on' && <button type="button" onClick={() => setTraced(v => !v)} aria-pressed={traced}
+          className="absolute right-6 top-[58px] z-10 min-h-9 rounded-full px-4 text-xs font-medium shadow-lg sm:top-[108px] sm:min-h-10" style={bubble} data-photograph-set>
+          {traced ? t('Turn in 3D') : t('Photograph')}</button>}
+        {staged && traced && !photo && developed !== null && developed < 1 && <p role="status" className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium text-white" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }} data-developing>
+          {developed === 0 ? t('Setting the lights…') : `${t('Developing the photograph')} ${Math.round(developed * 100)}%`}</p>}
         {canTry && view3d !== 'pending' && <button type="button" onClick={() => setTrySet(true)} className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full px-6 text-sm font-medium shadow-lg" style={bubble} data-try-on-button>{t('Try on the set')}</button>}
       </div>
       {why && <p className="mx-auto mt-1 px-6 text-center text-[10px]" style={{ color: '#ffffff', maxWidth: 820 }} data-hero-fallback>{t(why)}</p>}

@@ -77,7 +77,8 @@ function SelectedChatVisualStage({ command, assetId, compact, active }: { comman
   const stagePoster = content?.posterUrl && revision ? `${content.posterUrl}?revision=${revision}` : content?.posterUrl;
   // A taller stage gives a zoomed or tilted piece room before it meets the edge;
   // the camera distance is scaled to match so the piece keeps its size.
-  const stageHeight = compact ? 'clamp(230px, 32dvh, 300px)' : 'clamp(300px, 58dvh, 580px)';
+  // the full stage leaves room for the name, the cut and voice rows and the chat box below it on any screen height
+  const stageHeight = compact ? 'clamp(230px, 32dvh, 300px)' : 'clamp(210px, min(58dvh, calc(100dvh - 390px)), 580px)';
   const stageScale = compact ? 1 : 0.76;
   return (
     <div className="shrink-0 mx-auto w-full" style={{ maxWidth: compact ? 420 : 640, padding: compact ? '4px 16px 8px' : '0 16px 12px', textAlign: 'center' }}>
