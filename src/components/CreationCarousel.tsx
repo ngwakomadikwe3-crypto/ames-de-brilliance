@@ -118,13 +118,6 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(focus.id); }
   };
-  // is the tray on screen? (the summary bar shows only while it is not)
-  const tray = useRef<HTMLDivElement>(null), [trayInView, setTrayInView] = useState(true);
-  useEffect(() => {
-    const el = tray.current; if (!el || typeof IntersectionObserver === 'undefined') return;
-    const watch = new IntersectionObserver(([e]) => setTrayInView(e.isIntersecting), { threshold: 0.35 }); watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
   const turnTo = (next: 'pieces' | 'gems') => { setSource(next); target.current = live.current = 0; setPos(0); };
   const pickKind = (k: string) => { setKind(k); target.current = live.current = 0; setPos(0); };
   // the piece of the same kind already in the collection, which choosing the card in front would replace
@@ -208,7 +201,7 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
       </div>}
 
       {/* the creation so far */}
-      <div ref={tray} className="mx-4 mt-4 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }} data-creation-tray>
+      <div className="mx-4 mt-4 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }} data-creation-tray>
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs">{t('My collection')}{picked.length ? ` · ${picked.length} ${t(picked.length === 1 ? 'piece' : 'pieces')}` : ''}</p>
           {picked.length > 0 && <span className="flex gap-3">
@@ -241,15 +234,6 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
         </button>
         <p className="mt-2 min-h-4 text-center text-[11px] text-white/80" role="status" aria-live="polite">{status}</p>
       </div>
-      {/* on a phone the ring and its button fill the screen, so the steps' count and "3 · Review" do this job there */}
-      {picked.length > 0 && !trayInView && <div className="sticky bottom-24 z-[300] mx-4 mt-3 hidden items-center sm:flex gap-3 rounded-full py-1.5 pl-2 pr-1.5 shadow-xl"
-        style={{ background: 'rgba(8,36,29,0.92)', border: '1px solid rgba(255,255,255,0.22)', backdropFilter: 'blur(10px)' }} data-creation-summary>
-        <span className="flex shrink-0 -space-x-3">{picked.slice(0, 4).map(d =>
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={d.code} src={d.poster ?? `/atelier/designs/${d.code}/tile-v5.webp`} alt="" className="h-9 w-9 rounded-full object-contain" style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.25)' }} />)}</span>
-        <span className="min-w-0 flex-1 truncate text-[12px]">{picked.length} {t(picked.length === 1 ? 'piece' : 'pieces')} · {t(gem.name)}</span>
-        <button type="button" onClick={onCreate} className="min-h-10 shrink-0 rounded-full px-4 text-[13px] font-medium" style={bubble}>{t('Review')}</button>
-      </div>}
     </section>
   );
 }

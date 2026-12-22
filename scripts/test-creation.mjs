@@ -116,6 +116,8 @@ test('Collections: one choice at a time, a guided builder on the curved ring, pi
   assert.match(ring, /data-creation-kind=\{k\}/); assert.match(ring, /data-creation-replaces/);
   assert.match(ring, /picked\.length > 0 && <button type="button" role="listitem" onClick=\{\(\) => turnTo\('gems'\)\}/, 'no stone shown in an empty collection');
   assert.doesNotMatch(ring, /'Create my collection'|in your creation/);
+  // nothing floats over the ring (22 Dec 2026: a summary bar covered the pieces): the count and Review are in the steps above it
+  assert.doesNotMatch(ring, /data-creation-summary|sticky/); assert.match(ring, /data-creation-review/);
   // inside: the pieces first, by picture; one metal and stones after, in plain words; per-piece metal folded away
   assert.ok(view.indexOf('data-set-places') < view.indexOf('data-set-choices'));
   assert.match(view, /data-set-option=\{id\}/); assert.match(view, /stones: 'Diamonds', accent: 'Colour stones'/); assert.match(view, /data-piece-own/);
