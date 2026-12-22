@@ -65,13 +65,7 @@ function layFlat(piece: Object3D): Quaternion {
 
 /** How far each kind is laid open: the watch straight, a long chain left an open curve, a bracelet half open. */
 export const OPEN: Record<string, number> = { watch: 1, necklace: 0.42, bracelet: 0.3 };
-/** Where each piece lies in the tray, unclasped (x right, z toward the viewer, millimetres; turn about y). */
-export const OPEN_SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  necklace: { x: 0, z: -40, turn: 0 }, earrings: { x: -150, z: -6, turn: 0.35 }, bracelet: { x: 130, z: 18, turn: -0.4 },
-  watch: { x: 0, z: 70, turn: 0.04 }, ring: { x: -4, z: 22, turn: -0.2 },
-};
-
-/** A piece laid unclasped on a flat surface at y = 0, centred on its spot. */
+/** A piece laid unclasped on a flat surface at y = 0, centred on x = z = 0. arrangeTray gives it its place. */
 export function layOpen(scaled: Group, category: string): Group {
   const root = new Group(); root.add(scaled); root.updateMatrixWorld(true);
   // a necklace is laid out link by link flat on the velvet (owner, 22 Dec 2026: it stood up off the tray when eased open)
@@ -87,10 +81,63 @@ export function layOpen(scaled: Group, category: string): Group {
     if (thin === 2) root.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
     else if (thin === 0) root.quaternion.setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
   }
-  const spot = OPEN_SPOT[category] ?? { x: 0, z: 0, turn: 0 };
-  root.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), spot.turn));
   root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(root), centre = box.getCenter(new Vector3());
-  root.position.set(spot.x - centre.x, 0.4 - box.min.y, spot.z - centre.z);
-  return root;
+  root.position.set(-centre.x, 0.4 - box.min.y, -centre.z);
+  const out = new Group(); out.add(root); return out;   // turned and moved about its own middle
+}
+
+/** The velvet that can be seen into: the front wall hides the last of it from the eye (x right, z toward the viewer, mm). */
+export const TRAY = { x0: -198, x1: 198, z0: -108, z1: 94 } as const;
+const CELL = 3;
+export interface Laid { category: string; root: Object3D }
+type Cells = { x: number; z: number }[];
+/** The velvet a thing covers, in cells about its own middle: a necklace covers its line, not the open velvet inside it. */
+function footprint(o: Object3D, turn: number): { cells: Cells; hx: [number, number]; hz: [number, number] } {
+  const p0 = o.position.clone(), r0 = o.rotation.y; o.position.set(0, 0, 0); o.rotation.y = turn; o.updateMatrixWorld(true);
+  const inv = o.parent ? new Matrix4().copy(o.parent.matrixWorld).invert() : new Matrix4(), seen = new Set<string>(), cells: Cells = [];
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const q of pointsOf(o, 900)) { q.applyMatrix4(inv); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z);
+    const x = Math.round(q.x / CELL), z = Math.round(q.z / CELL), k = `${x},${z}`; if (!seen.has(k)) { seen.add(k); cells.push({ x, z }); } }
+  o.position.copy(p0); o.rotation.y = r0; o.updateMatrixWorld(true);
+  return { cells, hx: [x0, x1], hz: [z0, z1] };
+}
+/** Set a dressed tray (owner, 23 Dec 2026: the ring lay across the necklace; "really work on your presentation"). Every
+ *  piece has a place it would like: the necklace open at the back with the ring on its cushion inside its curve, the
+ *  earrings on their plaque at the left, the bracelet at the right, the watch straight across the front. Each then takes
+ *  the nearest free velvet to it, by its true outline, with a clear gap all round: no two pieces can ever touch, whatever
+ *  their sizes. Returns the gap that was kept, in millimetres. */
+export function arrangeTray(items: Laid[], ringSet: boolean): number {
+  const order = ringSet ? ['necklace', 'watch', 'ring', 'earrings', 'bracelet'] : ['necklace', 'watch', 'earrings', 'bracelet', 'ring'], within = new Set<string>(), taken = new Map<string, true>();
+  const rank = (c: string) => (order.indexOf(c) + 99) % 99, sorted = [...items].sort((a, b) => rank(a.category) - rank(b.category));
+  let inside: { x: number; z: number } | null = null, kept = 12;
+  for (const it of sorted) {
+    const lean = { earrings: 0.3, bracelet: -0.25, ring: inside && ringSet ? 0 : 0.2 }[it.category] ?? 0;
+    const f = footprint(it.root, lean), depth = f.hz[1] - f.hz[0], wide = f.hx[1] - f.hx[0];
+    const want: { x: number; z: number } = it.category === 'necklace' ? { x: 0, z: TRAY.z0 - f.hz[0] } : it.category === 'watch' ? { x: 0, z: TRAY.z1 - f.hz[1] }
+      : it.category === 'ring' ? (inside && ringSet ? inside : { x: TRAY.x1 - wide / 2 - 10, z: 58 })   // empty, it waits at the front right
+      : it.category === 'earrings' ? { x: TRAY.x0 + wide / 2 + 12, z: -46 } : it.category === 'bracelet' ? { x: TRAY.x1 - wide / 2 - 4, z: -30 } : { x: 0, z: 0 };
+    const mayGoIn = it.category === 'ring' && ringSet;   // only the ring stands inside the necklace's curve
+    let best: { x: number; z: number; d: number } | null = null;
+    for (const gap of [12, 8, 5, 3]) {
+      const g = Math.ceil(gap / CELL), round: Cells = []; for (let i = -g; i <= g; i++) for (let j = -g; j <= g; j++) if (i * i + j * j <= g * g + 0.5) round.push({ x: i, z: j });
+      const near = new Set<string>(); for (const k of taken.keys()) { const [x, z] = k.split(',').map(Number); for (const r of round) near.add(`${x + r.x},${z + r.z}`); }
+      for (let x = TRAY.x0 - f.hx[0]; x <= TRAY.x1 - f.hx[1]; x += CELL) for (let z = TRAY.z0 - f.hz[0]; z <= TRAY.z1 - f.hz[1]; z += CELL) {
+        const d = Math.hypot(x - want.x, z - want.z); if (best && d >= best.d) continue;
+        const cx = Math.round(x / CELL), cz = Math.round(z / CELL); if (!mayGoIn && within.size && f.cells.some(c => within.has(`${c.x + cx},${c.z + cz}`))) continue;
+        if (f.cells.some(c => near.has(`${c.x + cx},${c.z + cz}`))) continue;
+        best = { x: cx * CELL, z: cz * CELL, d };
+      }
+      if (best) { kept = Math.min(kept, gap); break; }
+    }
+    const at: { x: number; z: number } = best ?? want; if (!best) kept = 0;
+    it.root.rotation.y = lean; it.root.position.x = at.x; it.root.position.z = at.z;
+    for (const c of f.cells) taken.set(`${c.x + Math.round(at.x / CELL)},${c.z + Math.round(at.z / CELL)}`, true);
+    if (it.category === 'necklace') {
+      const rows = new Map<number, [number, number]>(); for (const c of f.cells) { const z = c.z + Math.round(at.z / CELL), x = c.x + Math.round(at.x / CELL), r = rows.get(z); rows.set(z, r ? [Math.min(r[0], x), Math.max(r[1], x)] : [x, x]); }
+      for (const [z, [a, b]] of rows) for (let x = a; x <= b; x++) within.add(`${x},${z}`);
+    }
+    if (it.category === 'necklace') inside = { x: at.x + (f.hx[0] + f.hx[1]) / 2, z: at.z + f.hz[0] + depth * 0.46 };
+  }
+  return kept;
 }

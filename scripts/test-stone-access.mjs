@@ -26,7 +26,7 @@ test('inventory writes enforce staff role and reject cross-site requests',async(
 test('inventory handlers reject writes before parsing bodies or touching storage; model reads remain available',async()=>{
  let calls=0;const denied={status:401};
  const db=new Proxy({}, {get:()=>async()=>{calls++;return []}});
- const dependencies={'next/server':{NextResponse},'@/lib/db':db,'@/lib/stone-auth':{stoneWriteGuard:()=>denied}};
+ const dependencies={'next/server':{NextResponse},'@/lib/db':db,'@/lib/house-name':{currentName:value=>value},'@/lib/stone-auth':{stoneWriteGuard:()=>denied}};
  const inventory=await load('../src/app/api/stones/route.ts',dependencies);
  const approval=await load('../src/app/api/stones/approve/route.ts',dependencies);
  for(const handler of [inventory.POST,inventory.PATCH,approval.POST])assert.equal(await handler({}),denied);

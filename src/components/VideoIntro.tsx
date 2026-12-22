@@ -19,7 +19,7 @@ export default function VideoIntro({ onDone }: VideoIntroProps) {
     if (doneRef.current) return;
     doneRef.current = true;
     setFading(true);
-    setTimeout(onDone, 600);
+    setTimeout(onDone, 400);
   }, [onDone]);
 
   /* Reduced motion: skip straight to app */
@@ -34,9 +34,9 @@ export default function VideoIntro({ onDone }: VideoIntroProps) {
     }
   }, [onDone]);
 
-  /* Hard cap: 8 seconds max */
+  /* Hard cap: 4 seconds, also when the film is slow to arrive */
   useEffect(() => {
-    const t = setTimeout(() => finish(), 8000);
+    const t = setTimeout(() => finish(), 4000);
     return () => clearTimeout(t);
   }, [finish]);
 
@@ -85,7 +85,7 @@ export default function VideoIntro({ onDone }: VideoIntroProps) {
         alignItems: "center",
         justifyContent: "center",
         opacity: fading ? 0 : 1,
-        transition: "opacity 0.6s ease-in-out",
+        transition: "opacity 0.4s ease-in-out",
         cursor: "pointer",
       }}
     >
@@ -108,7 +108,7 @@ export default function VideoIntro({ onDone }: VideoIntroProps) {
             objectFit: "cover",
           }}
         >
-          <source src="/intro/intro.mp4" type="video/mp4" />
+          <source src="/intro/intro-v2.mp4" type="video/mp4" />
         </video>
       )}
 

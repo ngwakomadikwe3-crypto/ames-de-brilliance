@@ -1,4 +1,4 @@
-"""The iced watch's dial read "AMES DE BRILLIANTE": the owner had that name removed from HOUSEofAMES altogether
+"""The iced watch's dial read the longer, withdrawn name: the owner had that name removed from HOUSEofAMES altogether
 (18 Dec 2026) and the jewellery is AMES. The second line is covered with the dial seen from the other side of its
 centre: the sunburst is symmetric there, so its rays run on unbroken. For the relief (a normal map) the borrowed patch's
 slopes are turned the other way too, as a half turn turns them.

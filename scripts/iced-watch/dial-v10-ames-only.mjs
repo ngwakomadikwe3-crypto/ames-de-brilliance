@@ -1,5 +1,5 @@
 // The iced watch's dial (watch-v10.glb, which build-diamond-designs.py turns into the Square, Slim, Round and pink-and-yellow
-// watches) printed "AMES DE BRILLIANTE" and pressed it into the relief map. Both pictures are replaced by AMES-only ones
+// watches) printed the longer, withdrawn name and pressed it into the relief map. Both pictures are replaced by AMES-only ones
 // (scripts/iced-watch/dial-ames-only.py on each). Re-running with the same pictures changes nothing.
 //   node scripts/iced-watch/dial-v10-ames-only.mjs <dial.jpeg> <relief.png>
 import { NodeIO } from '@gltf-transform/core';

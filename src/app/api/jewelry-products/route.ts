@@ -1,3 +1,4 @@
+import { currentName } from '@/lib/house-name';
 import { NextRequest, NextResponse } from "next/server";
 import { jewelryOwnerGuard } from "@/lib/jewelry-auth";
 import { createJewelryProduct, listJewelryProducts } from "@/lib/jewelry-products";
@@ -5,7 +6,7 @@ import { createJewelryProduct, listJewelryProducts } from "@/lib/jewelry-product
 export async function GET(request: NextRequest) {
   const denied = jewelryOwnerGuard(request);
   if (denied) return denied;
-  try { return NextResponse.json(await listJewelryProducts()); }
+  try { return NextResponse.json(currentName(await listJewelryProducts())); }
   catch { return NextResponse.json({ error: "Jewelry products are unavailable" }, { status: 503 }); }
 }
 

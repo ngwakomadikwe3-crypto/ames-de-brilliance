@@ -414,7 +414,7 @@ for _k, (_link, _recs) in enumerate(end_stones): pave_carrier(f'Pavé · end lin
 end_stones = [r for _, recs in end_stones for r in recs]
 
 # the case back's engraving and grip notches
-parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'HOUSEofAMES', 'AMES ICED  ·  GABORONE' if VARIANT == 'iced' else 'AMES  ·  GABORONE' if GEMMED else f"{NEW['code']}  ·  {NEW['name'].upper()}" if NEW else 'W2  ·  THE SQUARE BOUTIQUE',
+parts.screw_back_engraving(H, 'AMES  ·  GABORONE  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  5 ATM  ·  ', 'AMES', 'AMES ICED  ·  GABORONE' if VARIANT == 'iced' else 'AMES  ·  GABORONE' if GEMMED else f"{NEW['code']}  ·  {NEW['name'].upper()}" if NEW else 'W2  ·  THE SQUARE BOUTIQUE',
                            10.75, -0.76, -0.9, 12.75, -0.32)
 root['ames_design'] = {'code': NEW['code'] if NEW else VARIANT.upper() or 'W2', 'name': NEW['name'] if NEW else {'iced': 'AMES iced watch', 'rect': 'AMES rectangle', 'slim': 'AMES slim rectangle'}.get(VARIANT, 'The Square Boutique'), 'case_mm': [36.1, round(36.1 * ASP, 1)], 'bracelet_rows': len(rows),
                        'stones': {'bezel': bezel_main, 'bracelet_centre': len(accent_stones), 'pave': len(braid_stones) + len(band) + len(flank) + len(dial_stones) + len(crown_pave) + len(end_stones) + len(link_stones), 'crown': 1}}

@@ -40,7 +40,7 @@ export const SILK_CASE: Record<string, CaseColour> = { Emerald: 'Ruby', Burgundy
 /** Kept for older callers: the tone a silk gets by default. */
 export const CASE_TONES: Record<string, CaseTone> = Object.fromEntries(Object.entries(SILK_CASE).map(([silk, c]) => [silk, CASE_COLOURS[c]]));
 
-export interface CaseMaterials { velvet: MeshPhysicalMaterial; shell: MeshPhysicalMaterial; lining: MeshPhysicalMaterial; liningCanvas: HTMLCanvasElement; liningMap: CanvasTexture }
+export interface CaseMaterials { velvet: MeshPhysicalMaterial; shell: MeshPhysicalMaterial; lining: MeshPhysicalMaterial; liningCanvas: HTMLCanvasElement; liningMap: CanvasTexture; /** how far down the lid the name stands, 0..1 */ markAt?: number }
 export function caseMaterials(): CaseMaterials {
   // velvet: a deep pile that only glows at its edges, never a flat bright green
   const velvet = new MeshPhysicalMaterial({ color: '#5a0716', roughness: 1, metalness: 0, sheen: 0.45, sheenRoughness: 0.32, sheenColor: new Color('#ff2448'), envMapIntensity: 0.02, specularIntensity: 0.08 });   // velvet has next to no shine of its own: a plain specular greys the pile
@@ -98,9 +98,6 @@ export function caseMaterials(): CaseMaterials {
   return { velvet, shell, lining, liningCanvas, liningMap };
 }
 
-/** The house script's family name (next/font gives it a name of its own): set by the scene before the case is made. */
-let houseScriptFamily = '"Pinyon Script"';
-export function setHouseScript(family: string) { houseScriptFamily = family; }
 /** The lid's satin lining, with the house mark in white as it is blocked into a real case. */
 function paintLining(m: CaseMaterials, tone: CaseTone) {
   const c = m.liningCanvas, x = c.getContext('2d')!, w = c.width, h = c.height;
@@ -116,20 +113,12 @@ function paintLining(m: CaseMaterials, tone: CaseTone) {
   fall.addColorStop(0, 'rgba(255,255,255,0.07)'); fall.addColorStop(1, 'rgba(0,0,0,0.16)'); x.fillStyle = fall; x.fillRect(0, 0, w, h);
   const ink = '#ffffff';   // the house mark in white, on every lining
   x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle';
-  // The app's own wordmark, letter for letter (components/HouseWordmark: owner, 22 Dec 2026, "that lettering by the case
-  // does not match with the app"): HOUSE and AMES in wide-set Satoshi 600, "of" in the house script. One line, no other words.
-  const px = Math.round(w * 0.043), y = h * 0.22, space = px * 0.34, spaced = x as CanvasRenderingContext2D & { letterSpacing: string };
-  const plain = `600 ${px}px Satoshi, "Helvetica Neue", Arial, sans-serif`, written = `400 ${Math.round(px * 1.7)}px ${houseScriptFamily}, "Snell Roundhand", cursive`;
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-  const say = (font: string, text: string, gap: number, at: number, draw: boolean) => { x.font = font; spaced.letterSpacing = `${gap}px`; if (draw) x.fillText(text, at, y + (font === written ? px * 0.08 : 0)); return x.measureText(text).width; };
-  const run = (at: number, draw: boolean) => {
-    at += say(plain, 'HOUSE', space, at, draw) - 0.12 * px * 1.7;                    // the script tucks under the E, as in the wordmark
-    at += say(written, 'of', 0, at, draw) + 0.2 * px * 1.7;
-    return at + say(plain, 'AMES', space, at, draw) - space;
-  };
-  // the photographs are made with a plain lid: the page sets the wordmark over them (CollectionView)
+  // AMES: the jewellery is AMES, HOUSEofAMES is the app that sells it (owner, 23 Dec 2026). In the app's own lettering.
+  const px = Math.round(w * 0.07), space = px * 0.34, spaced = x as CanvasRenderingContext2D & { letterSpacing: string };
+  x.font = `600 ${px}px Satoshi, "Helvetica Neue", Arial, sans-serif`; spaced.letterSpacing = `${space}px`; x.textAlign = 'left'; x.textBaseline = 'middle';
+  // the photographs are made with a plain lid: the page sets the name over them (CollectionView)
   let plainLid = false; try { plainLid = localStorage.getItem('ames-qa-plain-lid') === '1'; } catch { /* private window */ }
-  if (!plainLid) run((w - run(0, false)) / 2, true);
+  if (!plainLid) x.fillText('AMES', (w - (x.measureText('AMES').width - space)) / 2, h * (m.markAt ?? 0.21));
   m.liningMap.needsUpdate = true;
 }
 
@@ -139,8 +128,8 @@ export function toneCase(m: CaseMaterials, tone: CaseTone) {
  
   m.lining.sheenColor.set(tone.sheen).multiplyScalar(0.4);   // the satin's lustre in its own colour
   paintLining(m, tone);
-  // again once both faces are here: a canvas does not wait for a font, nor ask for one
-  if (typeof document !== 'undefined' && document.fonts?.load) Promise.all([document.fonts.load('600 40px Satoshi', 'HOUSEAMES'), document.fonts.load(`400 40px ${houseScriptFamily}`, 'of')]).then(() => paintLining(m, tone)).catch(() => {});
+  // again once the face is here: a canvas does not wait for a font, nor ask for one
+  if (typeof document !== 'undefined' && document.fonts?.load) document.fonts.load('600 40px Satoshi', 'AMES').then(() => paintLining(m, tone)).catch(() => {});
 }
 
 function roundedRect(w: number, d: number, r: number, into = new Shape()) {
@@ -427,6 +416,12 @@ function layOnLoop(L: Links, surface: LoopPoint[], anchor: number, zWant: Vector
   });
 }
 
+/** The least value along an axis (sign -1: minus the greatest), turned by q first; 0 for no points. */
+const least = (pts: Vector3[], axis: 'y' | 'z', sign: 1 | -1, q?: Quaternion): number => {
+  let m = Infinity; const v = new Vector3();
+  for (const p of pts) { v.copy(p); if (q) v.applyQuaternion(q); m = Math.min(m, sign * v[axis]); }
+  return pts.length ? m : 0;
+};
 /** A necklace unclasped and laid down on the tray's velvet, as a jeweller lays one out: an open U on the flat, every
  *  link face up on the cloth, the pendant at the front of the curve lying flat beside it, the two clasp ends at the back.
  *  false: the piece has no links. */
@@ -447,9 +442,24 @@ export function layChainFlat(piece: Object3D): boolean {
   const at = (w: number) => { w = Math.min(total, Math.max(0, w)); let i = 0; while (i < path.length - 2 && cum[i + 1] < w) i++;
     const f = (w - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]); return { p: path[i].clone().lerp(path[i + 1], f), t: path[i + 1].clone().sub(path[i]).normalize() }; };
   const up = new Vector3(0, 1, 0);
+  // which way the drops hang from their links: laid down they point away from the wearer's neck, out of the curve
+  // (23 Dec 2026: a pendant lay inside its own necklace, its tip under the velvet)
+  piece.updateMatrixWorld(true);
+  const own = L.links.map(l => { const inv = l.matrixWorld.clone().invert(); return pointsOf(l, 400).map(q => q.applyMatrix4(inv)); });
+  const scaleOf = L.links.map(l => l.getWorldScale(new Vector3()).x);
+  const hang = own.reduce((sum, pts) => sum + least(pts, 'z', 1) - least(pts, 'z', -1), 0);
+  const back = hang < 0;   // the drops hang along -z: the chain is laid from its other end, so they still point outward
   let w = start;
-  const frames = L.links.map((_, i) => { const h = at(w); w += open[i] ?? 0;
-    return { p: h.p.add(up.clone().multiplyScalar(L.lift[i])), q: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(h.t, up, new Vector3().crossVectors(h.t, up))) }; });
+  const frames = L.links.map((_, i) => { const h = at(back ? total - w : w); w += open[i] ?? 0; if (back) h.t.negate();
+    const flat = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(h.t, up, new Vector3().crossVectors(h.t, up)));
+    // a drop that would dip into the cloth is tipped about its link, and only then lifted, until it rests on it
+    const ws = scaleOf[i], lowest = (q: Quaternion) => least(own[i], 'y', 1, q) * ws;
+    let q = flat, best = lowest(flat);
+    for (let tip = 3; tip <= 36 && best < -L.lift[i] - 0.2; tip += 3) {
+      const turned = flat.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), ((back ? 1 : -1) * tip * Math.PI) / 180)), low = lowest(turned);
+      if (low > best + 0.02) { best = low; q = turned; }
+    }
+    return { p: h.p.add(up.clone().multiplyScalar(Math.max(L.lift[i], -best))), q }; });
   L.links.forEach((link, i) => {
     const parent = link.parent!; parent.updateMatrixWorld(true);
     link.position.copy(parent.worldToLocal(frames[i].p.clone()));

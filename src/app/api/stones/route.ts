@@ -1,9 +1,10 @@
+import { currentName } from '@/lib/house-name';
 import { NextRequest, NextResponse } from "next/server";
 import { addStone, updateStone, getAllStones, getOrCreateTrader, savePhoto } from "@/lib/db";
 import { stoneWriteGuard } from '@/lib/stone-auth';
 
 export async function GET() {
-  return NextResponse.json(await getAllStones());
+  return NextResponse.json(currentName(await getAllStones()));
 }
 
 export async function POST(request: NextRequest) {

@@ -2,13 +2,13 @@
 // A collection as one live 3D boutique display on the visitor's chosen silk (emerald by default): an open velvet-lined
 // jewellery case whose lid lifts as the set arrives, and in it the real design GLBs (the same files as the catalogue),
 // each on its own stand (boutique-stands: the necklace on a neck form, the watch round a pillow, the bracelet down a
-// cone, the earrings pinned to a plaque), every stone sparkling as the Chat's diamond does (diamond-sparkle), swaying
-// gently toward the visitor. Metal and accent choices recolour every piece live. Pieces load heaviest-first (necklace,
+// cone, the earrings pinned to a plaque), every stone sparkling as the Chat's diamond does (diamond-sparkle), still
+// until the visitor turns it. Metal and accent choices recolour every piece live. Pieces load heaviest-first (necklace,
 // earrings, bracelet, watch) and appear as they arrive. Under 30 fps the scene thins the pavé (instanced stones)
 // before it would ever drop frames further. Any failure hands back to the stills (onFallback): never a broken view.
 import { useEffect, useRef, useState } from 'react';
 import {
-  ACESFilmicToneMapping, Box3, ShadowMaterial, SpotLight, Color, DirectionalLight, Group, HalfFloatType, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+  ACESFilmicToneMapping, Box3, CanvasTexture, MeshBasicMaterial, ShadowMaterial, SpotLight, Color, DirectionalLight, Group, HalfFloatType, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
   PCFSoftShadowMap, PerspectiveCamera, Raycaster, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, WebGLRenderer, type Material, type Object3D, type ShaderMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -21,10 +21,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
-import { buildCase, CASE, CASE_COLOURS, caseMaterials, ringCushion, SILK_CASE, STAND_SPOT, standFor, toneCase, setHouseScript } from '../lib/boutique-stands';
-import { houseScriptFamily } from './HouseWordmark';
+import { buildCase, CASE, CASE_COLOURS, caseMaterials, ringCushion, SILK_CASE, STAND_SPOT, standFor, toneCase } from '../lib/boutique-stands';
 import { useCaseColour } from './CasePreference';
-import { layOpen } from '../lib/unclasp';
+import { arrangeTray, layOpen } from '../lib/unclasp';
 import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
 import { LOAD_ORDER } from '../lib/collections';
 import type { Trace } from '../lib/trace-collection';
@@ -38,7 +37,6 @@ export function wheelIsForThePage(el: HTMLElement, deltaY: number, whole: boolea
   return false;
 }
 
-setHouseScript(houseScriptFamily);   // the case's lid carries the app's own wordmark
 
 export type Handed = { yaw: number; pitch: number; zoom: number };
 export type CaseRemote = { current: { turn: (x: number, y: number) => void; zoom: (f: number) => void } | null };
@@ -75,7 +73,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
   /** how far the photograph has developed, 0..1; null when there is none (off, or it could not be made) */ onDeveloping?: (f: number | null) => void }) {
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const live = useRef(pieces); live.current = pieces;
-  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number, x?: number, y?: number) => void; reset: () => void; refresh: () => void; photograph: (on: boolean) => void } | null>(null);
+  const api = useRef<{ move: (x: number, y: number) => void; zoom: (f: number, x?: number, y?: number) => void; reset: () => void; /** be there already, with no travel */ settle: () => void; refresh: () => void; photograph: (on: boolean) => void } | null>(null);
   const developing = useRef(onDeveloping); useEffect(() => { developing.current = onDeveloping; }, [onDeveloping]);
   const wantPhoto = useRef(photograph); useEffect(() => { wantPhoto.current = photograph; }, [photograph]);
   const [loading, setLoading] = useState('');
@@ -131,7 +129,8 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const silk = new Mesh(silkGeo, silkMat); silk.receiveShadow = true; scene.add(silk); disposables.push(silkGeo, silkMat);
     // The cloth, backdrop and fill light follow the background the visitor chose, live.
     // the case: lacquer outside, velvet inside and on every stand, a satin lining in the lid with the house mark
-    const caseMats = caseMaterials(); disposables.push(caseMats.velvet, caseMats.shell, caseMats.lining, caseMats.liningMap);
+    const caseMats = caseMaterials(); if (unclasped) caseMats.markAt = 0.4;   // no neck form in front of it: lower, where it is seen whole from above
+    disposables.push(caseMats.velvet, caseMats.shell, caseMats.lining, caseMats.liningMap);
     tone.current = (b: Background) => {
       const t = SILK_TONES[b] ?? SILK_TONES.Emerald;
       void t;
@@ -140,6 +139,11 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     };
     tone.current(silkNow.current);
 
+    // where it stands: a soft pool of shadow under the case and turning with it, so it rests on the silk and never hangs in the air
+    const dark = document.createElement('canvas'); dark.width = 256; dark.height = 160;
+    { const c = dark.getContext('2d')!; c.filter = 'blur(20px)'; c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(44, 44, 168, 72); }
+    const poolMap = new CanvasTexture(dark), ground = new Mesh(new PlaneGeometry(CASE.w * 1.5, CASE.d * 2.05), new MeshBasicMaterial({ map: poolMap, transparent: true, depthWrite: false, opacity: 0.8 }));
+    ground.name = 'Ground shadow'; ground.rotation.order = 'YXZ'; ground.rotation.x = -Math.PI / 2; ground.position.y = CASE_Y - 0.6; ground.layers.enable(1); scene.add(ground); disposables.push(ground.geometry, ground.material as MeshBasicMaterial, poolMap);
     const table = new Group(); table.position.y = CASE_Y; scene.add(table);   // the case and its stands turn as one
     const box = buildCase(caseMats); table.add(box.group);
     // every case has its ring cushion, empty unless the set has a ring (owner, 21 Dec 2026: "no placeholder for rings")
@@ -165,6 +169,13 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       }
     };
 
+    // every piece to its own clear velvet, the ring with its cushion (lib/unclasp, arrangeTray)
+    const dressTray = () => {
+      const items = live.current.flatMap(p => { const item = loaded.get(p.code); return item ? [{ category: p.category, root: item.root as Object3D }] : []; }), ring = items.find(i => i.category === 'ring');
+      const gap = arrangeTray([...items.filter(i => i !== ring), { category: 'ring', root: cushion }], !!live.current.find(p => p.category === 'ring'));
+      if (ring) { ring.root.position.x = cushion.position.x; ring.root.position.z = cushion.position.z; ring.root.rotation.y = cushion.rotation.y; }
+      if (process.env.NODE_ENV === 'development') console.log('TRAY gap', gap, 'mm', items.length, 'pieces');
+    };
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const order = [...live.current].sort((a, b) => (LOAD_ORDER[a.category] ?? 9) - (LOAD_ORDER[b.category] ?? 9));
     (async () => {
@@ -218,8 +229,9 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         const scaled = new Group(); scaled.add(piece); scaled.updateMatrixWorld(true);
         const size = new Box3().setFromObject(piece).getSize(new Vector3());
         if (Math.max(size.x, size.y, size.z) < 2) { scaled.scale.setScalar(1000); scaled.updateMatrixWorld(true); }
-        let root = unclasped ? null : standFor(p.category, scaled, caseMats.velvet);
-        if (unclasped) { root = layOpen(scaled, p.category); root.position.y += CASE.floor; }
+        // unclasped, what has a clasp lies open on the velvet; the ring keeps its cushion and the earrings their plaque
+        let root = unclasped && !['ring', 'earrings'].includes(p.category) ? null : standFor(p.category, scaled, caseMats.velvet);
+        if (unclasped) { root ??= layOpen(scaled, p.category); root.position.y += CASE.floor; }
         else if (root) { const at = STAND_SPOT[p.category] ?? { x: 0, z: 0, turn: 0 }; root.position.set(at.x, CASE.floor, at.z); root.rotation.y = at.turn; }
         else {   // no stand fits: laid on the velvet floor, on its thinnest side
           root = new Group(); root.add(scaled);
@@ -239,13 +251,14 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         if (disposed) return;
         table.add(root);
         loaded.set(p.code, { root, metals, accents, pave, stones });
+        if (unclasped) dressTray();
         refresh();
       }
       if (!disposed && deviceLevel() !== 'full') easeSparkle(sparkles, 3);
       if (!disposed) {
         setLoading('');
         const h = handedRef.current?.current;   // begun on the photograph: the lid is already open, and the turn and zoom carry over
-        if (h) { lidFrom = 1; if (h.yaw || h.pitch) api.current?.move(h.yaw, h.pitch); if (h.zoom !== 1) api.current?.zoom(h.zoom); handedRef.current!.current = null; }
+        if (h) { lidFrom = 1; if (h.yaw || h.pitch) api.current?.move(h.yaw, h.pitch); if (h.zoom !== 1) api.current?.zoom(h.zoom); api.current?.settle(); handedRef.current!.current = null; }
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (disposed) return;
           if (remoteRef.current) remoteRef.current.current = { turn: (x, y) => api.current?.move(x, y), zoom: f => api.current?.zoom(f) };
@@ -260,9 +273,10 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const SET_RADIUS = 224;   // half the case's width; the open lid rises about 230 mm behind
     const SET_HALF_HEIGHT = 212;   // from the case's front edge to the top of the open lid, about the frame's centre
     let lookY = 112;               // aimed higher on a wide screen, where the whole open lid must show
-    const PITCH = 0.5;        // a little above the counter, looking into the case
+    const PITCH = unclasped ? 0.74 : 0.5;   // laid open, it is looked down into, as over a jeweller's tray
+          // a little above the counter, looking into the case
     let fitDistance = 760;
-    let yaw = 0, pitch = PITCH, distance = 760, targetYaw = 0, targetPitch = PITCH, targetDistance = 760, idleSince = performance.now();
+    let yaw = 0, pitch = PITCH, distance = 760, targetYaw = 0, targetPitch = PITCH, targetDistance = 760;
     // Development only: the arranged set as one glTF in metres, for the collection photographs (scripts/blender/
     // collection_photo.py). The case faces the camera with its lid open; stones carry their name and colour.
     const exportHost = window as unknown as { __amesExport?: () => Promise<string> };
@@ -280,7 +294,6 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         return btoa(bin);
       } finally { scene.add(...kids); for (const [m, mat] of swaps) m.material = mat; }
     };
-    const touch = () => { idleSince = performance.now(); };
     // The photograph (owner, 22 Dec 2026): the view freezes where it stands, the live canvas keeps only the case's
     // shadow on the silk, and the light-traced still develops over it.
     let traced: Trace | null = null, tracing = 0, frozen = false;
@@ -306,14 +319,15 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     };
     disposables.push({ dispose: () => { tracing++; traced?.stop(); } });
     api.current = {
-      move: (x, y) => { if (!turned) handledRef.current?.(); turned = true; setFocus(null); targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); touch(); },
+      move: (x, y) => { if (!turned) handledRef.current?.(); turned = true; stay(); targetYaw += x * Math.PI; targetPitch = Math.min(1.2, Math.max(0.2, targetPitch + y * Math.PI * 0.5)); },
       zoom: (f, x, y) => {
         // from where the eye now is, a piece it had drawn in to included, so the first notch always answers
-        if (focus) { targetDistance = distance = camera.position.distanceTo(look); closeOn.copy(focus.local); setFocus(null); focusMix = 0; }
-        else if (f > 1 && x !== undefined && targetDistance > fitDistance * 0.55) { const at = placeAt(x, y!); if (at) closeOn.lerp(at, closeOn.lengthSq() ? 0.35 : 1); }
-        targetDistance = Math.min(fitDistance * 1.6, Math.max(150, targetDistance / f)); if (!turned) handledRef.current?.(); turned = true; quietUntil = performance.now() + 1800; touch();
+        const fresh = performance.now() > quietUntil; stay();
+        if (f > 1 && x !== undefined && fresh) { const at = placeAt(x, y!); if (at) closeOn.copy(at); }   // chosen once for each zoom, so the view never slides about under it
+        targetDistance = Math.min(fitDistance * 1.15, Math.max(150, targetDistance / f)); if (!turned) handledRef.current?.(); turned = true; quietUntil = performance.now() + 500;
       },
-      reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; touch(); },
+      reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; },
+      settle: () => { yaw = targetYaw; pitch = targetPitch; distance = targetDistance; },
       refresh, photograph: on => { void photograph(on); },
     };
     // Looking closer (owner, 21 Dec 2026: "whichever piece is hovered over maximises so it can be seen"): the piece under
@@ -325,7 +339,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObject(table, true)[0]; return hit ? table.worldToLocal(hit.point.clone()) : null;
     };
-    let focus: { code: string; local: Vector3; size: number } | null = null, focusMix = 0, lastPick = 0;
+    let focus: { code: string; local: Vector3; size: number } | null = null, focusMix = 0, lastPick = 0, drawnAt = performance.now();
     const look = new Vector3(0, 112, 0), aim = new Vector3(), held = new Vector3();
     const pick = (x: number, y: number) => {
       const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -335,24 +349,25 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       let o: Object3D | null = hit.object; while (o && !roots.some(([, v]) => v.root === o)) o = o.parent;
       return roots.find(([, v]) => v.root === o)?.[0] ?? null;
     };
+    // taking hold of the case during a close look keeps the view exactly where it is
+    const stay = () => { if (!focus) return; targetDistance = distance = camera.position.distanceTo(look); closeOn.copy(focus.local); setFocus(null); focusMix = 0; };
     const setFocus = (code: string | null) => {
       if ((focus?.code ?? null) === code) return;
       if (!code) { focus = null; onFocusRef.current?.(null); return; }
       const item = loaded.get(code)!; const jewels = new Box3();
       item.root.traverse(o => { const m = o as Mesh; if (m.isMesh && m.material !== caseMats.velvet) jewels.expandByObject(m); });
       const centre = jewels.getCenter(new Vector3()); focus = { code, local: table.worldToLocal(centre), size: jewels.getSize(new Vector3()).length() };
-      onFocusRef.current?.(code); touch();
+      onFocusRef.current?.(code);
     };
     let downAt: { x: number; y: number } | null = null;
-    canvas.addEventListener('pointerleave', () => { if (!pointers.size) setFocus(null); });
     const pointers = new Map<number, { x: number; y: number }>(); let pinchFrom = 0;
     // touching a developed photograph gives the case back to the hand: the picture steps aside and the drag carries on
     const thaw = () => { if (frozen) developing.current?.(null); };
     const down = (e: PointerEvent) => { downIn(e); };
-    const downIn = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); downAt = { x: e.clientX, y: e.clientY }; touch(); };
+    const downIn = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); downAt = { x: e.clientX, y: e.clientY }; };
     const moveP = (e: PointerEvent) => {
       if (frozen) { if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) thaw(); return; }
-      if (e.pointerType === 'mouse' && !pointers.size && performance.now() > quietUntil && targetDistance > fitDistance * 0.9 && performance.now() - lastPick > 60) { lastPick = performance.now(); setFocus(pick(e.clientX, e.clientY)); }
+      if (e.pointerType === 'mouse' && !pointers.size && performance.now() - lastPick > 90) { lastPick = performance.now(); canvas.style.cursor = pick(e.clientX, e.clientY) ? 'zoom-in' : 'grab'; }
       const prev = pointers.get(e.pointerId); if (!prev) return;
       if (pointers.size === 1 && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) api.current!.move((e.clientX - prev.x) / canvas.clientWidth, (e.clientY - prev.y) / canvas.clientHeight);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -362,8 +377,8 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       }
     };
     const up = (e: PointerEvent) => {
-      // a tap (no drag) on a phone looks closer at the piece tapped; a tap off every piece, or on it again, steps back
-      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && pointers.size === 1 && !frozen) {
+      // a tap or a click (no drag) looks closer at the piece tapped; a tap off every piece, or on it again, steps back
+      if (e.type === 'pointerup' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && pointers.size === 1 && !frozen) {
         const code = pick(e.clientX, e.clientY); setFocus(code === focus?.code ? null : code);
       }
       pointers.delete(e.pointerId); if (pointers.size < 2) pinchFrom = 0; if (!pointers.size) downAt = null;
@@ -410,9 +425,9 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       // wide enough for the case, and tall enough for the open lid on a wide, short screen
-      const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(470, SET_RADIUS / (halfH * camera.aspect), SET_HALF_HEIGHT / halfH);
+      const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(470, SET_RADIUS / (halfH * camera.aspect), (unclasped ? 216 : SET_HALF_HEIGHT) / halfH);
       if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
-      fitDistance = next; lookY = camera.aspect > 1.2 ? 136 : 112;
+      fitDistance = next; lookY = unclasped ? 112 : camera.aspect > 1.2 ? 136 : 112;
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
     const loop = (now: number) => {
@@ -420,21 +435,22 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       if (document.hidden) return;
       govern(now);
       if (frozen) { if (level >= 2) renderer.render(scene, camera); else composer.render(); return; }   // held still under the photograph
-      if (!reduced && !turned && now - idleSince > 4000) targetYaw += (0.3 * Math.sin(now / 5200) - targetYaw) * 0.02;   // untouched, it sways a little; once the visitor has turned it, it stays where they put it
+      // The case moves only when it is moved (owner, 23 Dec 2026: "floats uncontrollably"): no sway, and no camera that follows the mouse.
+      const step = Math.min(0.1, (now - drawnAt) / 1000); drawnAt = now; const eased = (rate: number) => 1 - Math.exp(-rate * step);   // the same on a slow phone and a fast screen
       // the lid lifts once the set is in (shut until then; at once for reduced motion), or after six seconds at most
       if (!lidFrom && now - started > 6000) lidFrom = now;
       const lift = lidFrom ? (reduced ? 1 : Math.min(1, (now - lidFrom) / 1700)) : 0;
       box.lid.rotation.x = -CASE.open * (lift * lift * (3 - 2 * lift));
-      const k = 0.12; yaw += (targetYaw - yaw) * k; pitch += (targetPitch - pitch) * k; distance += (targetDistance - distance) * k;
-      table.rotation.y = yaw;
-      if (process.env.NODE_ENV === 'development') { const v = `${Math.round((yaw * 180) / Math.PI)} ${(distance / fitDistance).toFixed(2)}`; if (el.dataset.view !== v) el.dataset.view = v; }   // for the browser checks
-      focusMix += ((focus ? 1 : 0) - focusMix) * 0.08;
-      if (focus) { idleSince = now; aim.copy(focus.local); table.localToWorld(aim); } else {
+      const k = eased(11); yaw += (targetYaw - yaw) * k; pitch += (targetPitch - pitch) * k; distance += (targetDistance - distance) * k;
+      table.rotation.y = yaw; ground.rotation.y = yaw;
+      if (process.env.NODE_ENV === 'development') { const v = `${Math.round((yaw * 180) / Math.PI)} ${(distance / fitDistance).toFixed(2)} ${look.toArray().map(Math.round).join()}`; if (el.dataset.view !== v) el.dataset.view = v; }   // for the browser checks
+      focusMix += ((focus ? 1 : 0) - focusMix) * eased(6);
+      if (focus) { aim.copy(focus.local); table.localToWorld(aim); } else {
         aim.set(0, lookY, 0);
         const near = Math.min(1, Math.max(0, (fitDistance - distance) / (fitDistance * 0.4)));   // the closer, the more it is about the place zoomed to
         if (near && closeOn.lengthSq()) aim.lerp(table.localToWorld(held.copy(closeOn)), near); else if (targetDistance >= fitDistance) closeOn.set(0, 0, 0);
       }
-      look.lerp(aim, 0.08);
+      look.lerp(aim, eased(7));
       const near = focus ? Math.min(fitDistance * 0.62, Math.max(150, focus.size * 3.2)) : distance, d = distance + (near - distance) * focusMix;
       camera.position.set(look.x, look.y + Math.sin(pitch) * d, look.z + Math.cos(pitch) * d); camera.lookAt(look);
       if (level >= 2) renderer.render(scene, camera); else composer.render();

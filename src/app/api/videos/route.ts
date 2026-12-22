@@ -1,3 +1,4 @@
+import { currentName } from '@/lib/house-name';
 import { NextRequest, NextResponse } from "next/server";
 import { jewelryOwnerGuard } from "@/lib/jewelry-auth";
 import { checkChatOrigin } from "@/lib/chat-security";
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     if (published === "1") {
       const feed = await mediaFeed();
       if (feed.warning) return NextResponse.json({ error: feed.warning }, { status: 503 });
-      return NextResponse.json(feed.records.filter(r => r.key.startsWith('video:')).map(r => ({ id: r.id, caption: r.name, video_url: r.mediaUrl, published: true, status: 'Live', featured_piece: r.product.assetId })), { headers: { 'Cache-Control': 'no-store' } });
+      return NextResponse.json(feed.records.filter(r => r.key.startsWith('video:')).map(r => ({ id: r.id, caption: currentName(r.name), video_url: r.mediaUrl, published: true, status: 'Live', featured_piece: r.product.assetId })), { headers: { 'Cache-Control': 'no-store' } });
     }
     const denied = jewelryOwnerGuard(req); if (denied) return denied;
     const pending = req.nextUrl.searchParams.get("pending");
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
       const all = await getAllVideos();
       return NextResponse.json(all.filter((v: any) => v.status === "Pending"));
     }
-    return NextResponse.json(await getAllVideos());
+    return NextResponse.json(currentName(await getAllVideos()));
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

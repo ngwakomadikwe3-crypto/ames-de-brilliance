@@ -57,7 +57,7 @@ test('the visitor chooses the case colour, and can see the set unclasped', () =>
   for (const c of ['Ruby', 'Sapphire', 'Emerald', 'Amethyst', 'Rose', 'Onyx']) assert.match(stands, new RegExp(`\\b${c}: \\{ shell:`), c);
   assert.match(v, /<CaseSwatches \/>/); assert.match(v, /chooseCaseColour\(chosen === c \? null : c\)/, 'tap again: back to matching the silk');
   assert.match(s, /CASE_COLOURS\[caseNow\.current \?\? SILK_CASE\[b\]/);
-  assert.match(v, /data-unclasp-toggle/); assert.match(s, /root = layOpen\(scaled, p\.category\)/);
+  assert.match(v, /data-unclasp-toggle/); assert.match(s, /root \?\?= layOpen\(scaled, p\.category\)/);
 });
 
 test('a necklace settles on the bust as a real chain does: on the shoulders, never slipping off or stretching', async () => {
@@ -77,7 +77,7 @@ test('the house collections lead with their photographs, and every piece can be 
   assert.match(v, /PHOTOGRAPHED = new Set\(\['the-house-suite', 'the-everyday-suite'\]\)/);
   assert.match(v, /lookOf\(designs, resolved\) === houseLook/, 'only the set as photographed shows the photograph');
   assert.match(v, /data-turn-3d/); assert.match(v, /function CollectionPhoto\(/); assert.match(v, /touchAction: 'pan-y'/, 'a finger can still scroll the page');
-  assert.match(s, /setFocus\(pick\(e\.clientX, e\.clientY\)\)/, 'hover looks closer in 3D'); assert.match(s, /onFocusRef\.current\?\.\(code\)/);
+  assert.match(s, /zoom-in/, 'a piece says it can be looked at closer'); assert.match(s, /onFocusRef\.current\?\.\(code\)/);
   assert.match(s, /ringCushion\(caseMats\.velvet\)/, 'every case has its ring cushion');
 });
 

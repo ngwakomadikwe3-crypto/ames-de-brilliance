@@ -42,7 +42,7 @@ test('every new design passed the casting checks at a believable weight', () => 
   for (const [c, x] of Object.entries(r)) { assert.ok(!x.errors, `${c} ${x.errors}`); assert.ok(x.weight_g > 0.5, `${c} ${x.weight_g}`); }
   assert.equal(Object.keys(r).length, 16);
 });
-test('the case carries the app’s own wordmark, live over the photographs', () => {
+test('the case carries the jewellery’s name, AMES, live over the photographs', () => {
   const stands = read('src/lib/boutique-stands.ts'), view = read('src/components/CollectionView.tsx');
-  assert.ok(!/GABORONE/.test(stands)); assert.match(stands, /'HOUSE'[\s\S]{0,400}'of'[\s\S]{0,200}'AMES'/); assert.match(view, /data-lid-wordmark[\s\S]{0,260}<HouseWordmark/);
+  assert.ok(!/GABORONE/.test(stands)); assert.match(stands, /fillText\('AMES'/); assert.match(view, /data-lid-wordmark[\s\S]{0,260}<AmesMark/);
 });

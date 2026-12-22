@@ -315,7 +315,7 @@ for _k, (_link, _recs) in enumerate(end_stones): pave_carrier(f'Pavé · end lin
 end_stones = [r for _, recs in end_stones for r in recs]
 
 # the case back's engraving and grip notches
-parts.screw_back_engraving(H, 'HOUSEofAMES  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  WATER RESISTANT 5 ATM  ·  ', 'HOUSEofAMES', 'W1  ·  THE CLASSIC PAVÉ',
+parts.screw_back_engraving(H, 'AMES  ·  GABORONE  ·  MADE TO ORDER  ·  SAPPHIRE CRYSTAL  ·  WATER RESISTANT 5 ATM  ·  ', 'AMES', 'W1  ·  THE CLASSIC PAVÉ',
                            11.75, -0.79, -0.95, 16.0, -0.3)
 root['ames_design'] = {'code': 'W1', 'name': 'The Classic Pavé', 'case_mm': 41.3, 'bracelet_rows': len(rows),
                        'stones': {'bezel': 24, 'bracelet_centre': len(accent_stones), 'pave': len(flank) + len(dial_stones) + len(end_stones) + len(link_stones), 'crown': 1}}

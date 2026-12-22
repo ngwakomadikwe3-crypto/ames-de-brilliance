@@ -140,7 +140,7 @@ def clasp_cover(h, M, width, length, thickness, parent=None):
         b = h['rounded_box']((0.9, length * 0.42, thickness * 0.55), 0.3, M @ Matrix.Translation((sx * (width / 2 + 0.3), 0, 0)))
         me = __import__('bpy').data.meshes.new('b'); b.to_mesh(me); b.free(); buttons.from_mesh(me); __import__('bpy').data.meshes.remove(me)
     h['from_bm']('Clasp push buttons', buttons, h['POLISHED'], parent or h['root'], smooth=True)
-    glyphs = _glyphs(h, 'HOUSEofAMES', 1.35)
+    glyphs = _glyphs(h, 'AMES', 1.6)   # the jewellery is AMES; HOUSEofAMES is the app
     total = sum(w for _, _, w in glyphs) + 0.1 * (len(glyphs) - 1)
     nv, nf, X = [], [], -total / 2
     for verts, faces, w in glyphs:

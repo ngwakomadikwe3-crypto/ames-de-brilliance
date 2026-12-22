@@ -48,6 +48,7 @@ test('trader GET waits for the database and preserves the resolved array respons
   const pending = new Promise(resolve => { resolveTraders = resolve; });
   const route = await loadModule('../src/app/api/traders/route.ts', {
     'next/server': { NextResponse: { json: value => Response.json(value) } },
+    '@/lib/house-name': { currentName: value => value },
     '@/lib/db': { getAllTraders: () => pending },
   });
   let completed = false;
@@ -62,6 +63,7 @@ test('trader GET waits for the database and preserves the resolved array respons
 test('trader GET preserves an empty resolved list', async () => {
   const route = await loadModule('../src/app/api/traders/route.ts', {
     'next/server': { NextResponse: { json: value => Response.json(value) } },
+    '@/lib/house-name': { currentName: value => value },
     '@/lib/db': { getAllTraders: async () => [] },
   });
   assert.deepEqual(await (await route.GET()).json(), []);

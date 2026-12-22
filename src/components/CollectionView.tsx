@@ -17,7 +17,7 @@ import { wornUrl } from '../lib/ar/jewel-dress';
 import { designModel } from '../lib/design-live';
 import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
 import CollectionScene, { wheelIsForThePage, type CaseRemote, type Handed } from './CollectionScene';
-import HouseWordmark from './HouseWordmark';
+import { AmesMark } from './HouseWordmark';
 import { chooseCaseColour, useCaseColour } from './CasePreference';
 import { CASE_COLOUR_NAMES, CASE_COLOURS, SILK_CASE } from '../lib/boutique-stands';
 import { useSilk } from './SilkPreference';
@@ -98,7 +98,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   // case colour and the way (on stands or unclasped) the visitor chose; "Turn in 3D" opens the live scene. A set the
   // visitor has changed is shown live, as it now is. It also serves a device that cannot run 3D.
   const photo = !own && PHOTOGRAPHED.has(entry.id) && lookOf(designs, resolved) === houseLook && !trySet
-    ? `/collections/photos/${entry.id}-${unclasped ? 'open' : 'stands'}-${caseShown.toLowerCase()}.webp?v=2` : null;   // v=2: the lid plain, the wordmark set over it
+    ? `/collections/photos/${entry.id}-${unclasped ? 'open' : 'stands'}-${caseShown.toLowerCase()}.webp?v=3` : null;   // v=3: the unclasped sets re-shot, nothing overlapping; v=2: the lid plain, the wordmark set over it
   const showPhoto = !!photo && (!live3d || view3d !== 'on');
   const staged = (showPhoto || view3d === 'on') && !trySet && worn.length > 0;
   // the house's set discount (owner setting, default 10 %)
@@ -408,7 +408,7 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, 
   const posY = size.h > size.w * 1.15 ? 0.36 : 0.5;
   useEffect(() => { let live = true; fetch(spots).then(r => (r.ok ? r.json() : {})).then(b => { if (live) setBoxes(b); }).catch(() => {}); return () => { live = false; }; }, [spots]);
   useEffect(() => { onFocus(zoom?.code ?? null); }, [zoom, onFocus]);
-  const closeSrc = (code: string) => spots.replace(/\.json$/, `-close-${code}.webp`);
+  const closeSrc = (code: string) => spots.replace(/\.json$/, `-close-${code}.webp?v=3`);
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), side = Math.min(r.width, r.height);   // the square photo, contained
     const x = (e.clientX - r.left - (r.width - side) / 2) / side, y = (e.clientY - r.top - (r.height - side) * posY) / side;
@@ -416,8 +416,8 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, 
       .sort((a, b) => (a[1].box[2] - a[1].box[0]) * (a[1].box[3] - a[1].box[1]) - (b[1].box[2] - b[1].box[0]) * (b[1].box[3] - b[1].box[1]));
     return hits[0] ? { code: hits[0][0], box: hits[0][1].box } : null;
   };
-  // The visitor's own hand on the picture: it grows and leans with the finger at once, and (onTurn) the live case takes over.
-  const [mine, setMine] = useState({ k: 1, x: 0, y: 0, lean: 0 });
+  // The visitor's own hand on the picture: it grows with the finger at once, and (onTurn) the live case takes over.
+  const [mine, setMine] = useState({ k: 1, x: 0, y: 0 });
   const grow = (f: number, cx?: number, cy?: number) => {
     const r = frame.current!.getBoundingClientRect(), px = (cx ?? r.left + r.width / 2) - r.left, py = (cy ?? r.top + r.height / 2) - r.top;
     setZoom(null);
@@ -454,7 +454,6 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, 
     const dx = e.clientX - was.x, dy = e.clientY - was.y;
     if (onTurn) {
       const h = (handed.current ??= { yaw: 0, pitch: 0, zoom: 1 }); h.yaw += dx / size.w; h.pitch += dy / size.h; onTurn();
-      setMine(m => ({ ...m, lean: Math.max(-16, Math.min(16, m.lean + (dx / size.w) * 60)) }));
     } else setMine(m => (m.k > 1 ? { ...m, x: Math.min(0, Math.max(size.w * (1 - m.k), m.x + dx)), y: Math.min(0, Math.max(size.h * (1 - m.k), m.y + dy)) } : m));
     return true;
   };
@@ -471,17 +470,15 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, 
   return (
     <div ref={frame} className="relative h-full overflow-hidden" style={{ touchAction: 'pan-y' }} data-collection-photo
       onPointerDown={press} onPointerUp={release} onPointerCancel={release}
-      onPointerMove={e => { if (drag(e) || mine.k > 1.01 || handed.current) return; if (e.pointerType === 'mouse') { const z = at(e); if ((z?.code ?? null) !== (zoom?.code ?? null)) setZoom(z); } }}
-      onPointerLeave={e => { if (e.pointerType === 'mouse') setZoom(null); }}
+      onPointerMove={e => { if (!drag(e) && e.pointerType === 'mouse') e.currentTarget.style.cursor = at(e) ? 'zoom-in' : 'grab'; }}
       onClick={e => { if (dragged.current || mine.k > 1.01) return; const z = at(e as unknown as React.PointerEvent<HTMLDivElement>); setZoom(zoom && (!z || z.code === zoom.code) ? null : z); }}>
       <div className="absolute inset-0" style={{ transform: `translate(${mine.x}px, ${mine.y}px) scale(${mine.k})`, transformOrigin: '0 0' }}>
-      <div className="absolute inset-0" style={{ transform: `perspective(1400px) rotateY(${mine.lean}deg)`, transition: 'transform 90ms linear' }}>
       <div className="absolute inset-0" style={{ transform, transformOrigin: '0 0', transition: 'transform 520ms cubic-bezier(.2,.7,.2,1)', filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.25))' }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed photograph, sized by its stage */}
         <img src={src} alt={alt} draggable={false} onError={onMissing} className="h-full w-full select-none object-contain" style={{ objectPosition: `50% ${posY * 100}%` }} />
-        {/* the app's own wordmark on the lid's satin, in the app's own fonts */}
-        <span className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 opacity-95" data-lid-wordmark style={{ left: size.w / 2, top: (size.h - side) * posY + side * 0.213, textIndent: '0.34em' }}>
-          <HouseWordmark size={side * 0.036} tone="light" /></span>
+        {/* the jeweller's name on the lid's satin: AMES (HOUSEofAMES is the app) */}
+        <span className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 opacity-95" data-lid-wordmark style={{ left: size.w / 2, top: (size.h - side) * posY + side * (src.includes('-open-') ? 0.29 : 0.213) }}>
+          <AmesMark size={side * 0.056} /></span>
         {/* the piece's own close-up, rendered from the same camera, laid exactly over it while it is looked at */}
         {zoom && boxes[zoom.code]?.close && (() => {
           const [c0, c1, c2, c3] = boxes[zoom.code].close!, code = zoom.code;
@@ -494,7 +491,7 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing, onTurn, remote, 
                 opacity: sharp[code] ? 1 : 0, transition: 'opacity 380ms ease 200ms' }} />
           );
         })()}
-      </div></div></div>
+      </div></div>
     </div>
   );
 }
