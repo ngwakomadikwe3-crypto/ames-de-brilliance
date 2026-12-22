@@ -8,7 +8,7 @@
 // before it would ever drop frames further. Any failure hands back to the stills (onFallback): never a broken view.
 import { useEffect, useRef, useState } from 'react';
 import {
-  ACESFilmicToneMapping, Box3, SpotLight, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+  ACESFilmicToneMapping, Box3, ShadowMaterial, SpotLight, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
   PCFSoftShadowMap, PerspectiveCamera, Raycaster, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D, type ShaderMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -44,8 +44,8 @@ const SPOT: Record<string, { x: number; z: number; turn: number }> = {
   necklace: { x: 0, z: -40, turn: 0 }, earrings: { x: -122, z: -18, turn: 0.35 }, bracelet: { x: 122, z: -18, turn: -0.4 }, watch: { x: 0, z: 62, turn: 0.08 },
   ring: { x: -118, z: 66, turn: -0.2 },
 };
-/** The case rests on the silk's folds, its floor above the highest of them. */
-const CASE_Y = 10;
+/** The case stands on the ground, whose only trace is its shadow on the silk photograph. */
+const CASE_Y = 0;
 // The 3D cloth in each background colour, taken from the satin photos the app uses for that background.
 const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: string; sky: string; ground: string }> = {
   Emerald: { backdrop: '#062a21', cloth: '#063526', sheen: '#2f9e76', sky: '#e9fff6', ground: '#0b3328' },
@@ -55,9 +55,6 @@ const SILK_TONES: Record<Background, { backdrop: string; cloth: string; sheen: s
   Dark: { backdrop: '#141517', cloth: '#1e2023', sheen: '#6d7178', sky: '#f2f2f2', ground: '#1a1b1e' },
   White: { backdrop: '#cbc9c5', cloth: '#dcdad6', sheen: '#ffffff', sky: '#ffffff', ground: '#b9b6b1' },
 };
-const silkHeight = (x: number, z: number) =>
-  6 * Math.sin(x * 0.012 + z * 0.004) + 4 * Math.sin(z * 0.019 - x * 0.006 + 1.3) + 2.5 * Math.sin((x + z) * 0.031) + Math.max(0, -z - 120) ** 2 * 0.0016;
-
 export default function CollectionScene({ pieces, onFallback, onReady, unclasped = false, onFocus }: { pieces: ScenePiece[]; onFallback: (why: string) => void; onReady?: () => void; /** every piece laid open in the tray, not on its stand */ unclasped?: boolean;
   /** the piece the visitor is looking closer at (hover, or a tap on a phone), or null */ onFocus?: (code: string | null) => void }) {
   const host = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
@@ -80,24 +77,26 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     if (!canvas || !el) return;
     let renderer: WebGLRenderer;
     // development only: the canvas keeps its last frame, so the browser checks can read the picture straight from it
-    try { renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: process.env.NODE_ENV === 'development' }); }
+    try { renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: process.env.NODE_ENV === 'development' }); }
     catch { fallback.current('WebGL unavailable'); return; }
     let disposed = false, frame = 0;
     const disposables: { dispose: () => void }[] = [renderer];
-    renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;   // metal kept in its mid-tones, the highlights left to the light tent
+    // filmic, with the contrast the photographs have (three's AgX has no contrast look, and greys deep velvet)
+    renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFSoftShadowMap;
-    const scene = new Scene(); scene.background = new Color('#062a21');
+    // no painted backdrop: the case stands on the page's own silk photograph, as the photographs do, keeping its shadow
+    const scene = new Scene();
     const camera = new PerspectiveCamera(30, 1, 5, 5000);
-    const silkMat = new MeshPhysicalMaterial({ color: '#063526', roughness: 0.5, sheen: 0.55, sheenRoughness: 0.3, sheenColor: new Color('#2f9e76'), envMapIntensity: 0.18 }); silkMat.name = 'AMES silk';
+    const silkMat = new ShadowMaterial({ opacity: 0.5, color: '#000000' }); silkMat.name = 'AMES silk';   // only the shadow (the photographs' shadow catcher)
     const pmrem = new PMREMGenerator(renderer); disposables.push(pmrem);
     new HDRLoader().load('/ames-engine/environments/jewellery-tent-v3.hdr', hdr => {
       if (disposed) return; const env = pmrem.fromEquirectangular(hdr); hdr.dispose(); scene.environment = env.texture; disposables.push(env);
-      silkMat.envMap = env.texture; silkMat.envMapIntensity = 0.12; silkMat.needsUpdate = true;   // the cloth takes only a little of the tent light
     });
     const metalStudio = createMetalStudioEnvironment(renderer); disposables.push(metalStudio);
     // Polished metal as a jeweller photographs it (owner, 21 Dec 2026: "they look plastic"): a light tent of mid-grey
     // walls and white softboxes, so the polish shows crisp light and dark bands instead of one flat grey.
-    const polish = createMetalStudioEnvironment(renderer, 0.6, '#3c4047'); disposables.push(polish);
+    // brighter walls than a dark studio (a white-gold band mostly mirrors the room), the softboxes as before
+    const polish = createMetalStudioEnvironment(renderer, 0.6, '#4a5158'); disposables.push(polish);
     const hemi = new HemisphereLight('#e9fff6', '#0b3328', 0.13);   // little fill: shape comes from light and shade scene.add(hemi);
     const key = new DirectionalLight('#fff7ec', 1.7); key.position.set(-180, 420, 260); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3; key.shadow.bias = -0.0004;   // tighter, so each piece sits on its stand
@@ -107,18 +106,15 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const pool = new SpotLight('#fff3e2', 2.4, 0, 0.42, 0.75, 0); pool.position.set(140, 640, 460); pool.target.position.set(0, 40, 0);
     pool.castShadow = true; pool.shadow.mapSize.set(1024, 1024); pool.shadow.radius = 4; pool.shadow.bias = -0.0005; scene.add(pool, pool.target);
 
-    // the silk: a satin cloth with soft folds, rising behind into a backdrop
-    const silkGeo = new PlaneGeometry(1100, 1100, 200, 200); silkGeo.rotateX(-Math.PI / 2);
-    const pos = silkGeo.getAttribute('position');
-    for (let i = 0; i < pos.count; i++) pos.setY(i, silkHeight(pos.getX(i), pos.getZ(i)));
-    silkGeo.computeVertexNormals();
+    // the ground: flat and invisible, catching only the case's shadow on the silk photograph behind
+    const silkGeo = new PlaneGeometry(1600, 1600, 1, 1); silkGeo.rotateX(-Math.PI / 2);
     const silk = new Mesh(silkGeo, silkMat); silk.receiveShadow = true; scene.add(silk); disposables.push(silkGeo, silkMat);
     // The cloth, backdrop and fill light follow the background the visitor chose, live.
     // the case: lacquer outside, velvet inside and on every stand, a satin lining in the lid with the house mark
     const caseMats = caseMaterials(); disposables.push(caseMats.velvet, caseMats.shell, caseMats.lining, caseMats.liningMap);
     tone.current = (b: Background) => {
       const t = SILK_TONES[b] ?? SILK_TONES.Emerald;
-      (scene.background as Color).set(t.backdrop); silkMat.color.set(t.cloth); silkMat.sheenColor.set(t.sheen);
+      void t;
       hemi.color.set(t.sky); hemi.groundColor.set(t.ground);
       toneCase(caseMats, CASE_COLOURS[caseNow.current ?? SILK_CASE[b] ?? 'Ruby']);
     };
@@ -188,8 +184,8 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
             metals.push(m);
             // Mirror-polished metal (a bangle, a watch case, a pavé dial) takes the bright light tent: in the softbox
             // studio it mirrors the dark around the boxes and reads as black chrome beside the brushed links.
-            if (m.roughness < 0.3) { m.envMap = polish.texture; m.envMapIntensity = 1.35; m.roughness = Math.min(m.roughness, 0.06); m.needsUpdate = true; }   // the light tent: crisp polish (21 Dec 2026)
-            else { m.envMap = polish.texture; m.envMapIntensity = 1.05; m.needsUpdate = true; }   // brushed links too: soft bands, not flat white
+            if (m.roughness < 0.3) { m.envMap = polish.texture; m.envMapIntensity = 1.7; m.roughness = Math.min(m.roughness, 0.06); m.needsUpdate = true; }   // the light tent: crisp polish (21 Dec 2026)
+            else { m.envMap = polish.texture; m.envMapIntensity = 1.4; m.needsUpdate = true; }   // brushed links too: soft bands, not flat white
             // A dial is a flat plate under the pavé: satin, so it stays bright from every angle as the set turns.
             if (/dial/i.test(m.name)) { m.roughness = 0.5; m.envMapIntensity = 1.4; m.needsUpdate = true; }
           }
@@ -231,7 +227,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, started = performance.now();
     // The case sways toward the visitor, so it is framed by its own size: the whole case, lid open, fits a phone's width too.
     const SET_RADIUS = 224;   // half the case's width; the open lid rises about 230 mm behind
-    const SET_HALF_HEIGHT = 196;   // from the case's front edge to the top of the open lid, about the frame's centre
+    const SET_HALF_HEIGHT = 212;   // from the case's front edge to the top of the open lid, about the frame's centre
     let lookY = 112;               // aimed higher on a wide screen, where the whole open lid must show
     const PITCH = 0.5;        // a little above the counter, looking into the case
     let fitDistance = 760;
@@ -338,7 +334,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       // wide enough for the case, and tall enough for the open lid on a wide, short screen
       const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(470, SET_RADIUS / (halfH * camera.aspect), SET_HALF_HEIGHT / halfH);
       if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
-      fitDistance = next; lookY = camera.aspect > 1.2 ? 150 : 112;
+      fitDistance = next; lookY = camera.aspect > 1.2 ? 136 : 112;
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
     const loop = (now: number) => {

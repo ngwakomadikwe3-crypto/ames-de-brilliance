@@ -43,7 +43,7 @@ export const CASE_TONES: Record<string, CaseTone> = Object.fromEntries(Object.en
 export interface CaseMaterials { velvet: MeshPhysicalMaterial; shell: MeshPhysicalMaterial; lining: MeshPhysicalMaterial; liningCanvas: HTMLCanvasElement; liningMap: CanvasTexture }
 export function caseMaterials(): CaseMaterials {
   // velvet: a deep pile that only glows at its edges, never a flat bright green
-  const velvet = new MeshPhysicalMaterial({ color: '#5a0716', roughness: 1, metalness: 0, sheen: 0.22, sheenRoughness: 0.3, sheenColor: new Color('#ff2448'), envMapIntensity: 0.02 });
+  const velvet = new MeshPhysicalMaterial({ color: '#5a0716', roughness: 1, metalness: 0, sheen: 0.45, sheenRoughness: 0.32, sheenColor: new Color('#ff2448'), envMapIntensity: 0.02, specularIntensity: 0.08 });   // velvet has next to no shine of its own: a plain specular greys the pile
   // velvet pile: a fine grain in world space (no texture, the same on every stand), darker and lighter fibres
   velvet.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPile;')
@@ -58,10 +58,11 @@ export function caseMaterials(): CaseMaterials {
       float pile = pileNoise(vPile * 3.1) * 0.55 + pileNoise(vPile * 0.42) * 0.45;
       diffuseColor.rgb *= 0.94 + 0.12 * pile;   // the faintest unevenness of pile, never a speckle`);
   };
-  const shell = new MeshPhysicalMaterial({ color: '#9b1026', roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.45 });
+  // lacquer: a deep colour under a clear, crisp coat; a rough base shine would only haze it
+  const shell = new MeshPhysicalMaterial({ color: '#9b1026', roughness: 0.55, metalness: 0, specularIntensity: 0.12, clearcoat: 0.8, clearcoatRoughness: 0.06, envMapIntensity: 0.5 });
   const liningCanvas = document.createElement('canvas'); liningCanvas.width = 1024; liningCanvas.height = Math.round(1024 * (CASE.d - 2 * CASE.wall - 8) / (CASE.w - 2 * CASE.wall - 8));
   const liningMap = new CanvasTexture(liningCanvas); liningMap.colorSpace = SRGBColorSpace; liningMap.anisotropy = 4;
-  const lining = new MeshPhysicalMaterial({ map: liningMap, roughness: 0.34, sheen: 0.5, sheenRoughness: 0.28, sheenColor: new Color('#ffffff'), envMapIntensity: 0.25 });
+  const lining = new MeshPhysicalMaterial({ map: liningMap, roughness: 0.5, specularIntensity: 0.15, sheen: 0.5, sheenRoughness: 0.3, sheenColor: new Color('#ffffff'), envMapIntensity: 0.06 });   // satin, never a pale wash
   velvet.name = 'AMES velvet'; shell.name = 'AMES lacquer'; lining.name = 'AMES lining';   // the photograph's renderer finds them by name
   return { velvet, shell, lining, liningCanvas, liningMap };
 }
@@ -92,6 +93,7 @@ function paintLining(m: CaseMaterials, tone: CaseTone) {
 export function toneCase(m: CaseMaterials, tone: CaseTone) {
   // the edge glow a shade under the colour's brightest, so the pile shines at its edges and stays deep elsewhere
   m.velvet.color.set(tone.velvet); m.velvet.sheenColor.set(tone.sheen).multiplyScalar(0.62); m.shell.color.set(tone.shell);
+  m.lining.sheenColor.set(tone.sheen).multiplyScalar(0.4);   // the satin's lustre in its own colour
   paintLining(m, tone);
   if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(() => paintLining(m, tone)).catch(() => {});
 }

@@ -53,9 +53,11 @@ export function sparkleStudio(): CubeTexture {
   const faces = Array.from({ length: 6 }, (_, face) => {
     const c = document.createElement('canvas'); c.width = c.height = size;
     const x = c.getContext('2d')!, g = x.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0, '#a4adb4'); g.addColorStop(0.55, '#75818a'); g.addColorStop(1, '#485661');
+    // a pale room, as a jeweller rings a stone with white cards: a diamond reads bright, its facets cut by a few dark flags
+    g.addColorStop(0, '#d9dee3'); g.addColorStop(0.55, '#9ba5ae'); g.addColorStop(1, '#5d6871');
     x.fillStyle = g; x.fillRect(0, 0, size, size);
-    x.save(); x.filter = `blur(${26 * s}px)`; x.fillStyle = '#39454f'; x.fillRect((face % 2 ? 300 : 40) * s, 70 * s, 100 * s, 340 * s); x.restore();   // a dark flag
+    // dark flags (the photographer's black cards): a cut stone shows them as its dark facets
+    x.save(); x.filter = `blur(${10 * s}px)`; x.fillStyle = '#14181c'; x.fillRect((face % 2 ? 300 : 40) * s, 60 * s, 120 * s, 360 * s); x.fillRect((face % 2 ? 60 : 330) * s, 300 * s, 90 * s, 160 * s); x.restore();
     for (const [f, cx, cy, w, h, colour, blur] of cards) if (f === face) {
       x.save(); x.filter = `blur(${blur * s}px)`; x.fillStyle = colour; x.fillRect(cx * s, cy * s, w * s, h * s); x.restore();
     }
