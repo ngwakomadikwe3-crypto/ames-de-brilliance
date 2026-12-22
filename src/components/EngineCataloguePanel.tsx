@@ -1,4 +1,5 @@
 "use client";
+import { HOUSE_METALS } from '../lib/metal-tone';
 import { useEffect, useRef, useState } from 'react';
 import StoneStories from './StoneStories';
 import Link from 'next/link';
@@ -256,7 +257,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
   const watchModel = setting==='watch' ? `${WATCH_SHAPES[caseShape] ?? WATCH_SHAPES.Original}${stone.id==='stone-diamond'?'':'?gem='+stone.id+(mixed?'':'&gems=all')}` : '';
   const baseModel = watchModel ? watchModel+(metal==='silver'?'':(watchModel.includes('?')?'&':'?')+'metal='+metal) : `/ames-engine/jewellery-samples/${setting==='ring' && ringCut ? ringCut+'/' : ''}${stone.id}${mixed&&setting!=='loose'&&stone.id!=='stone-diamond'?'-mixed':''}-${setting==='necklace'?'necklace-'+dropCut.toLowerCase():setting==='earrings'&&earCut!=='Pear'?'earrings-'+earCut.toLowerCase():setting==='watch' && caseShape!=='Original'?'watch-'+caseShape.toLowerCase():setting==='ring'&&ringStyle?'ring-'+ringStyle:setting}.gltf${metal==='silver'?'':'?metal='+metal}`;
   const sampleModel=setting==='watch' && strap==='leather'?baseModel+(baseModel.includes('?')?'&':'?')+'leather='+leather:baseModel;
-  const configuration=[setting==='loose'?cut||stone.cut:metal,setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='earrings'&&earCut+' drop',setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
+  const configuration=[setting==='loose'?cut||stone.cut:HOUSE_METALS[metal]??metal,setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&(ringCut||'Original'),setting==='necklace'&&dropCut,setting==='earrings'&&earCut+' drop',setting==='watch'&&caseShape,setting==='watch'&&strap,setting==='watch'&&strap==='leather'&&leather,setting!=='loose'&&mixed&&stone.name+' with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const modelCut = cut || (stone.id === 'stone-amethyst' ? 'Emerald' : '');
   const src = modelCut
     ? `/ames-engine/gallery-cuts/${modelCut}/${stone.id}.glb?v=11`
@@ -289,10 +290,10 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
       onTouchEnd={e => { const s0 = swipe.current, t = e.changedTouches[0]; swipe.current = null; if (!s0 || list.length < 2) return;
         const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) onGo(dx < 0 ? next : prev); }}>
       <PieceDetails title={t(stone.name)} primary={<>
-      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&({silver:'Silver',gold:'Gold','rose-gold':'Rose gold'} as Record<string,string>)[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='earrings'&&earCut!=='Pear'&&earCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',lot&&lot.name+' '+[lot.shapes.join('/'),sizeLabel(lot)].filter(Boolean).join(' '),sizes.configuration].filter(Boolean).join(' · ')}>
+      <MakeItYours summary={[setting!=='loose'&&stone.id!=='stone-diamond'&&(mixed?stone.name+' with diamonds':'All '+stone.name.toLowerCase()),setting!=='loose'&&HOUSE_METALS[metal],setting==='ring'&&ringStyle&&RING_STYLES[ringStyle],setting==='ring'&&ringCut&&ringCut+' centre',setting==='necklace'&&dropCut+' drops',setting==='earrings'&&earCut!=='Pear'&&earCut+' drops',setting==='watch'&&caseShape!=='Original'&&caseShape+' case',setting==='watch'&&strap==='leather'&&'Leather strap',setting==='loose'&&(cut||stone.cut)+' cut',lot&&lot.name+' '+[lot.shapes.join('/'),sizeLabel(lot)].filter(Boolean).join(' '),sizes.configuration].filter(Boolean).join(' · ')}>
       {setting !== 'loose' && lots.length > 0 && <HouseChoices label="Stone from the house" value={lotId} onChange={setLotId} choices={{'':'The house suggests one',...Object.fromEntries(lots.map(l=>[l.id,[l.name,l.colour,l.shapes.join('/'),sizeLabel(l)].filter(Boolean).join(' · ')]))}}/>}
       {setting !== 'loose' && stone.id !== 'stone-diamond' && <HouseChoices label="Stones" value={mixed} onChange={setMixed} choices={{'':'All '+stone.name.toLowerCase(),mixed:stone.name+' with diamonds'}}/>}
-      {setting !== 'loose' && <HouseChoices label="Metal" value={metal} choices={{silver:'Silver',gold:'Gold','rose-gold':'Rose gold'}} onChange={setMetal}/>}
+      {setting !== 'loose' && <HouseChoices label="Metal" value={metal} choices={HOUSE_METALS} onChange={setMetal}/>}
       {setting === 'necklace' && <HouseChoices label="Drop cut" value={dropCut} onChange={setDropCut} choices={{Pear:'Pear',Round:'Round',Oval:'Oval',Cushion:'Cushion'}}/>}
       {setting === 'earrings' && <HouseChoices label="Drop cut" value={earCut} onChange={setEarCut} choices={{Pear:'Pear',Round:'Round',Oval:'Oval',Cushion:'Cushion'}}/>}
       {setting === 'watch' && <WatchStrap strap={strap} setStrap={setStrap} colour={leather} setColour={setLeather}/>}

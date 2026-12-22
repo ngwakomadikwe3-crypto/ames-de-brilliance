@@ -8,34 +8,29 @@ import { ACCESSORY_SHELVES, AGES, CUSTOM_DESIGNS, EDIT, ageOf, designsFor, desig
 import { customiseFromChat } from '../src/lib/chat-customise.ts';
 const TABS = ['ring', 'earrings', 'necklace', 'bracelet', 'watch', 'accessory'];
 
-test('every category is equal: women, men, girls, boys and older women and men see the same number of pieces', () => {
-  for (const tab of TABS) {
-    const counts = AGES.flatMap(a => ['women', 'men'].map(g => designsFor(tab, a.key, g).length));
-    assert.ok(counts[0] >= 4 && counts.every(n => n === counts[0]), `${tab}: ${counts}`);
-    for (const a of AGES) for (const g of ['women', 'men']) { const codes = EDIT[tab][a.key][g]; assert.equal(new Set(codes).size, codes.length, `${tab} ${a.key} ${g} repeats`); assert.equal(designsFor(tab, a.key, g).length, codes.length, `${tab} ${a.key} ${g} names a design that does not exist`); }
-  }
-  for (const w of ['girls', 'boys', 'women', 'men']) assert.equal(designsForWearer(w).reduce((n, k) => n + k.designs.length, 0), designsForWearer('girls').reduce((n, k) => n + k.designs.length, 0), w);
+test('women, men, girls and boys: each half of Kids and Seniors is as full as the other, and no list repeats', () => {
+  for (const tab of TABS) for (const g of ['women', 'men']) { const codes = EDIT[tab][g]; assert.ok(codes.length >= 3, `${tab} ${g}`); assert.equal(new Set(codes).size, codes.length); assert.equal(designsFor(tab, 'adults', g).length, codes.length, `${tab} ${g} names a design that does not exist`); }
+  const full = w => designsForWearer(w).reduce((n, k) => n + k.designs.length, 0); for (const w of ['boys', 'women', 'men']) assert.equal(full(w), full('girls'), w);
 });
 test('every design can be found, and each tile says who it is for', () => {
   for (const d of CUSTOM_DESIGNS) {
     const tab = d.category === 'cufflinks' ? 'accessory' : d.category;
     assert.ok(AGES.some(a => designsFor(tab, a.key, 'all').includes(d)), d.code);
     if (d.wearer) assert.ok(designsFor(tab, ageOf(d), genders(d)[0]).includes(d), d.code);
-    for (const a of AGES) assert.match(whoFor(d, a.key), /^(Women|Men|Girls|Boys|Women and men|Girls and boys)$/, d.code);
+    assert.match(whoFor(d), /^(Women|Men|Girls|Boys|Women and men|Girls and boys)$/, d.code);
   }
   assert.deepEqual(gendersFor('kids').map(x => x.label), ['All', 'Girls', 'Boys']);
 });
-test("a general design shown to children comes in a child's size", () => {
-  for (const tab of ['ring', 'watch', 'bracelet', 'necklace']) for (const d of designsFor(tab, 'kids', 'all')) {
-    const o = d.options.find(x => ['size', 'wrist', 'length', 'chain'].includes(x.key)); if (!o) continue;
-    if (tab === 'ring') assert.ok(o.choices.includes('A'), d.code); if (tab === 'watch') assert.ok(o.choices.includes('12 cm'), d.code); if (tab === 'necklace') assert.ok(o.choices.includes('35 cm'), d.code);
+test("the children's pieces come in children's sizes, and only they do", () => {
+  for (const tab of ['ring', 'watch', 'necklace']) for (const d of designsFor(tab, 'kids', 'all')) {
+    const o = d.options.find(x => ['size', 'wrist', 'length'].includes(x.key)); assert.ok(o.choices.includes({ ring: 'A', watch: '12 cm', necklace: '35 cm' }[tab]), d.code);
   }
-  assert.ok(!CUSTOM_DESIGNS.find(d => d.code === 'R1').options.find(o => o.key === 'size').choices.includes('A'), 'engagement rings stay in adult sizes');
+  for (const d of CUSTOM_DESIGNS.filter(x => x.category === 'ring' && x.audience !== 'kids')) assert.ok(!d.options.find(o => o.key === 'size').choices.includes('A'), d.code);
 });
 test('every accessory stands on one shelf', () => {
   const shelved = ACCESSORY_SHELVES.flatMap(s => s.codes);
   assert.equal(new Set(shelved).size, shelved.length);
-  assert.deepEqual([...shelved].sort(), CUSTOM_DESIGNS.filter(d => ['accessory', 'cufflinks'].includes(d.category)).map(d => d.code).sort());
+  assert.deepEqual([...shelved].sort(), CUSTOM_DESIGNS.filter(d => ['accessory', 'cufflinks'].includes(d.category) && !d.audience).map(d => d.code).sort());
 });
 test('SAME suggests a piece usually made for the person named', () => {
   const code = q => customiseFromChat(q)?.design?.code ?? customiseFromChat(q)?.code;

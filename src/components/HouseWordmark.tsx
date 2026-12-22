@@ -4,6 +4,8 @@ import { Pinyon_Script } from 'next/font/google';
 const script = Pinyon_Script({ weight: '400', subsets: ['latin'], display: 'swap' });
 /** The house script, for the few words the house sets in it (the landing page's "yours"). */
 export const houseScript = script.className;
+/** The same face's family name, for lettering drawn on a canvas (the jewellery case's lid). */
+export const houseScriptFamily = script.style.fontFamily;
 
 /**
  * The HOUSEofAMES wordmark: HOUSE and AMES in wide-set capitals, “of” in script.

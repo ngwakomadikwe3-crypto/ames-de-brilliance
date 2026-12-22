@@ -35,10 +35,14 @@ const ALIASES: Record<string, string[]> = {
   B4: ['collar line', 'bezel bracelet', 'bezel tennis bracelet'], B5: ['toi et moi bangle', 'open bangle'], B6: ['horizon bangle', 'emerald bangle', 'diamond bangle'], B7: ['oval stations', 'chain bracelet', 'station bracelet'],
   N4: ['golden riviere', 'bezel necklace', 'tennis necklace'], N5: ['the lariat', 'lariat', 'lariat necklace', 'y necklace'], N6: ['cluster pendant', 'cluster necklace'], N7: ['the stations', 'station necklace'],
   A2: ['starburst brooch', 'brooch', 'star brooch', 'lapel pin'], A3: ['tie bar', 'tie clip', 'tie pin'], A4: ['hair pin', 'hairpin', 'hair clip'], A5: ['night sky charm', 'bag charm', 'key ring', 'keyring', 'key charm'],
-  K1: ['little star studs', 'star studs'], K2: ['first bangle', 'baby bangle'], K3: ['little heart', 'heart necklace', 'heart pendant'], K4: ['growing ring'],
+  K1: ['little star studs'], K2: ['first bangle', 'baby bangle'], K3: ['little heart', 'heart necklace', 'heart pendant'], K4: ['growing ring'],
   K5: ['first signet'], K6: ['explorer bangle'], K7: ['little shield', 'shield pendant'], K8: ['little dome studs', 'dome studs'],
   S1: ['comfort band'], S2: ['easy cuff'], S3: ['lever back drop', 'lever back earrings', 'leverback'], S4: ['family ring', "mother's ring", 'mothers ring'],
   S5: ["gentleman's signet", 'gentlemans signet', 'mens signet', "men's signet"], S6: ["gentleman's cuff", 'gentlemans cuff', 'mens cuff', "men's cuff"], S7: ['medallion'], S8: ['cufflinks', 'cuff links'], S9: ['family pendant'],
+  K9: ['daisy bangle', 'flower bangle'], K10: ['daisy studs', 'daisy earrings', 'flower studs'], K11: ['butterfly', 'butterfly necklace', 'butterfly pendant'], K12: ['flower ring', 'daisy ring'],
+  K13: ['star bangle'], K14: ['lightning bolt', 'bolt necklace', 'lightning necklace'], K15: ['star studs', 'star earrings'], K16: ['hexagon ring'], K17: ['first watch', 'kids watch', 'childrens watch', "children's watch"],
+  S10: ['marula drops', 'marula earrings'], S11: ['family tree', 'family tree necklace', 'tree of life'], S12: ['marula brooch', 'marula blossom brooch', 'flower brooch'], S13: ['jubilee ring', 'anniversary ring'],
+  S14: ['the cross', 'cross necklace', 'cross pendant'], S15: ['crest pin', 'crest lapel pin'], S16: ['milestone band', 'retirement ring'], S17: ['initial cufflinks', 'monogram cufflinks'], S18: ['easy read watch', 'easy-read watch', 'large number watch'],
 };
 // a kind of jewellery named without a design: the house's first design of that kind (for a child or an older wearer when the message says so)
 const KINDS: [RegExp, CustomDesign['category']][] = [[/ rings? /, 'ring'], [/ earrings? | studs? /, 'earrings'], [/ necklaces? | pendants? | chains? /, 'necklace'],

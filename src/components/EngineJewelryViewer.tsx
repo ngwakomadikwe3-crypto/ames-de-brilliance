@@ -3,6 +3,7 @@
 import { bringToLife, lifeOf, LIVES, type Living } from '../lib/living-piece';
 import { useDeviceLevel } from '../lib/device-level';
 import {hapticTap} from '../lib/customer-preferences';
+import { toneWhiteMetals } from '../lib/metal-tone';
 import {chain, clasp, crystal, jingle, kindOf, metalOf, readSoundsOn, saveSoundsOn, subscribeSounds, ticking, tink} from '../lib/jewellery-sound';
 import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -110,7 +111,16 @@ function SelectedViewer({
   }
   // set the moment the model is drawn, before React re-renders: an overdue watchdog (below) must not undo it
   const arrived = useRef(false);
-  const handleReady = useCallback(() => { arrived.current = true; setState(current => current === 'loading' ? 'ready' : current); }, []);
+  // each white metal in its own tone (lib/metal-tone), on the very frame the piece appears
+  const shown = useRef(src); useEffect(() => { shown.current = src; }, [src]);
+  const roots = useRef<typeof import('@react-three/fiber')['_roots'] | null>(null);
+  useEffect(() => { void import('@react-three/fiber').then(m => { roots.current = m._roots; }); }, []);
+  const tone = useCallback(() => {
+    const canvas = host.current?.querySelector('canvas'), st = canvas ? roots.current?.get(canvas)?.store.getState() : undefined;
+    if (st && toneWhiteMetals(st.scene, shown.current)) st.invalidate();
+  }, []);
+  const handleReady = useCallback(() => { tone(); arrived.current = true; setState(current => current === 'loading' ? 'ready' : current); }, [tone]);
+  useEffect(() => { if (state !== 'ready') return; tone(); const again = setTimeout(tone, 250); return () => clearTimeout(again); }, [state, src, tone]);
   const handleFailure = useCallback((error?: Error) => { if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('lab')) console.error('AMES viewer failure:', error?.message, error?.stack?.slice(0, 400)); setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
   const load3D = useCallback(() => { setFailureReason(''); setPosterFailed(false); setState('loading'); }, []);
   useEffect(() => {
@@ -245,16 +255,25 @@ function SelectedViewer({
   }, [photo, shownSrc]);
   // zooming that lands on the piece, a double tap or the magnifier to look close (lib/look-closer)
   const closer = useRef<import('../lib/look-closer').Closer | null>(null), [close, setClose] = useState(false);
+  // the stage's shape: a phone turned on its side, a window made narrower, frames the piece afresh
+  const [shape, setShape] = useState(0), framed = useRef('');
+  useEffect(() => {
+    const el = host.current; if (!el) return;
+    const watch = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = el; if (w && h) setShape(Math.round((w / h) * 8)); });
+    watch.observe(el); return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     if (state !== 'ready') return;
     let live = true;
     void Promise.all([import('@react-three/fiber'), import('../lib/look-closer')]).then(([{ _roots }, { lookCloser }]) => {
       const canvas = host.current?.querySelector('canvas'), st = canvas ? _roots.get(canvas)?.store.getState() : undefined;
       if (!live || !canvas || !st?.controls || !(st.camera as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) return;
-      closer.current = lookCloser({ scene: st.scene, camera: st.camera as import('three').PerspectiveCamera, controls: st.controls as unknown as import('../lib/look-closer').LiveView['controls'], canvas, invalidate: () => st.invalidate() }, { fit, onChange: c => { if (live) setClose(c); } });
+      // another metal or stone on the same model keeps the view the visitor has turned it to
+      const key = `${shownSrc.split('?')[0]} ${shape} ${zoom}`, fresh = fit && framed.current !== key; framed.current = key;
+      closer.current = lookCloser({ scene: st.scene, camera: st.camera as import('three').PerspectiveCamera, controls: st.controls as unknown as import('../lib/look-closer').LiveView['controls'], canvas, invalidate: () => st.invalidate() }, { fit: fresh, act: !!lifeOf(shownSrc), spin: turntableEnabled !== false, onChange: c => { if (live) setClose(c); } });
     }).catch(() => { /* the viewer's own zoom stays */ });
     return () => { live = false; closer.current?.dispose(); closer.current = null; setClose(false); };
-  }, [state, shownSrc, fit, zoom]);
+  }, [state, shownSrc, fit, zoom, shape, turntableEnabled]);
   // an accessory does what it does in the hand (lib/living-piece): its one action, on a labelled button and on a tap
   const life = lifeOf(shownSrc), living = useRef<Living | null>(null), [acted, setActed] = useState(false), [alive, setAlive] = useState(false);
   useEffect(() => {

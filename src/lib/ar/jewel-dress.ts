@@ -5,14 +5,15 @@ import { STONE_TINT } from '../house-stones';
 // pavé the models store as a layout set as instanced stones.
 /** The house metals as worn (colour, and the least roughness the finish keeps). */
 const METALS: Record<string, { color: string; rough: number }> = {
-  gold: { color: '#efc57e', rough: 0.06 }, 'rose-gold': { color: '#eab29c', rough: 0.06 }, 'white-gold': { color: '#ebe8e1', rough: 0.06 },
-  platinum: { color: '#e6e6e4', rough: 0.06 }, palladium: { color: '#dddcd8', rough: 0.07 }, 'black-zirconium': { color: '#3c3d41', rough: 0.2 },
+  gold: { color: '#efc57e', rough: 0.06 }, 'rose-gold': { color: '#eab29c', rough: 0.06 }, 'white-gold': { color: '#eadfca', rough: 0.07 },
+  rhodium: { color: '#f6f8fc', rough: 0.05 },
+  platinum: { color: '#bfc2c6', rough: 0.13 }, palladium: { color: '#bfc2c6', rough: 0.13 }, 'black-zirconium': { color: '#3c3d41', rough: 0.2 },
 };
 /** The house stones as worn and on the silk ('None' = as designed). */
 export const STONE_COLOURS: Record<string, string | null> = STONE_TINT;
 /** A set's metal names (custom designs) as the metals pieces are worn in. */
 const SET_METAL: [RegExp, string][] = [[/rose gold/i, 'rose-gold'], [/yellow gold/i, 'gold'], [/white gold/i, 'white-gold'], [/platinum/i, 'platinum'],
-  [/palladium/i, 'palladium'], [/zirconium/i, 'black-zirconium'], [/silver/i, 'platinum']];
+  [/palladium/i, 'palladium'], [/zirconium/i, 'black-zirconium'], [/silver/i, 'rhodium']];
 /** A piece's model URL carrying what the customer chose, so a try-on wears it: ?metal=gold&stone=Sapphire&stones=all
  *  (all: every stone, as a Boutique piece in a creation; else only the accents, as the made-to-order designs). */
 export function wornUrl(glb: string, chosen: { metal?: string; stone?: string; all?: boolean }) {

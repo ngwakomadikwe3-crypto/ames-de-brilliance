@@ -21,7 +21,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
 import { createMetalStudioEnvironment } from '../lib/metal-studio-env';
-import { buildCase, CASE, CASE_COLOURS, caseMaterials, ringCushion, SILK_CASE, STAND_SPOT, standFor, toneCase } from '../lib/boutique-stands';
+import { buildCase, CASE, CASE_COLOURS, caseMaterials, ringCushion, SILK_CASE, STAND_SPOT, standFor, toneCase, setHouseScript } from '../lib/boutique-stands';
+import { houseScriptFamily } from './HouseWordmark';
 import { useCaseColour } from './CasePreference';
 import { layOpen } from '../lib/unclasp';
 import { easeSparkle, sparkleMaterial, sparkleStudio, type Sparkle } from '../lib/diamond-sparkle';
@@ -30,12 +31,14 @@ import type { Trace } from '../lib/trace-collection';
 import { deviceLevel } from '../lib/device-level';
 import { useSilk, type Background } from './SilkPreference';
 
+setHouseScript(houseScriptFamily);   // the case's lid carries the app's own wordmark
+
 /** allStones: the set's stone colours every stone of the piece (a Boutique piece in a customer's creation), not only its accents. */
 export interface ScenePiece { code: string; category: string; glb: string; metal: string; accent: string; included: boolean; allStones?: boolean }
 
 // Metal colours (sRGB): the alloy's own reflectance, as the house's PBR library uses it.
 export const METAL_COLOURS: Record<string, string> = {
-  '925 silver, rhodium plated': '#f3f4f6', '18k white gold': '#ebe8e1', '18k yellow gold': '#ffcd6b', '18k rose gold': '#f3b69c', Platinum: '#e3e2de',
+  '925 silver, rhodium plated': '#f6f8fc', '18k white gold': '#eadfca', '18k yellow gold': '#ffcd6b', '18k rose gold': '#f3b69c', Platinum: '#bfc2c6',
 };
 export const ACCENT_COLOURS = STONE_COLOURS;
 

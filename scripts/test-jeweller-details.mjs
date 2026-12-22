@@ -135,7 +135,7 @@ test('zooming lands on the stones, never on the empty middle of a piece', async 
   assert.ok(detailOf(ring, whole).at.length() > 0.9);
   assert.ok(detailOf([], whole).at.length() === 0);
   const j = readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), t = readFileSync('src/lib/trace-collection.ts', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
-  assert.match(j, /data-viewer-closer/); assert.match(readFileSync('src/components/CustomDesigns.tsx', 'utf8'), /fit=\{\(design\.category === 'accessory'/);
+  assert.match(j, /data-viewer-closer/); assert.match(readFileSync('src/components/CustomDesigns.tsx', 'utf8'), /fit=\{!design\.staged\}/);
   assert.doesNotMatch(s, /UnrealBloomPass/, 'no glow over the lettering, hinges and metal'); assert.match(s, /samples: 4/);
   assert.match(t, /studio volume/, 'a stone photographs in the colour the live view shows'); assert.match(t, /if \(loose\) v \*= 0\.14/); assert.match(t, /watch crystal/);
 });

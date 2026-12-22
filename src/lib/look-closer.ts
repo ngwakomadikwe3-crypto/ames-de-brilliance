@@ -24,7 +24,7 @@ export function detailOf(stones: { at: Vector3; r: number }[], whole: { at: Vect
   return { at: near.at.clone(), r: Math.max(near.r * 3, whole.r * 0.2) };
 }
 
-export function lookCloser(v: LiveView, { fit = false, onChange }: { fit?: boolean; onChange?: (close: boolean) => void } = {}): Closer {
+export function lookCloser(v: LiveView, { fit = false, act = false, spin = false, onChange }: { fit?: boolean; /** a button sits beneath the piece */ act?: boolean; /** it turns: leave room for its whole turn */ spin?: boolean; onChange?: (close: boolean) => void } = {}): Closer {
   const { scene, camera, controls, canvas, invalidate } = v;
   const parts = () => { const out: Mesh[] = []; scene.traverseVisible(o => { const m = o as Mesh; if (m.isMesh && !(m.material as { isShadowMaterial?: boolean }).isShadowMaterial && !/shadow|glow|backdrop|floor/i.test(m.name)) out.push(m); });
     // the contact shadow is a flat plane under the piece: not part of it
@@ -45,23 +45,25 @@ export function lookCloser(v: LiveView, { fit = false, onChange }: { fit?: boole
   // Opens as large as its stage allows: the engine frames every piece in one square, so a long, low piece (the tie bar)
   // opened small on a wide stage.
   if (fit) {
-    const b = first.box, p = new Vector3(), right = new Vector3(), up = new Vector3(), back = new Vector3(), tall = camera.aspect < 1;
+    const b = first.box.clone(), p = new Vector3(), right = new Vector3(), up = new Vector3(), back = new Vector3(), tall = camera.aspect < 1;
     const ty = Math.tan((camera.fov * Math.PI) / 360), tx = ty * camera.aspect, far = camera.position.distanceTo(controls.target);
     const slide = (x: number, y: number) => { right.multiplyScalar(x).addScaledVector(up, y); controls.target.add(right); camera.position.add(right); };
+    if (spin) { const c = b.getCenter(new Vector3()), r = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; b.min.x = c.x - r; b.max.x = c.x + r; b.min.z = c.z - r; b.max.z = c.z + r; }
+    const wideTo = act ? 0.8 : 0.86, tallTo = act ? (tall ? 0.6 : 0.66) : 0.84;
     // a deep piece seen at an angle (the cufflink) has corners far nearer the eye than its middle: centre it, then step back or in until every corner is inside
     for (let n = 0; n < 4; n++) {
       camera.updateMatrixWorld(true); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, step = -Infinity;
       for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
         p.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); const d = Math.max(camera.near, -p.z);
         x0 = Math.min(x0, p.x / d); x1 = Math.max(x1, p.x / d); y0 = Math.min(y0, p.y / d); y1 = Math.max(y1, p.y / d);
-        step = Math.max(step, Math.abs(p.x) / (0.8 * tx) - d, Math.abs(p.y) / ((tall ? 0.6 : 0.66) * ty) - d);
+        step = Math.max(step, Math.abs(p.x) / (wideTo * tx) - d, Math.abs(p.y) / (tallTo * ty) - d);
       }
       camera.matrixWorld.extractBasis(right, up, back); const D = camera.position.distanceTo(controls.target);
       camera.position.addScaledVector(back, Math.max(0.35 * far, Math.min(2.2 * far, D + step)) - D);
       slide(((x0 + x1) / 2) * D, ((y0 + y1) / 2) * D);
     }
     // set a little high in its stage: the button that works the piece sits beneath it (a phone's stage has room to spare)
-    camera.updateMatrixWorld(true); camera.matrixWorld.extractBasis(right, up, back); slide(0, -(tall ? 0.03 : 0.11) * 2 * ty * camera.position.distanceTo(controls.target));
+    camera.updateMatrixWorld(true); camera.matrixWorld.extractBasis(right, up, back); slide(0, -(!act ? 0 : tall ? 0.03 : 0.11) * 2 * ty * camera.position.distanceTo(controls.target));
     controls.maxDistance = Math.max(controls.maxDistance, camera.position.distanceTo(controls.target) * 1.1); controls.update(); invalidate();   // the engine's own limit is for a square stage
   }
   let home = { target: controls.target.clone(), eye: camera.position.clone() };

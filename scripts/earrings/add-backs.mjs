@@ -10,7 +10,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { readdirSync } from 'node:fs';
 
-const BACKS = { E1: 'butterfly', E2: 'butterfly', E3: 'butterfly', E5: 'butterfly', K1: 'screw', K8: 'screw' };
+const BACKS = { E1: 'butterfly', E2: 'butterfly', E3: 'butterfly', E5: 'butterfly', K1: 'screw', K8: 'screw', K10: 'screw', K15: 'screw' };
 const POST_R = 0.4, POST_LEN = 10, IN_FROM_TIP = 3;   // mm
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;

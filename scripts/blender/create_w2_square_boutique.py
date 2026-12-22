@@ -32,6 +32,10 @@ GEMMED = VARIANT in ('rect', 'slim')
 NEW = {'oval': dict(code='W3', name='The Oval', n=2.0, asp=1.22, lug=.74, bezel='brilliants', numerals='roman', dial='white'),
        'cushion': dict(code='W4', name='The Emerald Cushion', n=3.2, asp=1.0, lug=.66, bezel='baguettes', numerals='sticks', dial='white'),
        'deco': dict(code='W5', name='The Deco', n=9.0, asp=1.36, lug=.9, bezel='ends', numerals='roman', dial='white'),
+       # for older eyes and for a child learning the time (22 Dec 2026): a plain polished bezel, big Arabic figures, broad
+       # hands, nothing iced on the dial; the first watch also carries the minutes, 5 to 60, round its rim
+       'easy': dict(code='S18', name='The Easy-Read Watch', n=2.0, asp=1.0, lug=.58, bezel='plain', numerals='arabic', dial='white', size=4.5),
+       'first': dict(code='K17', name='The First Watch', n=3.2, asp=1.0, lug=.66, bezel='plain', numerals='arabic', dial='white', size=3.1, minutes=True),
        'snow': dict(code='W6', name='The Snow', n=2.0, asp=1.0, lug=.58, bezel='snow', numerals='sticks', dial='pave')}.get(VARIANT)
 ASP = NEW['asp'] if NEW else 1.3 if VARIANT == 'slim' else 1.14 if ICED else 1.0
 PINK, YELLOW = 'house-pink-sapphire', 'house-yellow-sapphire'
@@ -251,6 +255,7 @@ if NEW and NEW['bezel'] in ('baguettes', 'ends'):   # emerald cuts side by side 
 # inner pavé band on the bezel slope, two rows
 band = []
 rows_in = {None: ((13.75, 10.33, 0.0), (14.95, 10.47, 0.5)), 'brilliants': (), 'baguettes': (), 'ends': ((13.95, 10.40, 0.0), (15.05, 10.52, 0.5), (16.15, 10.46, 0.0)),
+           'plain': (),
            'snow': ((13.75, 10.36, 0.0), (14.85, 10.50, 0.5), (15.95, 10.48, 0.0))}[NEW['bezel'] if NEW else None]
 for h, z, ph in rows_in:
     for x, y, nx, ny, _ in along(h, 1.1, ph):
@@ -261,12 +266,13 @@ if band: pave_carrier('Pavé · bezel', band, head)
 # iced flanks: three rows down every side, clear of the crown
 CROWN_Z = 4.9
 flank = []
-for row, z in enumerate((3.2, 4.9, 6.6)):
+PLAIN = bool(NEW) and NEW['bezel'] == 'plain'
+for row, z in enumerate(() if PLAIN else (3.2, 4.9, 6.6)):
     for x, y, nx, ny, _ in along(18.06, 1.38, 0.5 * row):
         if x > 0 and abs(y) < 3.4 and abs(z - CROWN_Z) < 3.0: continue
         if abs(x) < 11.0 and abs(y) > (13.6 if N < 4 else 15) * ASP: continue                                # the end links at 12 and 6
         flank.append(pave_record((x + nx * 0.08, y + ny * 0.08, z), (nx, ny, 0), 1.28))
-pave_carrier('Pavé · case side', flank, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
+if flank: pave_carrier('Pavé · case side', flank, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
 
 # --- the dial --------------------------------------------------------------------------------------------------
 Z_DIAL = 9.35                                          # just under the crystal: no deep well round the dial
@@ -280,6 +286,8 @@ def text_mesh(body, size, extrude):
     ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
     return verts, faces
 nv, nf, centres = [], [], []
+ARABIC = bool(NEW) and NEW['numerals'] == 'arabic'
+if ARABIC: NUMERALS = {h: str(h) for h in range(1, 13)}
 if NEW and NEW['numerals'] == 'sticks':              # polished batons, doubled at 12
     for hour in range(1, 13):
         a = math.pi / 2 - TAU * hour / 12; rr = sq_radius(a, 10.5) - .2; long = 2.9 if hour % 3 == 0 else 2.1
@@ -291,13 +299,19 @@ if NEW and NEW['numerals'] == 'sticks':              # polished batons, doubled 
 for hour, label in NUMERALS.items():
     a = math.pi / 2 - TAU * hour / 12
     r = sq_radius(a, 10.6) - (0.6 if hour % 3 else 0)
-    verts, faces = text_mesh(label, 2.0, 0.12)
-    rot = a - math.pi / 2; c, s = math.cos(rot), math.sin(rot); cx, cy = r * math.cos(a), r * math.sin(a)
+    if ARABIC: r = sq_radius(a, 8.0 if NEW.get('minutes') else 9.35)
+    verts, faces = text_mesh(label, NEW['size'] if ARABIC else 2.0, 0.12)
+    if ARABIC: verts = [Vector((v.x + d, v.y, v.z)) for v in verts for d in (0,)]
+    rot = 0 if ARABIC else a - math.pi / 2; c, s = math.cos(rot), math.sin(rot); cx, cy = r * math.cos(a), r * math.sin(a)
     centres.append((cx, cy, 0.75 + 0.3 * len(label)))
     base = len(nv)
     for v in verts:
         nv.append(g2b((v.x * c - v.y * s + cx, v.x * s + v.y * c + cy, Z_DIAL + 0.28 + v.z)))
     nf += [tuple(i + base for i in f) for f in faces]
+if NEW and NEW.get('minutes'):
+    for hour in range(1, 13):
+        a = math.pi / 2 - TAU * hour / 12; rr = sq_radius(a, 11.2); verts, faces = text_mesh(str(hour * 5), 1.15, .08); base = len(nv)
+        nv += [g2b((v.x + rr * math.cos(a), v.y + rr * math.sin(a), Z_DIAL + .28 + v.z)) for v in verts]; nf += [tuple(i + base for i in f) for f in faces]
 if nv: add('Dial numerals', nv, nf, LACQUER, head, smooth=False)
 loft('Dial chapter ring', [(12.2, Z_DIAL + 0.1), (12.35, Z_DIAL + 0.32), (12.6, Z_DIAL + 0.32), (12.75, Z_DIAL + 0.1)], POLISHED)
 dial_stones = []
@@ -324,8 +338,9 @@ def dauphine(name, length, width, tail, z, hand):
     faces = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)]
     return add(name + ' mesh', verts, faces, POLISHED, hand_pivot(name, hand), smooth=False)
 HH = dict(g2b=g2b, add=add, head=head, POLISHED=POLISHED, LACQUER=LACQUER)
-parts.two_tone_hand(HH, 'Hour hand', 6.8, 1.7, 1.4, Z_DIAL + 0.5, 'hour')
-parts.two_tone_hand(HH, 'Minute hand', 10.2, 1.45, 1.8, Z_DIAL + 0.75, 'minute')
+WIDE = 1.85 if PLAIN else 1
+parts.two_tone_hand(HH, 'Hour hand', 5.6 if PLAIN else 6.8, 1.7 * WIDE, 1.4, Z_DIAL + 0.5, 'hour')
+parts.two_tone_hand(HH, 'Minute hand', 9.4 if PLAIN else 10.2, 1.45 * WIDE, 1.8, Z_DIAL + 0.75, 'minute')
 sec = kit.sweep('Second hand', [g2b((0, -3.0, Z_DIAL + 1.0)), g2b((0, 10.6, Z_DIAL + 1.0))], 0.11, POLISHED, sides=6)
 if sec.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(sec)
 sec.name = 'Second hand needle'; sec.parent = hand_pivot('Second hand', 'second')
@@ -346,19 +361,19 @@ add('Crown', crown_v, crown_f, POLISHED, head, smooth=True)
 cs = kit.round_brilliant('Crown diamond', 1.3, DIAMOND); bpy.context.scene.collection.objects.link(cs)
 orient(cs, (21.95, 0, CROWN_Z), (1, 0, 0)); cs.parent = head; cs['ames_gemstone_id'] = 'stone-diamond'; cs['ames_cut'] = 'round'; cs['ames_band_gem'] = True
 crown_pave = []
-for ring, x0 in enumerate((19.55, 20.75)):                          # two rings of melee round the crown barrel
+for ring, x0 in enumerate(() if PLAIN else (19.55, 20.75)):                          # two rings of melee round the crown barrel
     for k in range(18):
         a = TAU * (k + 0.5 * ring) / 18
         crown_pave.append(pave_record((x0, 2.55 * math.cos(a), CROWN_Z + 2.55 * math.sin(a)), (0, math.cos(a), math.sin(a)), 1.02))
-for k in range(14):                                                 # and a halo on the case side round the crown tube
+for k in range(0 if PLAIN else 14):                                                 # and a halo on the case side round the crown tube
     a = TAU * k / 14
     crown_pave.append(pave_record((18.12, 3.05 * math.cos(a), CROWN_Z + 3.05 * math.sin(a)), (1, 0, 0), 1.0))
-pave_carrier('Pavé · crown', crown_pave, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
+if crown_pave: pave_carrier('Pavé · crown', crown_pave, head, {'ames_gemstone_id': PINK} if ICED and not GEMMED else None)
 
 H = dict(g2b=g2b, from_bm=from_bm, rounded_box=rounded_box, pave_record=pave_record, text_mesh=text_mesh, add=add,
          POLISHED=POLISHED, SATIN=SATIN, ENGRAVE=ENGRAVE, LACQUER=LACQUER, ACCENT=ACCENT, head=head, root=root, kit=kit, orient=orient, merge=merge)
 # the house mark: AMES on a black lacquer cartouche below 12, GABORONE above 6
-parts.house_mark(H, 5.6, Z_DIAL + 0.05, size=1.35, sub='GABORONE  ·  AUTOMATIC', sub_y=-6.2, name_mat=LACQUER)   # printed on white, every variant
+parts.house_mark(H, 3.6 if PLAIN else 5.6, Z_DIAL + 0.05, size=1.35, sub='GABORONE  ·  AUTOMATIC' if not PLAIN else 'GABORONE', sub_y=-3.6 if PLAIN else -6.2, name_mat=LACQUER)   # printed on white, every variant
 
 # --- the wrist loop: end links and bracelet ------------------------------------------------------------------------------
 # Inside of the bracelet: an ellipse in the glTF y-z plane through the case back (z = 0) at 12 o'clock's foot.

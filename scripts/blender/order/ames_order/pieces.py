@@ -1090,6 +1090,8 @@ from .moderns import TEMPLATES as _MODERNS  # noqa: E402
 TEMPLATES.update(_MODERNS)
 from .lines import TEMPLATES as _LINES  # noqa: E402
 TEMPLATES.update(_LINES)
+from .generations import TEMPLATES as _GENERATIONS  # noqa: E402
+TEMPLATES.update(_GENERATIONS)
 
 
 def build(spec):

@@ -19,7 +19,7 @@ export function colourDiamondModel(raw:ArrayBuffer, hex:string, metal='silver',l
   for(const surface of doc.materials){
     if(!/white gold|yellow gold|platinum|silver|rhodium/i.test(surface.name??''))continue;
     const brushed=/brushed|satin/i.test(surface.name);
-    surface.name=(brushed?'Brushed ':'Polished ')+(metal==='gold'?'yellow gold':metal==='rose-gold'?'rose gold':'silver');
+    surface.name=(brushed?'Brushed ':'Polished ')+(metal==='gold'?'yellow gold':metal==='rose-gold'?'rose gold':metal==='white-gold'?'warm white gold':metal==='palladium'?'palladium':'silver');
     surface.pbrMetallicRoughness={...surface.pbrMetallicRoughness,baseColorFactor:metal==='rose-gold'?[.96,.47,.36,1]:metal==='gold'?[1,.71,.30,1]:[.85,.85,.83,1]};
   }
   if(hex){

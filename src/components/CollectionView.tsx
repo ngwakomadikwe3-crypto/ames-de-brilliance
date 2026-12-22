@@ -17,6 +17,7 @@ import { wornUrl } from '../lib/ar/jewel-dress';
 import { designModel } from '../lib/design-live';
 import { NAME_MAX, gemOfChoice, type CreationData } from '../lib/creation';
 import CollectionScene from './CollectionScene';
+import HouseWordmark from './HouseWordmark';
 import { chooseCaseColour, useCaseColour } from './CasePreference';
 import { CASE_COLOUR_NAMES, CASE_COLOURS, SILK_CASE } from '../lib/boutique-stands';
 import { useSilk } from './SilkPreference';
@@ -94,7 +95,7 @@ export default function CollectionView({ entry, onClose, catalogue = CUSTOM_DESI
   // case colour and the way (on stands or unclasped) the visitor chose; "Turn in 3D" opens the live scene. A set the
   // visitor has changed is shown live, as it now is. It also serves a device that cannot run 3D.
   const photo = !own && PHOTOGRAPHED.has(entry.id) && lookOf(designs, resolved) === houseLook && !trySet
-    ? `/collections/photos/${entry.id}-${unclasped ? 'open' : 'stands'}-${caseShown.toLowerCase()}.webp` : null;
+    ? `/collections/photos/${entry.id}-${unclasped ? 'open' : 'stands'}-${caseShown.toLowerCase()}.webp?v=2` : null;   // v=2: the lid plain, the wordmark set over it
   const showPhoto = !!photo && (!live3d || view3d !== 'on');
   const staged = (showPhoto || view3d === 'on') && !trySet && worn.length > 0;
   // the house's set discount (owner setting, default 10 %)
@@ -419,6 +420,9 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
       <div className="absolute inset-0" style={{ transform, transformOrigin: '0 0', transition: 'transform 520ms cubic-bezier(.2,.7,.2,1)', filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.25))' }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed photograph, sized by its stage */}
         <img src={src} alt={alt} draggable={false} onError={onMissing} className="h-full w-full select-none object-contain" style={{ objectPosition: `50% ${posY * 100}%` }} />
+        {/* the app's own wordmark on the lid's satin, in the app's own fonts */}
+        <span className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 opacity-95" data-lid-wordmark style={{ left: size.w / 2, top: (size.h - side) * posY + side * 0.213, textIndent: '0.34em' }}>
+          <HouseWordmark size={side * 0.036} tone="light" /></span>
         {/* the piece's own close-up, rendered from the same camera, laid exactly over it while it is looked at */}
         {zoom && boxes[zoom.code]?.close && (() => {
           const [c0, c1, c2, c3] = boxes[zoom.code].close!, code = zoom.code;

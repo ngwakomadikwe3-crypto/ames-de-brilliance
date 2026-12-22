@@ -159,7 +159,7 @@ export function DesignStage({ design, wear, eager, live }: { design: CustomDesig
       {/* While the 3D loads, the piece itself floats (its cut-out), never the old photograph; the photographs are only
           the fallback when 3D cannot run. */}
       <EngineJewelryViewer src={live || design.glb} poster={`/atelier/designs/${design.code}/tile-v5.webp`} alt={design.alt.front} cameraPreset={design.staged ? 'setting' /* look into the open roll at its watches; front-on they sat behind its wall */ : studioCameraPreset(design.category)} zoom={zoom} autoLoad turntableEnabled={false}
-        opticsProfile="mounted-gem-studio" staged={design.staged} fit={(design.category === 'accessory' || design.category === 'cufflinks') && !design.staged} style={{ width: '100%', height: '100%' }} />
+        opticsProfile="mounted-gem-studio" staged={design.staged} fit={!design.staged} style={{ width: '100%', height: '100%' }} />
     </div>
   );
 }

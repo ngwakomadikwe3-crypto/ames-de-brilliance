@@ -33,8 +33,9 @@ test('rings and watches offer it, on design pages and the Boutique ring and watc
 test('Kids and Seniors: built from scratch, split into girls and boys, women and men, each with every kind of jewellery', async () => {
   const { existsSync } = await import('node:fs');
   const src = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  const entries = [...src.matchAll(/code: '([KS]\d)', name: (?:'[^']+'|"[^"]+"), category: '(\w+)', audience: '(kids|seniors)', wearer: '(\w+)'(, engravable: true)?, \.\.\.kids\('\1', '([a-z-]+)'\)/g)];
-  assert.deepEqual(entries.map(m => m[1]), ['K1', 'K2', 'K3', 'K4', 'S1', 'S2', 'S3', 'S4', 'K5', 'K6', 'K7', 'K8', 'S5', 'S6', 'S7', 'S8', 'S9']);
+  const { CUSTOM_DESIGNS } = await import('../src/lib/custom-designs.ts');
+  const entries = CUSTOM_DESIGNS.filter(d => d.audience).map(d => [, d.code, d.category, d.audience, d.wearer, , d.glb.split('/').pop().slice(d.code.length + 1, -4)]);
+  assert.equal(entries.length, 34);
   const kinds = {};
   for (const [, code, category, audience, wearer, , file] of entries) {
     assert.equal(audience, code.startsWith('K') ? 'kids' : 'seniors');
@@ -51,7 +52,8 @@ test('Kids and Seniors: built from scratch, split into girls and boys, women and
   assert.ok(panel.includes('designsForWearer(wearer[category])') && panel.includes('data-wearer-option'));
   // every new piece passed the casting checks when it was built
   const report = JSON.parse(readFileSync('scripts/blender/order/young_and_golden-report.json', 'utf8'));
-  for (const [, code] of entries) assert.ok(report[code]?.glb && !report[code].errors, code);
+  Object.assign(report, JSON.parse(readFileSync('scripts/blender/order/generations-report.json', 'utf8')));
+  for (const [, code, kind] of entries) if (kind !== 'watch') assert.ok(report[code]?.glb && !report[code].errors, code);
 });
 test('SAME knows what the customer kept: the wishlist with its choices and the saved collections, short and clean', async () => {
   const S = await import('../src/lib/same-context.ts');

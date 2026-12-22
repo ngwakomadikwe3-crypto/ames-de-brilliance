@@ -10,7 +10,7 @@ import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json' with { type: 'json' };
 
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'R13' | 'N3' | 'B3' | 'E4' | 'E5' | 'W3' | 'W4' | 'W5' | 'W6' | 'B4' | 'B5' | 'B6' | 'B7' | 'N4' | 'N5' | 'N6' | 'N7' | 'A2' | 'A3' | 'A4' | 'A5'
-  | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';
+  | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 /** when: the option is offered only while another choice has that value (a leather colour, once leather is chosen). */
 export type DesignOption = { key: string; label: string; choices: string[]; when?: { key: string; value: string } };
@@ -328,7 +328,7 @@ const DESIGNS: CustomDesign[] = [
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['55 cm', '50 cm', '60 cm'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
   },
   {
-    code: 'S8', name: 'The Cufflinks', category: 'cufflinks', audience: 'seniors', wearer: 'men', engravable: true, ...kids('S8', 'cufflinks'),
+    code: 'S8', name: 'The Cufflinks', category: 'cufflinks', engravable: true, ...kids('S8', 'cufflinks'),
     summary: 'A pair of cushion cufflinks, each face softly domed with one stone set flush, on whale-back toggles that turn to pass through the cuff.',
     alt: { front: 'The Cufflinks: a cushion face with a flush-set stone', back: 'The Cufflinks: the whale-back toggle' },
     options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stone' }],
@@ -339,6 +339,117 @@ const DESIGNS: CustomDesign[] = [
     alt: { front: 'The Family Pendant: a round pendant with three flush-set stones', back: 'The Family Pendant: the smooth back' },
     options: [METAL, { key: 'length', label: 'Chain length', choices: ['45 cm', '40 cm', '50 cm'] },
       { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
+  },
+  // --- Kids and Seniors as ranges of their own (owner, 22 Dec 2026: "it keeps taking from other jewelry; I want it totally
+  // different and fit for the demography and its market"): scripts/blender/order/generations_to_app.py. Nothing here is an
+  // adult piece made smaller, and nothing here is shown to adults.
+  {
+    code: 'K9', name: 'The Daisy Bangle', category: 'bracelet', audience: 'kids', wearer: 'girls', fresh: true, engravable: true, ...kids('K9', 'daisy-bangle'),
+    summary: 'An open bangle with a daisy at its front: eight round petals and a stone at the heart, every edge rolled smooth. It eases over a small hand and closes a little to fit.',
+    alt: { front: 'The Daisy Bangle: a daisy with a stone at its heart on an open bangle', back: 'The Daisy Bangle: the inside, for a name' },
+    options: [METAL, { key: 'size', label: 'Size', choices: ['Toddler (44 mm inside)', 'Baby (38 mm inside)', 'Child (50 mm inside)', 'Older child (55 mm inside)'] }, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K10', name: 'The Daisy Studs', category: 'earrings', audience: 'kids', wearer: 'girls', fresh: true, ...kids('K10', 'daisy-studs'),
+    summary: 'A pair of little daisies, a stone at each heart in a smooth bezel, on screw backs that stay put.',
+    alt: { front: 'The Daisy Studs: a daisy with a bezel stone', back: 'The Daisy Studs: the screw-back post' },
+    options: [METAL, { key: 'back', label: 'Earring back', choices: ['Screw back (recommended for children)', 'Push back with a safety stopper'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K11', name: 'The Butterfly', category: 'necklace', audience: 'kids', wearer: 'girls', fresh: true, engravable: true, ...kids('K11', 'butterfly'),
+    summary: 'A butterfly with softly rounded wings and a stone sunk in each, on a fine chain with a secure clasp.',
+    alt: { front: 'The Butterfly: a butterfly pendant with a stone in each wing', back: 'The Butterfly: the smooth back' },
+    options: [METAL, { key: 'length', label: 'Chain length', choices: ['40 cm', '35 cm', '45 cm'] }, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'K12', name: 'The Flower Ring', category: 'ring', audience: 'kids', wearer: 'girls', fresh: true, ...kids('K12', 'flower-ring'),
+    summary: 'A daisy on a slim comfort-fit band, for a first real ring. No claws: the stone sits in a smooth bezel.',
+    alt: { front: 'The Flower Ring: a daisy with a bezel stone on a slim band', back: 'The Flower Ring: the band' },
+    options: [METAL, { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K13', name: 'The Star Bangle', category: 'bracelet', audience: 'kids', wearer: 'boys', fresh: true, engravable: true, ...kids('K13', 'star-bangle'),
+    summary: 'A sturdy open bangle with a puffed star at its front and one stone sunk flush in it.',
+    alt: { front: 'The Star Bangle: a puffed star with a flush stone on an open bangle', back: 'The Star Bangle: the inside, for a name' },
+    options: [METAL, { key: 'size', label: 'Size', choices: ['Child (46 mm inside)', 'Toddler (44 mm inside)', 'Older child (55 mm inside)'] }, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K14', name: 'The Lightning Bolt', category: 'necklace', audience: 'kids', wearer: 'boys', fresh: true, ...kids('K14', 'lightning-bolt'),
+    summary: 'A solid lightning bolt, blunt at every corner, with one stone sunk flush where it turns.',
+    alt: { front: 'The Lightning Bolt: a bolt pendant with a flush stone', back: 'The Lightning Bolt: the smooth back' },
+    options: [METAL, { key: 'length', label: 'Chain length', choices: ['40 cm', '35 cm', '45 cm'] }, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K15', name: 'The Star Studs', category: 'earrings', audience: 'kids', wearer: 'boys', fresh: true, ...kids('K15', 'star-studs'),
+    summary: 'A pair of small puffed stars, each with one stone sunk flush, on screw backs that stay put.',
+    alt: { front: 'The Star Studs: a small star with a flush stone', back: 'The Star Studs: the screw-back post' },
+    options: [METAL, { key: 'back', label: 'Earring back', choices: ['Screw back (recommended for children)', 'Push back with a safety stopper'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K16', name: 'The Hexagon Ring', category: 'ring', audience: 'kids', wearer: 'boys', fresh: true, ...kids('K16', 'hexagon-ring'),
+    summary: 'Two stepped hexagons on a comfort-fit band, one stone sunk flush at the top: a boy’s first grown-looking ring.',
+    alt: { front: 'The Hexagon Ring: a stepped hexagon with a flush stone', back: 'The Hexagon Ring: the comfort-fit band' },
+    options: [METAL, { key: 'size', label: 'Ring size (UK/SA)', choices: ['Not sure yet', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'K17', name: 'The First Watch', category: 'watch', audience: 'kids', wearer: 'girls', fresh: true, engravable: true, ...kids('K17', 'first-watch'),
+    summary: 'A first watch to learn the time on: big plain numbers for the hours and the minutes, five to sixty, round the rim, under broad hands. No stones on the dial; stones in the bracelet.',
+    alt: { front: 'The First Watch: large hour numbers with the minutes round the rim', back: 'The First Watch: the case back, for a name' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['28 mm', '30 mm', '32 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '12 cm', '13 cm', '14 cm', '15 cm'] }, STONES],
+  },
+  {
+    code: 'S10', name: 'The Marula Drops', category: 'earrings', audience: 'seniors', wearer: 'women', fresh: true, ...kids('S10', 'marula-drops'),
+    summary: 'The marula in blossom, five petals over five, on lever-backs that click shut: easy to put in, and they cannot slip out.',
+    alt: { front: 'The Marula Drops: a marula blossom on a lever-back', back: 'The Marula Drops: the closed lever' },
+    options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S11', name: 'The Family Tree', category: 'necklace', audience: 'seniors', wearer: 'women', fresh: true, engravable: true, ...kids('S11', 'family-tree'),
+    summary: 'A tree in relief on a round pendant, a stone at the tip of each bough for each child or grandchild. One colour, or a birthstone for each.',
+    alt: { front: 'The Family Tree: a tree in relief with five stones in its crown', back: 'The Family Tree: the smooth back, for names' },
+    options: [METAL, { key: 'length', label: 'Chain length', choices: ['50 cm', '45 cm', '60 cm', '70 cm'] }, { key: 'count', label: 'Number of stones', choices: ['Five', 'Two', 'Three', 'Four', 'Six', 'Seven', 'Eight'] }, { key: 'family', label: 'Colours', choices: ['One colour', 'A birthstone for each (tell the house)'] }, { ...CENTRE_STONE, label: 'Stone colour' }],
+  },
+  {
+    code: 'S12', name: 'The Marula Blossom Brooch', category: 'accessory', audience: 'seniors', wearer: 'women', fresh: true, engravable: true, ...kids('S12', 'marula-brooch'),
+    summary: 'A full marula blossom, six stones among ten petals, for a jacket, a shawl or a church hat. The pin has a safety catch.',
+    alt: { front: 'The Marula Blossom Brooch: ten petals and six stones', back: 'The Marula Blossom Brooch: the pin and its catch' },
+    options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S13', name: 'The Jubilee Ring', category: 'ring', audience: 'seniors', wearer: 'women', fresh: true, engravable: true, ...kids('S13', 'jubilee-ring'),
+    summary: 'Seven stones sunk along a broad, smooth band, the largest in the middle: one for each decade. Nothing stands above the metal to catch.',
+    alt: { front: 'The Jubilee Ring: seven graduated flush stones in a broad band', back: 'The Jubilee Ring: the comfort-fit inside' },
+    options: [METAL, RING_SIZE, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S14', name: 'The Cross', category: 'necklace', audience: 'seniors', wearer: 'men', fresh: true, engravable: true, ...kids('S14', 'cross'),
+    summary: 'A solid cross with softly flared arms and one stone sunk at its heart, on a strong bail for a chain of your length.',
+    alt: { front: 'The Cross: a solid cross with one flush stone', back: 'The Cross: the smooth back' },
+    options: [METAL, { key: 'length', label: 'Chain length', choices: ['55 cm', '50 cm', '60 cm', '70 cm'] }, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'S15', name: 'The Crest Lapel Pin', category: 'accessory', audience: 'seniors', wearer: 'men', fresh: true, engravable: true, ...kids('S15', 'crest-pin'),
+    summary: 'A small shield with a raised border and three stones down it, for a lapel, on a pin with a safety catch.',
+    alt: { front: 'The Crest Lapel Pin: a shield with three flush stones', back: 'The Crest Lapel Pin: the pin and its catch' },
+    options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S16', name: 'The Milestone Band', category: 'ring', audience: 'seniors', wearer: 'men', fresh: true, engravable: true, ...kids('S16', 'milestone-band'),
+    summary: 'A broad, low band with three stones sunk side by side, for a retirement, a golden wedding or a great birthday. Engrave the date inside.',
+    alt: { front: 'The Milestone Band: a broad band with three flush stones', back: 'The Milestone Band: the comfort-fit inside' },
+    options: [METAL, RING_SIZE, STONES, { ...CENTRE_STONE, label: 'Stones' }],
+  },
+  {
+    code: 'S17', name: 'The Initial Cufflinks', category: 'cufflinks', audience: 'seniors', wearer: 'men', fresh: true, engravable: true, ...kids('S17', 'initial-cufflinks'),
+    summary: 'A pair of round cufflinks with a plain raised face for your initials and one stone at the edge, on whale-back toggles that are easy to turn.',
+    alt: { front: 'The Initial Cufflinks: a round face with a stone at its edge', back: 'The Initial Cufflinks: the whale-back toggle' },
+    options: [METAL, STONES, { ...CENTRE_STONE, label: 'Stone' }],
+  },
+  {
+    code: 'S18', name: 'The Easy-Read Watch', category: 'watch', audience: 'seniors', wearer: 'women', fresh: true, engravable: true, ...kids('S18', 'easy-read-watch'),
+    summary: 'A round watch made to be read at a glance: large black numbers on a clear white dial, broad hands and a plain polished bezel. Stones in the bracelet, none on the dial.',
+    alt: { front: 'The Easy-Read Watch: large black numbers on a white dial', back: 'The Easy-Read Watch: the case back, for an engraving' },
+    options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '36 mm', '42 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, WRIST, STONES],
   },
   // --- The new designs (the owner, 19 Dec 2026: "only add jewelry that can have stones, redo the jewelry again"): every one
   // is built round its stones, and the centre and the others take their own colours. scripts/blender/order/moderns_to_app.py and
@@ -550,6 +661,24 @@ const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
   S7: { metal: '18k yellow gold' },
   S8: { metal: '18k white gold' },
   S9: { metal: '18k rose gold' },
+  K9: { metal: '18k yellow gold' },
+  K10: { metal: '18k yellow gold' },
+  K11: { metal: '18k rose gold', accent: 'Pink sapphire' },
+  K12: { metal: '18k rose gold', accent: 'Pink sapphire' },
+  K13: { metal: '18k white gold', accent: 'Sapphire' },
+  K14: { metal: '18k yellow gold' },
+  K15: { metal: '18k white gold' },
+  K16: { metal: '18k white gold', accent: 'Sapphire' },
+  K17: { metal: '18k yellow gold', leather: 'Navy' },
+  S10: { metal: '18k yellow gold' },
+  S11: { metal: '18k yellow gold', accent: 'Emerald' },
+  S12: { metal: '18k yellow gold' },
+  S13: { metal: '18k yellow gold' },
+  S14: { metal: '18k yellow gold' },
+  S15: { metal: '18k yellow gold', accent: 'Ruby' },
+  S16: { metal: '18k yellow gold' },
+  S17: { metal: '18k white gold', accent: 'Sapphire' },
+  S18: { metal: '18k yellow gold', leather: 'Black' },
 };
 /** A choice's number, where it has one: '2.5 mm' 2.5, '1 ct' 1, 'Five' 5. */
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -571,21 +700,40 @@ export const WEARERS: Record<'kids' | 'seniors', { key: Wearer; label: string }[
   kids: [{ key: 'girls', label: 'Girls' }, { key: 'boys', label: 'Boys' }],
   seniors: [{ key: 'women', label: 'Women' }, { key: 'men', label: 'Men' }],
 };
-export const KINDS: { key: CustomDesign['category']; label: string }[] = [
-  { key: 'ring', label: 'Rings' }, { key: 'earrings', label: 'Earrings' }, { key: 'necklace', label: 'Necklaces' },
-  { key: 'bracelet', label: 'Bracelets' }, { key: 'cufflinks', label: 'Cufflinks' }, { key: 'watch', label: 'Watches' },
-];
-/** One wearer's designs, grouped by kind of jewellery (only the kinds that have a design). */
-export const designsForWearer = (wearer: Wearer) => {
-  const [age, gender] = ({ girls: ['kids', 'women'], boys: ['kids', 'men'], women: ['seniors', 'women'], men: ['seniors', 'men'] } as const)[wearer];
-  return [...KINDS.filter(k => k.key !== 'cufflinks'), { key: 'accessory' as const, label: 'Accessories' }].map(kind => ({ ...kind, designs: designsFor(kind.key, age, gender) })).filter(kind => kind.designs.length > 0);
+/** Kids and Seniors are shelved as their own shoppers shop: a parent by the child's age, an older wearer by what the
+ *  piece is for. Every design stands on one shelf, made for that wearer; no adult design is ever among them. The watch is
+ *  for either half. */
+export const SHELVES: Record<Wearer, { key: string; label: string; note: string; codes: string[] }[]> = {
+  girls: [
+    { key: 'first', label: 'First years', note: 'Open bangles that ease on and grow with her. No clasps and no chains.', codes: ['K2', 'K9'] },
+    { key: 'little', label: 'Four to eight', note: 'Smooth bezels and screw backs: nothing to catch, nothing to lose.', codes: ['K10', 'K1', 'K11', 'K3'] },
+    { key: 'growing', label: 'Nine to fourteen', note: 'Her first ring, and her first watch.', codes: ['K12', 'K4', 'K17'] },
+  ],
+  boys: [
+    { key: 'first', label: 'First years', note: 'Sturdy open bangles that ease on and grow with him. No clasps and no chains.', codes: ['K6', 'K13'] },
+    { key: 'little', label: 'Four to eight', note: 'Stars, bolts and shields, every corner blunt.', codes: ['K15', 'K8', 'K14', 'K7'] },
+    { key: 'growing', label: 'Nine to fourteen', note: 'His first ring, and his first watch.', codes: ['K16', 'K5', 'K17'] },
+  ],
+  women: [
+    { key: 'easy', label: 'Easy to put on', note: 'Lever-backs, open cuffs and a dial you can read at a glance.', codes: ['S18', 'S10', 'S3', 'S2'] },
+    { key: 'family', label: 'For the family', note: 'A stone for each child and grandchild.', codes: ['S11', 'S4', 'S9'] },
+    { key: 'milestones', label: 'For the great days', note: 'Golden weddings, great birthdays, Sundays.', codes: ['S13', 'S12'] },
+  ],
+  men: [
+    { key: 'easy', label: 'Easy to put on', note: 'Comfort-fit bands, an open cuff and a dial you can read at a glance.', codes: ['S18', 'S1', 'S6'] },
+    { key: 'family', label: 'For the family', note: 'To engrave, to wear and to hand down.', codes: ['S5', 'S7', 'S14'] },
+    { key: 'milestones', label: 'For the great days', note: 'Retirement, golden weddings, Sundays.', codes: ['S16', 'S17', 'S15'] },
+  ],
 };
+const known = (codes: string[]) => codes.map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d);
+/** One wearer's shelves with their designs. */
+export const designsForWearer = (wearer: Wearer) => SHELVES[wearer].map(shelf => ({ ...shelf, designs: known(shelf.codes) }));
 
 /** Who each general design is usually made for (the owner, 19 Dec 2026: "categorize all jewelry by gender and age"). A design
  *  not listed here suits women and men alike. A guide for browsing only: anyone may order any piece. The house's to change. */
 const FOR_WOMEN = new Set(['W3', 'W4', 'B2', 'B3', 'B5', 'B6', 'N1', 'N2', 'N3', 'N5', 'N6', 'E1', 'E2', 'E4', 'E5', 'R1', 'R2', 'R7', 'R8', 'R9', 'R10', 'R13', 'A4',
   'demo-pave-solitaire', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace']);
-const FOR_MEN = new Set(['W5', 'R5', 'A3']);
+const FOR_MEN = new Set(['W5', 'R5', 'A3', 'S8']);
 export type Age = 'adults' | 'kids' | 'seniors';
 export type Gender = 'women' | 'men';
 export const AGES: { key: Age; label: string }[] = [{ key: 'adults', label: 'Adults' }, { key: 'kids', label: 'Kids' }, { key: 'seniors', label: 'Seniors' }];
@@ -600,42 +748,22 @@ export function genders(d: Pick<CustomDesign, 'code' | 'wearer'>): Gender[] {
 }
 export const ageOf = (d: Pick<CustomDesign, 'audience'>): Age => d.audience ?? 'adults';
 /** "Women", "Men", "Women and men", "Girls", "Boys": said under each tile. */
-export const whoFor = (d: Pick<CustomDesign, 'code' | 'wearer' | 'audience'>, age: Age = ageOf(d)) => {
-  const edit = age === ageOf(d) ? null : GENDERS.filter(g => Object.values(EDIT).some(e => e[age][g].includes(d.code)));
-  const g = edit?.length ? edit : genders(d), names = gendersFor(age).filter(x => g.includes(x.key as Gender)).map(x => x.label);
+export const whoFor = (d: Pick<CustomDesign, 'code' | 'wearer' | 'audience'>) => {
+  const age = ageOf(d), g = BOTH.has(d.code) ? ['women', 'men'] : genders(d), names = gendersFor(age).filter(x => g.includes(x.key as Gender)).map(x => x.label);
   return names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()}` : names[0];
 };
+/** Stands on both halves' shelves. */
+const BOTH = new Set(['K17', 'S18']);
 
-const GENDERS: Gender[] = ['women', 'men'];
-/** The Boutique in order, and equal (the owner, 19 Dec 2026: "fix the order of jewelry in all categories and make sure they
- *  are equal for both men, women, kids and seniors"). In every category women, men, girls, boys and older women and men
- *  each see the same number of pieces, the house classics first. A piece may stand in several lists; what a child is shown
- *  from the general designs also comes in children's sizes (CHILD_SIZES). `all` is the whole adult range, in order. */
-export const EDIT: Record<string, { all: string[] } & Record<Age, Record<Gender, string[]>>> = {
-  ring: { all: ['R1', 'R2', 'R9', 'R7', 'R8', 'R10', 'R6', 'R3', 'R4', 'R13', 'R11', 'R12', 'R5'],
-    adults: { women: ['R1', 'R2', 'R9', 'R7', 'R8', 'R4'], men: ['R4', 'R5', 'R3', 'R6', 'R11', 'R12'] },
-    kids: { women: ['K4', 'S4', 'S1', 'R3', 'R6', 'R12'], men: ['K5', 'S1', 'S4', 'R4', 'R6', 'R12'] },
-    seniors: { women: ['S4', 'S1', 'R4', 'R3', 'R6', 'R11'], men: ['S5', 'S1', 'R4', 'R3', 'R6', 'R11'] } },
-  necklace: { all: ['N2', 'N1', 'N4', 'N3', 'N7', 'N5', 'N6'],
-    adults: { women: ['N2', 'N1', 'N3', 'N5', 'N6'], men: ['S7', 'N7', 'N4', 'N2', 'S9'] },
-    kids: { women: ['K3', 'K7', 'N2', 'N7', 'S9'], men: ['K7', 'K3', 'S7', 'N7', 'S9'] },
-    seniors: { women: ['S9', 'S7', 'N2', 'N1', 'N7'], men: ['S7', 'S9', 'N7', 'N4', 'N2'] } },
-  earrings: { all: ['E3', 'E2', 'E4', 'E1', 'E5'],
-    adults: { women: ['E3', 'E2', 'E4', 'E1', 'E5'], men: ['E3', 'K1', 'K8', 'E2', 'E4'] },
-    kids: { women: ['K1', 'K8', 'E3', 'S3', 'E2'], men: ['K8', 'K1', 'E3', 'E2', 'E4'] },
-    seniors: { women: ['S3', 'E3', 'K1', 'E2', 'E4'], men: ['E3', 'K1', 'K8', 'E2', 'E4'] } },
-  bracelet: { all: ['B1', 'B4', 'B2', 'B6', 'B3', 'B5', 'B7'],
-    adults: { women: ['B1', 'B2', 'B6', 'B3', 'B5'], men: ['S6', 'B4', 'B7', 'B1', 'S2'] },
-    kids: { women: ['K2', 'K6', 'B1', 'B4', 'S2'], men: ['K6', 'K2', 'B4', 'B7', 'S6'] },
-    seniors: { women: ['S2', 'B1', 'B4', 'B2', 'B6'], men: ['S6', 'S2', 'B4', 'B7', 'B1'] } },
-  watch: { all: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'],
-    adults: { women: ['W1', 'W2', 'W3', 'W4'], men: ['W5', 'W6', 'W1', 'W2'] },
-    kids: { women: ['W3', 'W1', 'W4', 'W2'], men: ['W2', 'W5', 'W6', 'W1'] },
-    seniors: { women: ['W1', 'W3', 'W2', 'W4'], men: ['W1', 'W5', 'W2', 'W6'] } },
-  accessory: { all: ['A2', 'A4', 'A3', 'S8', 'A5', 'A1'],
-    adults: { women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
-    kids: { women: ['A4', 'A2', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
-    seniors: { women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] } },
+/** The adult Boutique in order (the owner, 19 Dec 2026: "fix the order of jewelry in all categories"), the house classics
+ *  first. `all` is the tab; women and men are guides to it. Adult designs only: Kids and Seniors have SHELVES. */
+export const EDIT: Record<string, { all: string[] } & Record<Gender, string[]>> = {
+  ring: { all: ['R1', 'R2', 'R9', 'R7', 'R8', 'R10', 'R6', 'R3', 'R4', 'R13', 'R11', 'R12', 'R5'], women: ['R1', 'R2', 'R9', 'R7', 'R8', 'R4'], men: ['R4', 'R5', 'R3', 'R6', 'R11', 'R12'] },
+  necklace: { all: ['N2', 'N1', 'N4', 'N3', 'N7', 'N5', 'N6'], women: ['N2', 'N1', 'N3', 'N5', 'N6'], men: ['N7', 'N4', 'N2'] },
+  earrings: { all: ['E3', 'E2', 'E4', 'E1', 'E5'], women: ['E3', 'E2', 'E4', 'E1', 'E5'], men: ['E3', 'E2', 'E4'] },
+  bracelet: { all: ['B1', 'B4', 'B2', 'B6', 'B3', 'B5', 'B7'], women: ['B1', 'B2', 'B6', 'B3', 'B5'], men: ['B4', 'B7', 'B1'] },
+  watch: { all: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'], women: ['W1', 'W2', 'W3', 'W4'], men: ['W5', 'W6', 'W1', 'W2'] },
+  accessory: { all: ['A2', 'A4', 'A3', 'S8', 'A5', 'A1'], women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
 };
 
 /** The Accessories tab's shelves, in order: what is worn, what goes with a suit, what hangs on a bag, what keeps watches. */
@@ -650,24 +778,10 @@ export const designsInCategory = (category: string) => CUSTOM_DESIGNS.filter(d =
   .sort((a, b) => Number(!!b.fresh) - Number(!!a.fresh));
 /** One category's designs for an age and a gender. Cufflinks are sold with the accessories, and suit any grown man. */
 export const designsFor = (category: string, age: Age, gender: 'all' | Gender) => {
-  const edit = EDIT[category]; if (!edit) return [];
-  const codes = gender !== 'all' ? edit[age][gender] : age === 'adults' ? edit.all : [...new Set([...edit[age].women, ...edit[age].men])];
-  return codes.map(code => CUSTOM_DESIGNS.find(d => d.code === code)).filter((d): d is CustomDesign => !!d);
+  if (age === 'adults') { const edit = EDIT[category]; return edit ? known(gender === 'all' ? edit.all : edit[gender]) : []; }
+  const halves: Wearer[] = age === 'kids' ? ['girls', 'boys'] : ['women', 'men'], codes = halves.filter((_, i) => gender === 'all' || (gender === 'women') === (i === 0)).flatMap(w => SHELVES[w].flatMap(x => x.codes));
+  return known([...new Set(codes)]).filter(d => d.category === category || (category === 'accessory' && d.category === 'cufflinks'));
 };
-
-/** Children's sizes for the general designs the kids' lists share, after the sizes each already has. */
-const CHILD_SIZES: Partial<Record<string, (label: string, choices: string[]) => string[]>> = {
-  size: (label, has) => /Ring size/.test(label) ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : has.includes('Small') ? ['Child'] : [],
-  wrist: () => ['12 cm', '13 cm', '14 cm'], chain: () => ['35 cm', '38 cm'],
-  length: (label, has) => has.some(c => parseInt(c) >= 40) ? ['35 cm', '38 cm'] : ['13 cm', '14 cm', '15 cm'],
-};
-for (const code of new Set(Object.values(EDIT).flatMap(e => [...e.kids.women, ...e.kids.men]))) {
-  const d = CUSTOM_DESIGNS.find(x => x.code === code); if (!d || d.audience === 'kids') continue;
-  d.options = d.options.map(o => {          // a new list: the size lists are shared with designs no child is shown
-    const more = CHILD_SIZES[o.key]?.(o.label, o.choices).filter(c => !o.choices.includes(c)) ?? [], unsure = o.choices[0] === 'Not sure yet' ? 1 : 0;
-    return !more.length ? o : { ...o, choices: unsure ? [o.choices[0], ...more, ...o.choices.slice(1)] : inOrder([...o.choices, ...more]) };
-  });
-}
 
 /** Every render a design should have, and which are still to come (shown to staff, never faked for customers). */
 export function missingImages(design: CustomDesign) {

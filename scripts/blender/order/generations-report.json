@@ -1,0 +1,176 @@
+{
+ "K9": {
+  "glb": "/atelier/designs/K9/K9-daisy-bangle.glb",
+  "weight_g": 13.45,
+  "stones": 1,
+  "notes": [
+   "open bangle 44 mm inside: eases on, closes a little to fit; the ends are rounded",
+   "48 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K10": {
+  "glb": "/atelier/designs/K10/K10-daisy-studs.glb",
+  "weight_g": 1.1,
+  "stones": 1,
+  "notes": [
+   "screw-back post: 0.8 mm threaded hard wire, soldered to the back",
+   "144 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K11": {
+  "glb": "/atelier/designs/K11/K11-butterfly.glb",
+  "weight_g": 4.56,
+  "stones": 2,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Wing stone accent: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length",
+   "49 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K12": {
+  "glb": "/atelier/designs/K12/K12-flower-ring.glb",
+  "weight_g": 4.58,
+  "stones": 1,
+  "notes": [
+   "37 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K13": {
+  "glb": "/atelier/designs/K13/K13-star-bangle.glb",
+  "weight_g": 16.82,
+  "stones": 1,
+  "notes": [
+   "open bangle 46 mm inside: eases on, closes a little to fit; the ends are rounded",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "30 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K14": {
+  "glb": "/atelier/designs/K14/K14-lightning-bolt.glb",
+  "weight_g": 2.41,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length",
+   "48 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K15": {
+  "glb": "/atelier/designs/K15/K15-star-studs.glb",
+  "weight_g": 0.58,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "screw-back post: 0.8 mm threaded hard wire, soldered to the back",
+   "274 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "K16": {
+  "glb": "/atelier/designs/K16/K16-hexagon-ring.glb",
+  "weight_g": 6.89,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "14 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S10": {
+  "glb": "/atelier/designs/S10/S10-marula-drops.glb",
+  "weight_g": 4.21,
+  "stones": 6,
+  "notes": [
+   "Petal stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 2 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 3 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 4 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 5 accent: flush set, table 0.08 mm under the surface",
+   "lever-back: the lever is a separate spring part in production; shown closed",
+   "143 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S11": {
+  "glb": "/atelier/designs/S11/S11-family-tree.glb",
+  "weight_g": 18.84,
+  "stones": 5,
+  "notes": [
+   "sold on a chain of the customer's length",
+   "130 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S12": {
+  "glb": "/atelier/designs/S12/S12-marula-brooch.glb",
+  "weight_g": 23.94,
+  "stones": 6,
+  "notes": [
+   "Petal stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 2 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 3 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 4 accent: flush set, table 0.08 mm under the surface",
+   "Petal stone 5 accent: flush set, table 0.08 mm under the surface",
+   "the pin turns on a hinge and locks in a safety catch in production; shown closed",
+   "43 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)"
+  ]
+ },
+ "S13": {
+  "glb": "/atelier/designs/S13/S13-jubilee-ring.glb",
+  "weight_g": 8.47,
+  "stones": 7,
+  "notes": [
+   "Jubilee stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 2 accent: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 3 accent: flush set, table 0.08 mm under the surface",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 5 accent: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 6 accent: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 7 accent: flush set, table 0.08 mm under the surface",
+   "21 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)",
+   "117 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S14": {
+  "glb": "/atelier/designs/S14/S14-cross.glb",
+  "weight_g": 7.28,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "sold on a chain of the customer's length",
+   "24 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)"
+  ]
+ },
+ "S15": {
+  "glb": "/atelier/designs/S15/S15-crest-pin.glb",
+  "weight_g": 7.32,
+  "stones": 3,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Crest stone 2 accent: flush set, table 0.08 mm under the surface",
+   "Crest stone 3 accent: flush set, table 0.08 mm under the surface",
+   "the pin turns on a hinge and locks in a safety catch in production; shown closed",
+   "21 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)",
+   "37 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S16": {
+  "glb": "/atelier/designs/S16/S16-milestone-band.glb",
+  "weight_g": 13.31,
+  "stones": 3,
+  "notes": [
+   "Jubilee stone 1 accent: flush set, table 0.08 mm under the surface",
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Jubilee stone 3 accent: flush set, table 0.08 mm under the surface",
+   "64 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ },
+ "S17": {
+  "glb": "/atelier/designs/S17/S17-initial-cufflinks.glb",
+  "weight_g": 9.58,
+  "stones": 1,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "whale-back toggle: swivels on a pin in production; shown closed",
+   "2 sampled thin spots at the flush settings' lips (seat cut and burnished by the setter after casting)",
+   "16 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
+ }
+}

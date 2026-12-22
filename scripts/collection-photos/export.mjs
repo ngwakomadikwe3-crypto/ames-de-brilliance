@@ -9,7 +9,7 @@ for (const id of ids.split(',')) for (const mode of modes.split(',')) {
   const page = await (await browser.newContext({ viewport: { width: 900, height: 700 } })).newPage();
   page.on('pageerror', e => console.log('PAGEERR', e.message.slice(0, 200)));
   // plain stones: the export carries the engine's own stone materials, which Blender dresses as real diamonds
-  await page.addInitScript(() => { sessionStorage.setItem('ames_intro_seen', '1'); localStorage.setItem('ames-qa-plain-stones', '1'); localStorage.setItem('ames-case-colour', 'Ruby'); });
+  await page.addInitScript(() => { sessionStorage.setItem('ames_intro_seen', '1'); localStorage.setItem('ames-qa-plain-stones', '1'); localStorage.setItem('ames-qa-plain-lid', '1'); localStorage.setItem('ames-case-colour', 'Ruby'); });
   page.setDefaultTimeout(120000);
   await page.goto(base + '/app'); await page.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
   await page.locator('[data-category-menu]').evaluate(b => b.click());

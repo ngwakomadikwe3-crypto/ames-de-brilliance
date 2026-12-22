@@ -98,6 +98,9 @@ export function caseMaterials(): CaseMaterials {
   return { velvet, shell, lining, liningCanvas, liningMap };
 }
 
+/** The house script's family name (next/font gives it a name of its own): set by the scene before the case is made. */
+let houseScriptFamily = '"Pinyon Script"';
+export function setHouseScript(family: string) { houseScriptFamily = family; }
 /** The lid's satin lining, with the house mark in white as it is blocked into a real case. */
 function paintLining(m: CaseMaterials, tone: CaseTone) {
   const c = m.liningCanvas, x = c.getContext('2d')!, w = c.width, h = c.height;
@@ -113,13 +116,20 @@ function paintLining(m: CaseMaterials, tone: CaseTone) {
   fall.addColorStop(0, 'rgba(255,255,255,0.07)'); fall.addColorStop(1, 'rgba(0,0,0,0.16)'); x.fillStyle = fall; x.fillRect(0, 0, w, h);
   const ink = '#ffffff';   // the house mark in white, on every lining
   x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const font = (px: number, weight = 500) => `${weight} ${px}px Satoshi, "Helvetica Neue", Arial, sans-serif`;
-  x.font = font(Math.round(w * 0.085)); (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(w * 0.034)}px`;
-  // set high in the lid, so the mark shows above the tallest stand
-  x.fillText('AMES', w / 2 + w * 0.017, h * 0.19);
-  x.fillStyle = 'rgba(255,255,255,0.7)'; x.fillRect(w / 2 - w * 0.04, h * 0.285, w * 0.08, Math.max(1, w * 0.0016));
-  x.fillStyle = 'rgba(255,255,255,0.88)'; x.font = font(Math.round(w * 0.022), 400); (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(w * 0.009)}px`;
-  x.fillText('HOUSE OF AMES  ·  GABORONE', w / 2 + w * 0.0045, h * 0.35);
+  // The app's own wordmark, letter for letter (components/HouseWordmark: owner, 22 Dec 2026, "that lettering by the case
+  // does not match with the app"): HOUSE and AMES in wide-set Satoshi 600, "of" in the house script. One line, no other words.
+  const px = Math.round(w * 0.043), y = h * 0.22, space = px * 0.34, spaced = x as CanvasRenderingContext2D & { letterSpacing: string };
+  const plain = `600 ${px}px Satoshi, "Helvetica Neue", Arial, sans-serif`, written = `400 ${Math.round(px * 1.7)}px ${houseScriptFamily}, "Snell Roundhand", cursive`;
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const say = (font: string, text: string, gap: number, at: number, draw: boolean) => { x.font = font; spaced.letterSpacing = `${gap}px`; if (draw) x.fillText(text, at, y + (font === written ? px * 0.08 : 0)); return x.measureText(text).width; };
+  const run = (at: number, draw: boolean) => {
+    at += say(plain, 'HOUSE', space, at, draw) - 0.12 * px * 1.7;                    // the script tucks under the E, as in the wordmark
+    at += say(written, 'of', 0, at, draw) + 0.2 * px * 1.7;
+    return at + say(plain, 'AMES', space, at, draw) - space;
+  };
+  // the photographs are made with a plain lid: the page sets the wordmark over them (CollectionView)
+  let plainLid = false; try { plainLid = localStorage.getItem('ames-qa-plain-lid') === '1'; } catch { /* private window */ }
+  if (!plainLid) run((w - run(0, false)) / 2, true);
   m.liningMap.needsUpdate = true;
 }
 
@@ -129,7 +139,8 @@ export function toneCase(m: CaseMaterials, tone: CaseTone) {
  
   m.lining.sheenColor.set(tone.sheen).multiplyScalar(0.4);   // the satin's lustre in its own colour
   paintLining(m, tone);
-  if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(() => paintLining(m, tone)).catch(() => {});
+  // again once both faces are here: a canvas does not wait for a font, nor ask for one
+  if (typeof document !== 'undefined' && document.fonts?.load) Promise.all([document.fonts.load('600 40px Satoshi', 'HOUSEAMES'), document.fonts.load(`400 40px ${houseScriptFamily}`, 'of')]).then(() => paintLining(m, tone)).catch(() => {});
 }
 
 function roundedRect(w: number, d: number, r: number, into = new Shape()) {
