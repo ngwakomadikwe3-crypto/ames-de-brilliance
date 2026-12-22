@@ -367,8 +367,11 @@ function lookOf(designs: CustomDesign[], resolved: { code: string; choice: Recor
 /** The collection's photograph, and looking closer: the piece under the mouse, or a finger moving over the photo or
  *  tapping it, fills the frame (its place in the photo measured when it was made: public/collections/photos/*.json);
  *  off every piece it eases back. Scrolling the page with a finger still works: only a sideways sweep or a tap looks. */
+type Box = [number, number, number, number];
 function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string; spots: string; alt: string; onFocus: (code: string | null) => void; /** the photograph could not load: show the live scene */ onMissing: () => void }) {
-  const [boxes, setBoxes] = useState<Record<string, { box: [number, number, number, number] }>>({});
+  /** each piece's place in the photograph, and (close) the region its own sharp close-up covers, for the zoom */
+  const [boxes, setBoxes] = useState<Record<string, { box: Box; close?: Box }>>({});
+  const [sharp, setSharp] = useState<Record<string, boolean>>({});   // close-ups that have loaded
   const [zoom, setZoom] = useState<{ code: string; box: [number, number, number, number] } | null>(null);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const frame = useRef<HTMLDivElement>(null);
@@ -381,6 +384,7 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
   const posY = size.h > size.w * 1.15 ? 0.36 : 0.5;
   useEffect(() => { let live = true; fetch(spots).then(r => (r.ok ? r.json() : {})).then(b => { if (live) setBoxes(b); }).catch(() => {}); return () => { live = false; }; }, [spots]);
   useEffect(() => { onFocus(zoom?.code ?? null); }, [zoom, onFocus]);
+  const closeSrc = (code: string) => spots.replace(/\.json$/, `-close-${code}.webp`);
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), side = Math.min(r.width, r.height);   // the square photo, contained
     const x = (e.clientX - r.left - (r.width - side) / 2) / side, y = (e.clientY - r.top - (r.height - side) * posY) / side;
@@ -391,7 +395,9 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
   const side = Math.min(size.w, size.h);
   let transform = 'translate(0px, 0px) scale(1)';
   if (zoom) {
-    const [x0, y0, x1, y1] = zoom.box, k = Math.min(2.2, 0.62 / Math.max(x1 - x0, y1 - y0, 0.12));   // no closer than the photograph stays sharp
+    // as close as the picture stays sharp: the photograph alone to about 2x, a piece with its own close-up much nearer
+    const near = !!boxes[zoom.code]?.close;
+    const [x0, y0, x1, y1] = zoom.box, k = Math.min(near ? 4.2 : 2.2, (near ? 0.74 : 0.62) / Math.max(x1 - x0, y1 - y0, near ? 0.06 : 0.12));
     const cx = (size.w - side) / 2 + ((x0 + x1) / 2) * side, cy = (size.h - side) * posY + ((y0 + y1) / 2) * side;
     transform = `translate(${size.w / 2 - cx * k}px, ${size.h / 2 - cy * k}px) scale(${k})`;
   }
@@ -400,9 +406,22 @@ function CollectionPhoto({ src, spots, alt, onFocus, onMissing }: { src: string;
       onPointerMove={e => { if (e.pointerType === 'mouse' || e.buttons) { const z = at(e); if ((z?.code ?? null) !== (zoom?.code ?? null)) setZoom(z); } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse') setZoom(null); }}
       onClick={e => { const z = at(e as unknown as React.PointerEvent<HTMLDivElement>); setZoom(zoom && (!z || z.code === zoom.code) ? null : z); }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed photograph, sized by its stage */}
-      <img src={src} alt={alt} draggable={false} onError={onMissing} className="h-full w-full select-none object-contain"
-        style={{ objectPosition: `50% ${posY * 100}%`, transform, transformOrigin: '0 0', transition: 'transform 520ms cubic-bezier(.2,.7,.2,1)', filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.25))' }} />
+      <div className="absolute inset-0" style={{ transform, transformOrigin: '0 0', transition: 'transform 520ms cubic-bezier(.2,.7,.2,1)', filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.25))' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed photograph, sized by its stage */}
+        <img src={src} alt={alt} draggable={false} onError={onMissing} className="h-full w-full select-none object-contain" style={{ objectPosition: `50% ${posY * 100}%` }} />
+        {/* the piece's own close-up, rendered from the same camera, laid exactly over it while it is looked at */}
+        {zoom && boxes[zoom.code]?.close && (() => {
+          const [c0, c1, c2, c3] = boxes[zoom.code].close!, code = zoom.code;
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- a fixed close-up, placed over its photograph
+            <img key={code} src={closeSrc(code)} alt="" aria-hidden draggable={false} data-close-up={code}
+              onLoad={() => setSharp(v => ({ ...v, [code]: true }))} onError={() => setSharp(v => ({ ...v, [code]: false }))}
+              className="pointer-events-none absolute select-none"
+              style={{ left: (size.w - side) / 2 + c0 * side, top: (size.h - side) * posY + c1 * side, width: (c2 - c0) * side, height: (c3 - c1) * side,
+                opacity: sharp[code] ? 1 : 0, transition: 'opacity 380ms ease 200ms' }} />
+          );
+        })()}
+      </div>
     </div>
   );
 }

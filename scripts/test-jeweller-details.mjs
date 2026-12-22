@@ -33,7 +33,7 @@ test('a collection is a boutique case: each piece on its own stand, every stone 
   const s = readFileSync('src/components/CollectionScene.tsx', 'utf8'), stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
   assert.match(s, /buildCase\(caseMats\)/, 'the velvet case'); assert.match(s, /box\.lid\.rotation\.x = -CASE\.open/, 'its lid lifts as the set opens');
   assert.match(s, /standFor\(p\.category, scaled, caseMats\.velvet\)/, 'each piece on its stand');
-  for (const f of ['drapedNecklace', 'wrappedWatch', 'braceletBar', 'earringPlaque', 'ringCushion', 'ringInCushion', 'settleChain']) assert.match(stands, new RegExp(`function ${f}\\(`), f);
+  for (const f of ['drapedNecklace', 'wrappedWatch', 'braceletBar', 'earringPlaque', 'ringCushion', 'ringInCushion', 'settleChain', 'clearOfBust']) assert.match(stands, new RegExp(`function ${f}\\(`), f);
   assert.match(stands, /layOnLoop\(L, /, 'linked pieces laid link by link on their stands');
   assert.match(s, /sparkleMaterial\(mesh\.geometry, studio/, 'the Chat diamond\'s facet tracing on every stone');
   assert.match(s, /compileAsync\(root, camera, scene\)/, 'shaders compiled before a piece appears');
@@ -79,4 +79,28 @@ test('the house collections lead with their photographs, and every piece can be 
   assert.match(v, /data-turn-3d/); assert.match(v, /function CollectionPhoto\(/); assert.match(v, /touchAction: 'pan-y'/, 'a finger can still scroll the page');
   assert.match(s, /setFocus\(pick\(e\.clientX, e\.clientY\)\)/, 'hover looks closer in 3D'); assert.match(s, /onFocusRef\.current\?\.\(code\)/);
   assert.match(s, /ringCushion\(caseMats\.velvet\)/, 'every case has its ring cushion');
+});
+
+test('looking closer at a photographed piece brings in its own sharp close-up, laid exactly over it', async () => {
+  const { existsSync } = await import('node:fs');
+  const v = readFileSync('src/components/CollectionView.tsx', 'utf8');
+  assert.match(v, /data-close-up=\{code\}/); assert.match(v, /-close-\$\{code\}\.webp/);
+  assert.match(v, /near \? 4\.2 : 2\.2/, 'nearer only where a close-up keeps it sharp');
+  for (const id of ['the-house-suite', 'the-everyday-suite']) for (const mode of ['stands', 'open']) {
+    const spots = JSON.parse(readFileSync(`public/collections/photos/${id}-${mode}.json`, 'utf8'));
+    for (const [code, v2] of Object.entries(spots)) {
+      if (!v2.close) continue;
+      const [a, b, c, d] = v2.close, [x0, y0, x1, y1] = v2.box;
+      assert.ok(a <= x0 && b <= y0 && c >= x1 && d >= y1, `${id} ${code}: the close-up covers the piece`);
+      assert.ok(existsSync(`public/collections/photos/${id}-${mode}-close-${code}.webp`), `${id}-${mode} ${code} close-up published`);
+    }
+  }
+  const stands = readFileSync('src/lib/boutique-stands.ts', 'utf8');
+  assert.match(stands, /clearOfBust\(b, L\)/, 'a pendant rests against the chest, never inside the bust');
+  assert.match(readFileSync('src/lib/unclasp.ts', 'utf8'), /category === 'necklace' && layChainFlat\(scaled\)/, 'unclasped, the necklace lies flat on the velvet, never standing up off it');
+  assert.match(stands, /pebble\(vGrain/, 'the case is covered in grained leather, not a plain gloss');
+  const photo = readFileSync('scripts/blender/collection_photo.py', 'utf8');
+  assert.match(photo, /def facet\(o\)/, 'cut stones are flat-faceted in the photographs');
+  assert.match(photo, /glossy_bounces = 1[0-9]/, "a diamond's light needs many reflections to come back out");
+  assert.match(photo, /ShaderNodeTexVoronoi/, 'the photographs show the leather grain too');
 });

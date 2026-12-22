@@ -20,8 +20,14 @@ def opt(name, default):
     if name in args: i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return type(default)(v)
     return default
 RES, SPP, COLOURS = opt('--res', 1400), opt('--spp', 96), opt('--colours', 'Ruby,Sapphire,Emerald,Amethyst,Rose,Onyx')
+CARD = opt('--card', 2.2)
+STONE_ENV = opt('--stone-env', 1.6)                                # the white cards' brightness
+REGION = opt('--region', '')                             # x0,y0,x1,y1 of the frame (0..1 from the top left): render only there, at full-frame RES
 SPOTS_ONLY = '--spots-only' in args
 if SPOTS_ONLY: args.remove('--spots-only')
+CLOSE = opt('--close', 0)                                # >0: also render each piece close up, this many pixels on its long side
+CLOSE_ONLY = '--close-only' in args
+if CLOSE_ONLY: args.remove('--close-only')
 SRC, OUT = args[0], args[1]; os.makedirs(OUT, exist_ok=True)
 
 # the catalogue photographs' own materials and light (photo_tiles.py), shared so a collection matches its pieces' photos
@@ -67,15 +73,26 @@ def velvet(tone):
     nt.links.new(n.outputs['Normal'], b.inputs['Normal']); return m
 
 def lacquer(tone):
-    m, nt, b = material('lacquer'); b.inputs['Base Color'].default_value = lin(tone['shell'], 1.2); b.inputs['Roughness'].default_value = .32
-    b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .035; b.inputs['Coat IOR'].default_value = 1.52
-    n = bumps(nt, [(.6, .025, .0004, 2)])   # the faint orange peel of hand-sprayed lacquer
-    nt.links.new(n.outputs['Normal'], b.inputs['Coat Normal']); return m
+    """The shell: pebble-grain leather over the case (owner, 22 Dec 2026: it looked shiny with no texture): domed
+    millimetre pebbles with duller creases between, a soft broad sheen and only the faintest finish coat."""
+    m, nt, b = material('lacquer'); b.inputs['Base Color'].default_value = lin(tone['shell'], .95)   # leather drinks light: deeper than lacquer
+    b.inputs['Coat Weight'].default_value = .1; b.inputs['Coat Roughness'].default_value = .35; b.inputs['Specular IOR Level'].default_value = .3
+    co = node(nt, 'ShaderNodeTexCoord'); last = None
+    for scale, strength in ((1.05, .4), (3.2, .15)):   # per millimetre: the pebbles, and a finer grain within them
+        v = node(nt, 'ShaderNodeTexVoronoi', Scale=scale); v.feature = 'F1'; nt.links.new(co.outputs['Object'], v.inputs['Vector'])
+        dome = node(nt, 'ShaderNodeMath', **{}); dome.operation = 'POWER'; nt.links.new(v.outputs['Distance'], dome.inputs[0]); dome.inputs[1].default_value = .6
+        bp = node(nt, 'ShaderNodeBump', Strength=strength, Distance=.08); bp.invert = True; nt.links.new(dome.outputs[0], bp.inputs['Height'])
+        if last: nt.links.new(last.outputs['Normal'], bp.inputs['Normal'])
+        else:   # the creases duller than the pebble tops
+            r = node(nt, 'ShaderNodeMapRange'); nt.links.new(v.outputs['Distance'], r.inputs['Value']); r.inputs['To Min'].default_value = .5; r.inputs['To Max'].default_value = .72
+            nt.links.new(r.outputs['Result'], b.inputs['Roughness'])
+        last = bp
+    nt.links.new(last.outputs['Normal'], b.inputs['Normal']); nt.links.new(last.outputs['Normal'], b.inputs['Coat Normal']); return m
 
 def lining(tone, texture):
     """Satin: the lining's own colour, the house mark from the exported texture (its white letters), a soft lustre."""
     m, nt, b = material('satin lining'); b.inputs['Roughness'].default_value = .3; b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .3
-    b.inputs['Anisotropic'].default_value = .6; b.inputs['Specular IOR Level'].default_value = .35
+    b.inputs['Specular IOR Level'].default_value = .3   # no anisotropy: on a flat lid it drew a radial swirl that read as plastic
     base = lin(tone['lining'], 1.1)
     if texture:
         t = node(nt, 'ShaderNodeTexImage'); t.image = texture; t.interpolation = 'Cubic'
@@ -84,7 +101,12 @@ def lining(tone, texture):
         mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; nt.links.new(ramp.outputs['Color'], mix.inputs[0])
         mix.inputs[6].default_value = base; mix.inputs[7].default_value = (.92, .92, .92, 1); nt.links.new(mix.outputs[2], b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value = base
-    n = bumps(nt, [(.02, .05, .003, 2)]); nt.links.new(n.outputs['Normal'], b.inputs['Normal']); return m
+    # the satin's weave: fine warp threads (per millimetre) and the soft ripple of stretched cloth
+    co = node(nt, 'ShaderNodeTexCoord'); w = node(nt, 'ShaderNodeTexWave', Scale=2.4, Distortion=1.2, **{'Detail': 1.0}); w.wave_type = 'BANDS'; w.bands_direction = 'X'
+    nt.links.new(co.outputs['Object'], w.inputs['Vector'])
+    weave = node(nt, 'ShaderNodeBump', Strength=.12, Distance=.02); nt.links.new(w.outputs['Fac'], weave.inputs['Height'])
+    n = bumps(nt, [(.02, .05, .003, 2)]); nt.links.new(n.outputs['Normal'], weave.inputs['Normal'])
+    nt.links.new(weave.outputs['Normal'], b.inputs['Normal']); return m
 
 def chrome():
     m, nt, b = material('hinge'); b.inputs['Base Color'].default_value = (.86, .87, .88, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = .12; return m
@@ -128,10 +150,12 @@ def dress(sc, tone, cache):
             if t: lining_tex = t.image
     mats['lining'] = lining(tone, lining_tex)
     for o in [o for o in sc.objects if o.type == 'MESH']:
+        if os.environ.get('HIDE') and o.name in os.environ['HIDE'].split(','): o.hide_render = True
         size = max(o.dimensions) * 1000 or 1
         for s in o.material_slots:
             m0 = s.material; n = (m0.name if m0 else '').lower()
-            if n.startswith('ames silk'): o.is_shadow_catcher = True; continue
+            if n.startswith('ames silk'): o.is_shadow_catcher = True; o.visible_transmission = False; continue
+            if n.startswith(('ames velvet', 'ames lacquer', 'ames lining')): o.visible_transmission = False   # through a stone, the studio, not the velvet (a light tent)
             if n.startswith('ames velvet'): s.material = mats['velvet']
             elif n.startswith('ames lacquer'): s.material = mats['lacquer']
             elif n.startswith('ames lining'): s.material = mats['lining']
@@ -141,8 +165,9 @@ def dress(sc, tone, cache):
                 clear = max(c) - min(c) < .12 and min(c) > .5
                 e = sorted(o.dimensions)[0] or .0015   # its own depth, metres (as photo_tiles measures it)
                 key = ('stone', clear, tuple(round(x, 2) for x in c), round(e, 1))
-                if key not in cache: cache[key] = stone(None, e, (2.417, .044, None) if clear else (1.765, .018, [min(.97, max(.02, x)) for x in c]))
+                if key not in cache: cache[key] = stone(None, e, (2.417, .018, None) if clear else (1.765, .012, [min(.97, max(.02, x)) for x in c]))   # fire as a hint, not a rainbow
                 s.material = cache[key]
+                facet(o)
             elif 'satin' in n and 'engraving' not in n or 'brushed' in n:
                 b = m0.node_tree.nodes.get('Principled BSDF'); c = tuple(b.inputs['Base Color'].default_value)[:3]
                 key = ('brushed', tuple(round(x, 2) for x in c))
@@ -158,11 +183,34 @@ def dress(sc, tone, cache):
     made = hardware(case_obj, lid, mats['lacquer']) if case_obj and not bpy.data.objects.get('Piping') else []   # newer exports carry their own
     return made
 
+def set_light(w=1024, h=512):
+    """What the stones gather in the case shot: the catalogue's hard lamps over a brighter tent, with no dark camera head
+    (the catalogue's camera sat at one fixed bearing; here the stones face every way), so a stone reads white with dark facets."""
+    L = studio_light(w, h); az = (np.arange(w) + .5) / w * 360 - 180; el = 90 - (np.arange(h) + .5) / h * 180; A, E = np.meshgrid(az, el)
+    L = np.maximum(L, .55); rng = np.random.default_rng(22)
+    for _ in range(40):
+        a0, e0, r = rng.uniform(-180, 180), math.degrees(math.asin(rng.uniform(-.5, .98))), rng.uniform(2.0, 3.6)
+        d = np.hypot(((A - a0 + 180) % 360 - 180) * np.cos(np.radians(E)), E - e0); L[d < r] = 30
+    for _ in range(14):   # the black flags between, which make the facets read
+        a0, e0 = rng.uniform(-180, 180), rng.uniform(-40, 60)
+        d = np.hypot(((A - a0 + 180) % 360 - 180) * np.cos(np.radians(E)), E - e0); L[d < rng.uniform(6, 12)] = .02
+    return np.repeat(L.mean(-1, keepdims=True), 3, -1).astype('f4')
+
+def facet(o):
+    """A cut stone has flat facets: the export carries smoothed normals on some, which bend the light wrongly and turn the stone black."""
+    if o.get('_faceted'): return
+    me = o.data
+    if me.users > 1: me = o.data = me.copy()
+    for p in me.polygons: p.use_smooth = False
+    if me.has_custom_normals:
+        with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    o['_faceted'] = True
+
 def light(sc):
     """The photographer's set (photo_tiles) for reflections and the stones, with softboxes for shape and the window spot."""
     w = bpy.data.worlds.new('set'); sc.world = w; w.use_nodes = True; nt = w.node_tree; N = nt.nodes.new
     path = N('ShaderNodeLightPath'); mixs = N('ShaderNodeMixShader'); bg = []
-    for nm, arr, k in (('metal', studio_light(white=True), .42), ('stone', stone_light(), 1.3)):
+    for nm, arr, k in (('metal', studio_light(white=True), .42), ('stone', set_light(), STONE_ENV)):
         e = N('ShaderNodeTexEnvironment'); e.image = image(nm, arr); b = N('ShaderNodeBackground'); b.inputs['Strength'].default_value = k
         nt.links.new(e.outputs['Color'], b.inputs['Color']); bg.append(b)
     nt.links.new(path.outputs['Is Transmission Ray'], mixs.inputs[0]); nt.links.new(bg[0].outputs[0], mixs.inputs[1]); nt.links.new(bg[1].outputs[0], mixs.inputs[2])
@@ -174,6 +222,14 @@ def light(sc):
     area('key softbox', (-.55, -.75, .95), (.9, .6), 120, (1, .97, .93))   # front left, above: the big soft light
     area('fill', (.8, -.6, .35), (.5, .9), 18, (.95, .97, 1))
     area('rim', (.45, .75, .55), (.7, .25), 80)                            # behind: edges on every piece
+    # the jeweller's white cards: large soft panels the camera never sees, which the diamonds and the polish reflect,
+    # so a stone reads bright with dark facets instead of mirroring the dark velvet round it
+    white = bpy.data.materials.new('white card'); white.use_nodes = True; nt2 = white.node_tree; nt2.nodes.clear()
+    em = nt2.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = CARD; out = nt2.nodes.new('ShaderNodeOutputMaterial'); nt2.links.new(em.outputs[0], out.inputs['Surface'])
+    for name, loc, size in (('card front', (0, -.62, .42), (.9, .5)), ('card left', (-.62, -.12, .38), (.5, .55)), ('card right', (.62, -.1, .38), (.5, .55)), ('card above', (0, -.15, .78), (.8, .6))):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=loc); c = bpy.context.object; c.name = name; c.scale = (size[0], size[1], 1)
+        c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = (Vector((0, 0, .08)) - Vector(loc)).to_track_quat('Z', 'Y')
+        c.data.materials.append(white); c.visible_camera = False; c.visible_shadow = False; c.visible_diffuse = False
     d = bpy.data.lights.new('window spot', 'SPOT'); d.energy = 45; d.spot_size = math.radians(42); d.spot_blend = .8; d.shadow_soft_size = .08; d.color = (1, .95, .88)
     o = bpy.data.objects.new('window spot', d); sc.collection.objects.link(o); o.location = (.14, -.46, .66)
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector((0, 0, .05)) - Vector(o.location)).to_track_quat('-Z', 'Y')
@@ -183,7 +239,7 @@ def camera(sc):
     src = next((o for o in sc.objects if o.type == 'CAMERA'), None); case_obj = bpy.data.objects.get('Jewellery case')
     pts = []
     for o in sc.objects:
-        if o.type != 'MESH' or o.is_shadow_catcher: continue
+        if o.type != 'MESH' or o.is_shadow_catcher or not o.visible_camera: continue   # the white cards are not in the shot
         bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; pts += bb
     P = np.array([tuple(p) for p in pts]); lo, hi = P.min(0), P.max(0); centre = Vector(((lo + hi) / 2).tolist())
     view = (src.matrix_world.to_quaternion() @ Vector((0, 0, 1))) if src else Vector((0, -.88, .48))
@@ -200,9 +256,12 @@ def camera(sc):
 def render(sc, path):
     sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .025
     cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
-    cy.max_bounces = 16; cy.transmission_bounces = 14; cy.glossy_bounces = 6; cy.diffuse_bounces = 3; cy.transparent_max_bounces = 10
-    cy.caustics_reflective = cy.caustics_refractive = False; cy.blur_glossy = .5; cy.sample_clamp_indirect = 10
+    cy.max_bounces = 20; cy.transmission_bounces = 18; cy.glossy_bounces = 16; cy.diffuse_bounces = 2; cy.transparent_max_bounces = 8   # a diamond's light escapes only after many bounces
+    cy.caustics_reflective = cy.caustics_refractive = False; cy.blur_glossy = .5; cy.sample_clamp_indirect = 40
     r = sc.render; r.resolution_x = r.resolution_y = RES; r.film_transparent = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
+    if REGION:
+        x0, y0, x1, y1 = (float(v) for v in REGION.split(',')); r.use_border = True; r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0   # Blender counts up from the bottom
     r.filepath = path; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = -0.6
     bpy.ops.render.render(write_still=True)
 
@@ -227,5 +286,21 @@ name = os.path.splitext(os.path.basename(SRC))[0]
 for colour in COLOURS.split(','):
     t0 = time.time(); sc = setup(SRC); dress(sc, CASE[colour], {}); light(sc); camera(sc)
     if colour == COLOURS.split(',')[0]: hotspots(sc, os.path.abspath(f'{OUT}/{name}.json'))
-    if SPOTS_ONLY: break
+    if SPOTS_ONLY or CLOSE_ONLY: break
     out = os.path.abspath(f'{OUT}/{name}-{colour.lower()}.png'); render(sc, out); print(name, colour, f'{time.time() - t0:.0f}s', flush=True)
+
+if CLOSE:
+    # each piece close up, for the page's zoom: the same camera and light, only that piece's region of the frame at a far
+    # higher resolution, the case and stands held out (transparent) so one close-up lies over every case colour's photo
+    spots_path = os.path.abspath(f'{OUT}/{name}.json'); spots = json.load(open(spots_path))
+    sc = setup(SRC); dress(sc, CASE['Onyx'], {}); light(sc); camera(sc)   # a neutral dark case in the metal's reflections
+    jewels = {m for o in sc.objects if o.name.startswith('AMES piece ') for m in o.children_recursive}
+    for o in sc.objects:   # all but the jewellery: the case, its hardware, the stands (velvet anywhere in a piece is its stand)
+        if o.type == 'MESH' and (o not in jewels or any(sl.material and sl.material.name.startswith(('velvet', 'lacquer', 'satin lining')) for sl in o.material_slots)): o.is_holdout = True
+    for code, v in spots.items():
+        x0, y0, x1, y1 = v['box']; pad = .025 + .08 * max(x1 - x0, y1 - y0)
+        r = [max(0, x0 - pad), max(0, y0 - pad), min(1, x1 + pad), min(1, y1 + pad)]
+        RES = min(12000, int(CLOSE / max(r[2] - r[0], r[3] - r[1]))); REGION = ','.join(f'{c:.4f}' for c in r)
+        t0 = time.time(); render(sc, os.path.abspath(f'{OUT}/{name}-close-{code}.png'))
+        v['close'] = [round(c, 4) for c in r]; print('close', name, code, RES, f'{time.time() - t0:.0f}s', flush=True)
+    json.dump(spots, open(spots_path, 'w'), indent=1)

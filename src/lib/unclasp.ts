@@ -2,7 +2,7 @@
 // open in the case's velvet tray, as the 3D viewer's Unclasp opens it (PhysicalStudioModel), the rest lying naturally.
 // The unclasp and lay-flat steps are the ones the collection used before its stands (Dec 2026, fedf194).
 import { Box3, Group, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
-import { pointsOf } from './boutique-stands';
+import { layChainFlat, pointsOf } from './boutique-stands';
 
 /** A piece built link by link (a watch's bracelet, a necklace, a tennis bracelet) set down unclasped, as the 3D viewer's
  *  Unclasp opens it (PhysicalStudioModel): the clasp parted and each hinge eased from its closed bend towards straight,
@@ -67,18 +67,21 @@ function layFlat(piece: Object3D): Quaternion {
 export const OPEN: Record<string, number> = { watch: 1, necklace: 0.42, bracelet: 0.3 };
 /** Where each piece lies in the tray, unclasped (x right, z toward the viewer, millimetres; turn about y). */
 export const OPEN_SPOT: Record<string, { x: number; z: number; turn: number }> = {
-  necklace: { x: 0, z: -44, turn: 0 }, earrings: { x: -150, z: -6, turn: 0.35 }, bracelet: { x: 130, z: 18, turn: -0.4 },
+  necklace: { x: 0, z: -40, turn: 0 }, earrings: { x: -150, z: -6, turn: 0.35 }, bracelet: { x: 130, z: 18, turn: -0.4 },
   watch: { x: 0, z: 70, turn: 0.04 }, ring: { x: -4, z: 22, turn: -0.2 },
 };
 
 /** A piece laid unclasped on a flat surface at y = 0, centred on its spot. */
 export function layOpen(scaled: Group, category: string): Group {
   const root = new Group(); root.add(scaled); root.updateMatrixWorld(true);
-  const open = category in OPEN && unclasp(scaled, OPEN[category]);
+  // a necklace is laid out link by link flat on the velvet (owner, 22 Dec 2026: it stood up off the tray when eased open)
+  const laid = category === 'necklace' && layChainFlat(scaled);
+  const open = !laid && category in OPEN && unclasp(scaled, OPEN[category]);
   root.updateMatrixWorld(true);
   const lying = new Box3().setFromObject(scaled).getSize(new Vector3());
   const curve = open && OPEN[category] < 1;   // an open curve lies on its own plane
-  if (category === 'necklace' || curve) root.quaternion.copy(layFlat(scaled));
+  if (laid) { /* already flat */ }
+  else if (category === 'necklace' || curve) root.quaternion.copy(layFlat(scaled));
   else {
     const axes = [lying.x, lying.y, lying.z], thin = axes.indexOf(Math.min(...axes));
     if (thin === 2) root.quaternion.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);

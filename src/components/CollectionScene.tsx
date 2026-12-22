@@ -164,6 +164,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
           const was = mesh.material as MeshPhysicalMaterial;
+          if (gems.includes(was)) mesh.userData.ames_stone = true;   // the photographs dress every stone as a stone, however it is drawn here
           const hsl = was.color.getHSL({ h: 0, s: 0, l: 0 }), clear = hsl.s < 0.18 && hsl.l > 0.55;   // a colourless stone: a diamond's white body, never grey
           const spark = gems.includes(was) && !plainStones ? sparkleMaterial(mesh.geometry, studio, clear ? new Color('#ffffff') : was.color, (o as InstancedMesh).isInstancedMesh === true) : null;
           if (gems.includes(was) && !spark) {   // a stone that is not a simple cut (or the development check): mirror facets

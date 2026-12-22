@@ -58,12 +58,34 @@ export function caseMaterials(): CaseMaterials {
       float pile = pileNoise(vPile * 3.1) * 0.55 + pileNoise(vPile * 0.42) * 0.45;
       diffuseColor.rgb *= 0.94 + 0.12 * pile;   // the faintest unevenness of pile, never a speckle`);
   };
-  // lacquer: a deep colour under a clear, crisp coat; a rough base shine would only haze it
-  const shell = new MeshPhysicalMaterial({ color: '#9b1026', roughness: 0.55, metalness: 0, specularIntensity: 0.12, clearcoat: 0.8, clearcoatRoughness: 0.06, envMapIntensity: 0.5 });
+  // the shell: a fine pebble-grain leather, as a jeweller's presentation case is covered (owner, 22 Dec 2026: the case
+  // looked shiny with no texture): a soft broad sheen over grain you can see, not a lacquered plastic gloss
+  const shell = new MeshPhysicalMaterial({ color: '#9b1026', roughness: 0.62, metalness: 0, specularIntensity: 0.35, clearcoat: 0.1, clearcoatRoughness: 0.4, envMapIntensity: 0.4 });
+  shell.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrain;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGrain = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vGrain;
+      vec3 grainHash(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
+      // pebble grain: the distance to the nearest of scattered cells, each pebble domed, the creases between them low
+      float pebble(vec3 p) { vec3 i = floor(p), f = fract(p); float d = 8.0;
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(x, y, z); vec3 o = grainHash(i + g); d = min(d, length(g + o - f)); }
+        return 1.0 - smoothstep(0.0, 0.75, d); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        float h = pebble(vGrain / 0.95) * 0.75 + pebble(vGrain / 0.31) * 0.25;   // millimetre pebbles, a finer grain within
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(h), hy = dFdy(h);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2) * 0.16);
+      }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor + 0.12 * (0.5 - pebble(vGrain / 0.95)), 0.0, 1.0);   // the creases a little duller than the pebble tops`);
+  };
   const liningCanvas = document.createElement('canvas'); liningCanvas.width = 1024; liningCanvas.height = Math.round(1024 * (CASE.d - 2 * CASE.wall - 8) / (CASE.w - 2 * CASE.wall - 8));
   const liningMap = new CanvasTexture(liningCanvas); liningMap.colorSpace = SRGBColorSpace; liningMap.anisotropy = 4;
   const lining = new MeshPhysicalMaterial({ map: liningMap, roughness: 0.5, specularIntensity: 0.15, sheen: 0.5, sheenRoughness: 0.3, sheenColor: new Color('#ffffff'), envMapIntensity: 0.06 });   // satin, never a pale wash
-  velvet.name = 'AMES velvet'; shell.name = 'AMES lacquer'; lining.name = 'AMES lining';   // the photograph's renderer finds them by name
+  velvet.name = 'AMES velvet'; shell.name = 'AMES lacquer';   // 'lacquer' kept as the name: the photographs find the shell by it
+  lining.name = 'AMES lining';   // the photograph's renderer finds them by name
   return { velvet, shell, lining, liningCanvas, liningMap };
 }
 
@@ -260,15 +282,51 @@ function restingLoop(b: Bust, length: number, samples = 360) {
   return { pts, length: len(pts), shortest: len(loop(0)), longest: len(loop(8)) };
 }
 
+/** Below 1 inside the bust, 1 on its surface, above 1 outside (the section's superellipse). */
+function insideBust(b: Bust, x: number, y: number, z: number) {
+  if (y > b.top + 1 || y < b.base) return 2;
+  const s = b.section(y), k = 2 * (1 + 0.55 * s.square); return Math.abs(x / s.rx) ** k + Math.abs((z - s.zc) / s.rz) ** k;
+}
+
+/** A pendant (or any link that reaches below the chain) hangs from its bail and rests against the chest, the way it
+ *  does on a person: where a laid link would sink into the bust, it swings out about the chain's line until it clears,
+ *  and if swinging cannot clear it, it stands off along the bust's normal. */
+function clearOfBust(b: Bust, L: Links) {
+  const clear = 1.012;   // a hair off the velvet
+  L.links.forEach(link => {
+    link.updateMatrixWorld(true);
+    const pts: Vector3[] = [];
+    link.traverse(o => {
+      const m = o as Mesh; if (!m.isMesh || !m.geometry?.attributes?.position) return;
+      const a = m.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 600));
+      for (let i = 0; i < a.count; i += step) pts.push(new Vector3().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld));
+    });
+    if (!pts.length) return;
+    const worst = (q: Vector3[]) => q.reduce((w, p) => Math.min(w, insideBust(b, p.x, p.y, p.z)), Infinity);
+    if (worst(pts) >= clear) return;
+    const pivot = link.getWorldPosition(new Vector3()), axis = new Vector3(1, 0, 0).transformDirection(link.matrixWorld);
+    const turned = (deg: number) => { const q = new Quaternion().setFromAxisAngle(axis, (deg * Math.PI) / 180); return pts.map(p => p.clone().sub(pivot).applyQuaternion(q).add(pivot)); };
+    let best = 0;
+    for (let d = 1; d <= 75 && !best; d++) for (const sgn of [1, -1]) if (worst(turned(sgn * d)) >= clear) { best = sgn * d; break; }
+    const parentQ = link.parent!.getWorldQuaternion(new Quaternion());
+    if (best) {
+      const world = new Quaternion().setFromAxisAngle(axis, (best * Math.PI) / 180).multiply(link.getWorldQuaternion(new Quaternion()));
+      link.quaternion.copy(parentQ.clone().invert().multiply(world));
+    } else {
+      const out = new Vector3(0, 1, 0).transformDirection(link.matrixWorld); let lo = 0, hi = 30;
+      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (worst(pts.map(p => p.clone().addScaledVector(out, mid))) >= clear) hi = mid; else lo = mid; }
+      const at = pivot.addScaledVector(out, hi); link.position.copy(link.parent!.worldToLocal(at));
+    }
+    link.updateMatrixWorld(true);
+  });
+}
+
 /** Let a chain settle on the bust as a real one does: a loop of beads of its exact length, pulled down by gravity,
  *  each bead kept outside the bust (it may hang free in front of it) and a bead's length from its neighbours. Starts
  *  from the resting loop and returns where it comes to rest, with the bust's outward normal at each bead. */
 function settleChain(b: Bust, start: { p: Vector3; th: number }[], length: number): { p: Vector3; th: number }[] {
   const n = start.length, rest = length / n, P = start.map(q => q.p.clone()), prev = P.map(p => p.clone()), g = 0.04;
-  const inside = (x: number, y: number, z: number) => {
-    if (y > b.top + 1 || y < b.base) return 2;
-    const s = b.section(y), k = 2 * (1 + 0.55 * s.square); return Math.abs(x / s.rx) ** k + Math.abs((z - s.zc) / s.rz) ** k;
-  };
+  const inside = (x: number, y: number, z: number) => insideBust(b, x, y, z);
   const keepOut = (p: Vector3) => {
     const f = inside(p.x, p.y, p.z); if (f >= 1) return;
     // out by the shorter way: sideways at this height, or up (over a gentle shoulder, up is nearly always shorter)
@@ -346,6 +404,38 @@ function layOnLoop(L: Links, surface: LoopPoint[], anchor: number, zWant: Vector
   });
 }
 
+/** A necklace unclasped and laid down on the tray's velvet, as a jeweller lays one out: an open U on the flat, every
+ *  link face up on the cloth, the pendant at the front of the curve lying flat beside it, the two clasp ends at the back.
+ *  false: the piece has no links. */
+export function layChainFlat(piece: Object3D): boolean {
+  const L = linksOf(piece); if (!L) return false;
+  const n = L.links.length, open = L.gaps.slice(0, n - 1), length = open.reduce((a, g) => a + g, 0);
+  // the front link: a pendant's link stands out by its size; else the middle of the chain
+  const sizes = L.links.map(l => new Box3().setFromObject(l).getSize(new Vector3()).length()), med = [...sizes].sort((a, b) => a - b)[n >> 1];
+  const big = sizes.indexOf(Math.max(...sizes)), front = sizes[big] > med * 1.6 ? big : Math.floor((n - 1) / 2);
+  // an open U, wider than deep so it lies clear of the watch in front, its arc as long as the chain
+  const PHI = Math.PI * 0.86, aspect = 0.68, seg = 480;
+  const arc = (r: number) => Array.from({ length: seg + 1 }, (_, i) => { const f = -PHI + (2 * PHI * i) / seg; return new Vector3(r * Math.sin(f), 0, aspect * r * Math.cos(f)); });
+  const len = (pts: Vector3[]) => pts.reduce((sum, q, i) => (i ? sum + q.distanceTo(pts[i - 1]) : 0), 0);
+  let lo = 5, hi = 600; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (len(arc(mid)) < length) lo = mid; else hi = mid; }
+  const path = arc((lo + hi) / 2), cum = [0]; for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + path[i].distanceTo(path[i - 1]));
+  const total = cum[cum.length - 1];
+  const before = open.slice(0, front).reduce((a, g) => a + g, 0), start = total / 2 - before;   // the front link at the U's front
+  const at = (w: number) => { w = Math.min(total, Math.max(0, w)); let i = 0; while (i < path.length - 2 && cum[i + 1] < w) i++;
+    const f = (w - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]); return { p: path[i].clone().lerp(path[i + 1], f), t: path[i + 1].clone().sub(path[i]).normalize() }; };
+  const up = new Vector3(0, 1, 0);
+  let w = start;
+  const frames = L.links.map((_, i) => { const h = at(w); w += open[i] ?? 0;
+    return { p: h.p.add(up.clone().multiplyScalar(L.lift[i])), q: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(h.t, up, new Vector3().crossVectors(h.t, up))) }; });
+  L.links.forEach((link, i) => {
+    const parent = link.parent!; parent.updateMatrixWorld(true);
+    link.position.copy(parent.worldToLocal(frames[i].p.clone()));
+    link.quaternion.copy(parent.getWorldQuaternion(new Quaternion()).invert().multiply(frames[i].q));
+  });
+  piece.updateMatrixWorld(true);
+  return true;
+}
+
 /** The necklace laid link by link on a display bust: every link where a chain of its length rests, its face against
  *  the velvet (each link's y axis is the wearer's outward), the pendant on the chest. null: the necklace has no links. */
 export function drapedNecklace(piece: Object3D, velvet: MeshPhysicalMaterial): Group | null {
@@ -365,6 +455,7 @@ export function drapedNecklace(piece: Object3D, velvet: MeshPhysicalMaterial): G
   const loop = [...settled.slice(back), ...settled.slice(0, back)];
   layOnLoop(L, loop.map(q => ({ p: q.p, n: bustNormal(b, Math.min(b.top, Math.max(b.base, q.p.y)), q.th) })), 0, new Vector3(0, 1, 0));
   hold.updateMatrixWorld(true);
+  clearOfBust(b, L);
   // the bust itself, from the same sections the chain was laid on, so the two meet exactly
   const seg = 72, rows = 96, pos: number[] = [], idx: number[] = [];
   for (let r = 0; r <= rows; r++) { const y = b.base + ((b.top - b.base) * r) / rows; for (let k = 0; k <= seg; k++) { const p = onBust(b, y, (k / seg) * Math.PI * 2); pos.push(p.x, p.y, p.z); } }
@@ -580,4 +671,4 @@ export function standFor(category: string, piece: Object3D, velvet: MeshPhysical
 }
 
 /** For the tests: the bust and the chain's settling, on their own. */
-export const __bust = { displayBust, restingLoop, settleChain, onBust };
+export const __bust = { displayBust, restingLoop, settleChain, onBust, insideBust };
