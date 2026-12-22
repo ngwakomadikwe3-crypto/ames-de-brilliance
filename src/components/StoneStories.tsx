@@ -58,7 +58,7 @@ function Quiz() {
       </div>
       {picked !== undefined && <p className="mt-3 text-[12px]" role="status">{t(picked === q.answer ? 'Right.' : 'Not quite.')} {t(q.why)}</p>}
       <div className="mt-3 flex items-center justify-end gap-2">
-        {at > 0 && <button type="button" onClick={() => setAt(at - 1)} className="min-h-10 rounded-full px-4 text-[13px]" style={{ border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' }}>{t('Back')}</button>}
+        {at > 0 && <button type="button" onClick={() => setAt(at - 1)} className="min-h-10 rounded-full px-5 text-[13px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Back')}</button>}
         {picked !== undefined && at < PER_DAY - 1 && <button type="button" onClick={() => setAt(at + 1)} className="min-h-10 rounded-full px-5 text-[13px] font-medium" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Next')}</button>}
         {done && at === PER_DAY - 1 && <p className="mr-auto self-center text-[13px]" data-quiz-score>{t('You scored')} {score}/{PER_DAY} {t('today')}. {t('Five new questions tomorrow.')}</p>}
       </div>

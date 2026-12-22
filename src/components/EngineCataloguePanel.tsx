@@ -82,7 +82,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   const polished = pieces.filter(p => p.form === 'polished' && matches(p, term, species));
   const speciesOptions = [...new Set(pieces.map(piece => piece.species))].sort((a, b) => a.localeCompare(b));
   const gallery = GALLERY.filter(stone => (!term || galleryText(stone).includes(term)) && (!species || galleryText(stone).includes(species.toLocaleLowerCase())));
-  const field = 'mt-2 min-h-11 w-full rounded-xl border border-white/20 bg-[#061d19]/70 px-4 py-3 text-base text-white';
+  const field = 'mt-2 min-h-11 w-full rounded-xl border border-white/20 bg-black/25 px-4 py-3 text-base text-white';
   const grid = (list: CatalogueStone[]) => <div className="mx-auto grid max-w-[480px] grid-cols-1 gap-6" data-one-per-row>{list.map(piece => <StoneCard key={piece.stoneId} piece={piece} onView={() => setViewing(piece)} onBuy={() => setBuying(piece)} />)}</div>;
   // A gallery stone opens like a Boutique piece: the stone large in 3D with a back arrow on it, its details below.
   if (gem && looseOnly(gem)) return <section className="h-full overflow-y-auto px-6 pt-16 text-white">
@@ -200,7 +200,7 @@ function BuyDialog({ piece, onClose }: { piece: CatalogueStone; onClose: () => v
       setState('sent');
     } catch (e) { setState('error'); setError(e instanceof Error ? e.message : 'The request could not be sent.'); }
   }
-  const field = 'mt-1 w-full rounded-xl border border-white/20 bg-[#061d19] px-3 py-2.5 text-base text-white';
+  const field = 'mt-1 w-full rounded-xl border border-white/20 bg-black/30 px-3 py-2.5 text-base text-white';
   return <div role="dialog" aria-modal="true" aria-label={`Request to buy ${piece.ref}`} className="fixed inset-0 z-[85] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
     <div className="w-full max-w-md space-y-4 rounded-3xl border border-white/15 bg-[#04201b] p-5 text-sm" onClick={e => e.stopPropagation()}>
       <div><p className="text-[10px] uppercase tracking-[0.16em] text-white">{piece.ref} · {piece.carats} ct</p><h3 className="text-lg">Request to buy {piece.title}</h3><ConfigurationPrice piece={piece.stoneId} setting="loose" options=""/></div>

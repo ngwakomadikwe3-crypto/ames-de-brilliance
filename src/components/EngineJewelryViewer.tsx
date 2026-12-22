@@ -1,5 +1,6 @@
 "use client";
 
+import { bringToLife, lifeOf, LIVES, type Living } from '../lib/living-piece';
 import { useDeviceLevel } from '../lib/device-level';
 import {hapticTap} from '../lib/customer-preferences';
 import {chain, clasp, crystal, jingle, kindOf, metalOf, readSoundsOn, saveSoundsOn, subscribeSounds, ticking, tink} from '../lib/jewellery-sound';
@@ -254,6 +255,26 @@ function SelectedViewer({
     }).catch(() => { /* the viewer's own zoom stays */ });
     return () => { live = false; closer.current?.dispose(); closer.current = null; setClose(false); };
   }, [state, shownSrc, fit, zoom]);
+  // an accessory does what it does in the hand (lib/living-piece): its one action, on a labelled button and on a tap
+  const life = lifeOf(shownSrc), living = useRef<Living | null>(null), [acted, setActed] = useState(false), [alive, setAlive] = useState(false);
+  useEffect(() => {
+    if (state !== 'ready' || !life) return;
+    let live = true, first: ReturnType<typeof setTimeout> | undefined, then: ReturnType<typeof setTimeout> | undefined;
+    // after the view has framed the piece (look-closer measures it at rest)
+    const start = setTimeout(async () => {
+      const { _roots } = await import('@react-three/fiber'), canvas = host.current?.querySelector('canvas'), st = canvas ? _roots.get(canvas)?.store.getState() : undefined;
+      if (!live || !canvas || !st) return;
+      const sound = metalOf(src);
+      living.current = bringToLife({ scene: st.scene, camera: st.camera as import('three').PerspectiveCamera, canvas, invalidate: () => st.invalidate() }, life,
+        { sound: what => { hapticTap(); if (what === 'swing') jingle(sound); else if (what === 'close') clasp(sound); else tink(sound, 0.6); }, state: o => { if (live) setActed(o); } });
+      setAlive(!!living.current);
+      // shown once a visit, so nobody has to guess that it moves
+      let told = true; try { told = sessionStorage.getItem('ames-lived-' + life) === '1'; sessionStorage.setItem('ames-lived-' + life, '1'); } catch { /* private window */ }
+      if (living.current && !told && !matchMedia('(prefers-reduced-motion: reduce)').matches) { first = setTimeout(() => { living.current?.act(); if (LIVES[life].kind === 'open') then = setTimeout(() => living.current?.act(), 2600); }, 900); }
+    }, 1200);
+    return () => { live = false; clearTimeout(start); clearTimeout(first); clearTimeout(then); living.current?.dispose(); living.current = null; setAlive(false); setActed(false); };
+  }, [state, shownSrc, life, src]);
+  useEffect(() => { living.current?.still(photo); }, [photo, alive]);
   const modelUrl = attempt && !src.startsWith('blob:') ? `${src}${src.includes('?') ? '&' : '?'}ames_retry=${attempt}` : src;
   const showPoster = poster && !posterFailed && state !== 'ready';
   return (
@@ -289,6 +310,9 @@ function SelectedViewer({
       {state==='ready' && !photo && <button type="button" aria-label={close ? 'See the whole piece' : 'Look closer'} aria-pressed={close} onClick={()=>closer.current?.toggle()} data-viewer-closer
         className="absolute right-[60px] top-[60px] z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d={close ? 'M20 20l-4.8-4.8M8 10.5h5' : 'M20 20l-4.8-4.8M8 10.5h5M10.5 8v5'}/></svg></button>}
+      {state==='ready' && alive && life && !photo && <button type="button" onClick={()=>living.current?.act()} aria-pressed={LIVES[life].kind==='open' ? acted : undefined} data-viewer-act
+        className="absolute bottom-3 left-1/2 z-30 min-h-11 -translate-x-1/2 whitespace-nowrap rounded-full px-5 text-[13px] font-medium shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
+        {acted ? LIVES[life].undoes ?? LIVES[life].does : LIVES[life].does}</button>}
       {state==='ready' && photo && developed !== null && developed < 1 && <span role="status" data-viewer-developing className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/70 px-3 py-1 text-[11px] text-white backdrop-blur-md">
         {developed === 0 ? 'Setting the lights…' : `Developing the photograph ${Math.round(developed * 100)}%`}</span>}
       {state==='ready' && (!reducedMotion&&turntableEnabled!==false || bracelet || openable) && <>

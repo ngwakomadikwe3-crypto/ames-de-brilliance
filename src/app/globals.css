@@ -1396,3 +1396,22 @@ html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:colo
 @keyframes ames-float { 0%, 100% { transform: translateY(4px); } 50% { transform: translateY(-8px); } }
 .ames-floating-diamond { animation: ames-float 6.5s ease-in-out infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .ames-floating-diamond { animation: none; } }
+
+/* One button for the whole app (owner, 22 Dec 2026: the quiz's Back was "not consistent with the app"): the house bubble,
+   white with dark-green ink. A choice among several is an outline that fills white when chosen. This retires the dark
+   emerald pill of Nov 2026 and the rule that painted every catalogue and quiz button with it. White silk keeps its own. */
+.ames-app-shell:not([data-silk=white]) .ames-pill:not([aria-pressed]):not([aria-current]),
+.ames-app-shell:not([data-silk=white]) .ames-pill.ames-pill[aria-pressed='true'],
+.ames-app-shell:not([data-silk=white]) .ames-pill.ames-pill[aria-current],
+.ames-app-shell:not([data-silk=white]) .ames-account-back {
+  background: #ffffff !important; color: #0c3b2e !important; border: 1px solid #ffffff !important;
+  box-shadow: 0 6px 14px rgba(0,0,0,.22) !important; text-shadow: none;
+}
+.ames-app-shell:not([data-silk=white]) .ames-pill.ames-pill[aria-pressed='false'] {
+  background: rgba(0,0,0,.18) !important; color: #ffffff !important; border: 1px solid rgba(255,255,255,.42) !important; box-shadow: none !important;
+}
+.ames-app-shell:not([data-silk=white]) .ames-pill:not([aria-pressed='false']) :is(span, b, strong, small) { color: inherit !important; }
+.ames-app-shell:not([data-silk=white]) :is([aria-label='Video interests'], [data-catalogue-panel]) button:not(.ames-pill) {
+  background-color: rgba(0,0,0,.18); border-color: rgba(255,255,255,.3); box-shadow: none;
+}
+.ames-app-shell:not([data-silk=white]) [data-stone-quiz] button { box-shadow: none; }
