@@ -109,7 +109,7 @@ test('a set or a piece can be photographed in the browser, light-traced, and the
   const t = readFileSync('src/lib/trace-collection.ts', 'utf8'), v = readFileSync('src/components/CollectionView.tsx', 'utf8');
   const j = readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
   assert.match(t, /WebGLPathTracer/); assert.match(t, /function plain\(/, 'compressed piece geometry is made plain before tracing');
-  assert.match(t, /ior: clear \? 2\.417/, 'diamonds refract as diamonds'); assert.match(t, /DenoiseMaterial/);
+  assert.match(t, /ior = clear \? 2\.417/, 'diamonds refract as diamonds'); assert.match(t, /DenoiseMaterial/);
   assert.match(t, /export async function traceCollection/); assert.match(t, /export function traceScene/);
   assert.match(v, /data-photograph-set/); assert.match(v, /photograph=\{traced && !photo\}/, 'a set without a house photograph is light-traced');
   assert.match(s, /camera\.layers\.set\(1\)/, 'under the photograph the live view keeps only the shadow');
@@ -119,4 +119,23 @@ test('a set or a piece can be photographed in the browser, light-traced, and the
   assert.match(readFileSync('src/components/ChatVisualStage.tsx', 'utf8'), /calc\(100dvh - 390px\)/);
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   assert.ok(pkg.dependencies['three-gpu-pathtracer'] && pkg.dependencies['@react-three/fiber'], 'the light tracer is a direct dependency');
+});
+
+test('zooming lands on the stones, never on the empty middle of a piece', async () => {
+  const { detailOf } = await import('../src/lib/look-closer.ts'); const { Vector3 } = await import('three');
+  const whole = { at: new Vector3(0, 0, 0), r: 1 };
+  // a hair pin: small stones along the crest, the outline's middle between its bare legs
+  const crest = [-0.3, -0.15, 0, 0.15, 0.3].map(x => ({ at: new Vector3(x, 0.9 - x * x, 0), r: 0.07 }));
+  const pin = detailOf(crest, whole); assert.ok(pin.at.y > 0.75, 'the hair pin zooms to its crest'); assert.ok(pin.r < 0.5);
+  // a charm: one sapphire among many small diamonds
+  const charm = detailOf([{ at: new Vector3(0, -0.5, 0), r: 0.12 }, { at: new Vector3(0.2, -0.4, 0), r: 0.04 }], whole);
+  assert.ok(charm.at.distanceTo(new Vector3(0, -0.5, 0)) < 1e-6, 'the charm zooms to its main stone');
+  // stones all round a bracelet: a stone, not the hole in the middle
+  const ring = Array.from({ length: 40 }, (_, i) => ({ at: new Vector3(Math.cos(i / 40 * 2 * Math.PI), Math.sin(i / 40 * 2 * Math.PI), 0), r: 0.05 }));
+  assert.ok(detailOf(ring, whole).at.length() > 0.9);
+  assert.ok(detailOf([], whole).at.length() === 0);
+  const j = readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), t = readFileSync('src/lib/trace-collection.ts', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
+  assert.match(j, /data-viewer-closer/); assert.match(readFileSync('src/components/CustomDesigns.tsx', 'utf8'), /fit=\{\(design\.category === 'accessory'/);
+  assert.doesNotMatch(s, /UnrealBloomPass/, 'no glow over the lettering, hinges and metal'); assert.match(s, /samples: 4/);
+  assert.match(t, /studio volume/, 'a stone photographs in the colour the live view shows'); assert.match(t, /if \(loose\) v \*= 0\.14/); assert.match(t, /watch crystal/);
 });

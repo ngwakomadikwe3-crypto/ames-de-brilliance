@@ -7,7 +7,7 @@
 import {
   ACESFilmicToneMapping, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, EquirectangularReflectionMapping,
   Box3, FloatType, InstancedMesh, LinearFilter, LinearSRGBColorSpace, Material, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace,
-  NoBlending, Object3D, PerspectiveCamera, RectAreaLight, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SpotLight, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  NeutralToneMapping, NoBlending, Object3D, PerspectiveCamera, RectAreaLight, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SpotLight, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DenoiseMaterial, WebGLPathTracer } from 'three-gpu-pathtracer';
@@ -81,22 +81,28 @@ function faceted(geo: BufferGeometry): BufferGeometry {
 
 /** The jeweller's light tent the stones and polish see, as an equirect: a soft bright tent, white softboxes, small hard
  *  lamps for fire, and black flags between, so a diamond reads white with crisp dark facets and the polish has bands. */
-function lightTent(view: Vector3, w = 1024, h = 512): DataTexture {
+function lightTent(view: Vector3, loose = false, w = 1024, h = 512): DataTexture {
   const data = new Float32Array(w * h * 4); let seed = 22; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const lamps: [number, number, number, number][] = [];   // azimuth, elevation (degrees), radius, strength
-  for (let i = 0; i < 40; i++) lamps.push([rnd() * 360 - 180, Math.asin(rnd() * 1.48 - 0.5) * 57.3, 1.6 + rnd() * 1.6, 28]);
-  const flags: [number, number, number][] = []; for (let i = 0; i < 22; i++) flags.push([rnd() * 360 - 180, rnd() * 110 - 45, 7 + rnd() * 9]);
+  for (let i = 0; i < 40; i++) lamps.push([rnd() * 360 - 180, Math.asin(rnd() * 1.48 - 0.5) * 57.3, 2 + rnd() * 1.8, 13]);
+  const flags: [number, number, number][] = []; for (let i = 0; i < 15; i++) flags.push([rnd() * 360 - 180, rnd() * 110 - 45, (5 + rnd() * 6) * (loose ? 1.7 : 1)]);
   // the camera and the photographer behind it: the dark a stone mirrors back at the lens, which gives a diamond its crisp
   // black-and-white pattern (bearing as three's equirect reads it: u from atan2(z, x))
   const camAz = Math.atan2(view.z, view.x) * 57.2958, camEl = Math.asin(Math.max(-1, Math.min(1, view.y))) * 57.2958;
-  flags.push([camAz, camEl, 16], [camAz, camEl - 24, 12], [camAz + 180, -camEl, 14]);   // and its mirror image, whichever way the bearing runs
-  const boxes: [number, number, number, number, number][] = [[-35, 38, 34, 22, 9], [40, 30, 26, 20, 6], [170, 25, 40, 18, 5], [0, 80, 60, 10, 6], [-120, 15, 20, 30, 4], [110, 10, 16, 26, 4]];   // az, el, half-width, half-height, strength
+    const boxes: [number, number, number, number, number][] = [[-35, 38, 34, 22, 4.5], [40, 30, 26, 20, 3.2], [170, 25, 40, 18, 3], [0, 80, 60, 10, 3.5], [-120, 15, 20, 30, 2.6], [110, 10, 16, 26, 2.6]];   // az, el, half-width, half-height, strength
+  // a loose stone has no gold to keep bright: it is shot against dark walls with a few lit panels, the lens dark, which
+  // gives its crisp pattern of white and black; in the lit tent it washes out to plain white
+  if (loose) flags.push([camAz, camEl, 20], [camAz, camEl - 26, 14]);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const az = (x + 0.5) / w * 360 - 180, el = 90 - (y + 0.5) / h * 180;
-    let v = el > 0 ? 0.1 + 0.22 * Math.sin(el / 57.3) : 0.05 + 0.05 * (1 + el / 90);   // the tent: dim walls, a dark table: the light comes from the boxes
+    let v = el > 0 ? 0.62 + 0.4 * Math.sin(el / 57.3) : 0.26 + 0.36 * (1 + el / 90);   // the tent: lit walls, a grey table. Polished metal is what it mirrors, so a dark tent makes gold black (22 Dec 2026)
+    if (loose) v *= 0.14;
     for (const [a, e, hw, hh, s] of boxes) { const da = ((az - a + 540) % 360) - 180; if (Math.abs(da) < hw && Math.abs(el - e) < hh) v = s; }
-    for (const [a, e, r] of flags) { const da = ((az - a + 540) % 360) - 180; if (Math.hypot(da * Math.cos(el / 57.3), el - e) < r) v = 0.02; }
-    for (const [a, e, r, s] of lamps) { const da = ((az - a + 540) % 360) - 180; if (Math.hypot(da * Math.cos(el / 57.3), el - e) < r) v = s; }
+    // soft-edged, and none near the lens: a flat polished face turned to the camera mirrors that part of the room
+    const lens = Math.hypot((((az - camAz + 540) % 360) - 180) * Math.cos(el / 57.3), el - camEl), clean = loose ? 1 : Math.min(1, Math.max(0, (lens - 32) / 22));
+    for (const [a, e, r] of flags) { const da = ((az - a + 540) % 360) - 180, d = Math.hypot(da * Math.cos(el / 57.3), el - e), k = Math.min(1, Math.max(0, (r * 1.35 - d) / (r * 0.7))) * clean; v += (0.03 - v) * k; }
+    v *= 1 - 0.45 * Math.max(0, 1 - lens / 12);   // the lens itself, a soft grey
+    for (const [a, e, r, s] of lamps) { const da = ((az - a + 540) % 360) - 180; if (Math.hypot(da * Math.cos(el / 57.3), el - e) < r && clean > 0.5) v = s; }
     const o = (y * w + x) * 4; data[o] = v; data[o + 1] = v * 0.99; data[o + 2] = v * 0.97; data[o + 3] = 1;
   }
   const t = new DataTexture(data, w, h, RGBAFormat, FloatType); t.mapping = EquirectangularReflectionMapping; t.colorSpace = LinearSRGBColorSpace;
@@ -110,20 +116,24 @@ interface StillInput {
   surface?: (mesh: Mesh, m: Material) => Material | undefined;
   /** where an invisible floor catches light and bounce (world y), if there is one */
   floorY?: number;
+  /** a single piece takes the live viewer's own neutral tones, so its gold stays the gold the customer chose */ neutral?: boolean;
 }
 
 const BODY_WORDS: [RegExp, string][] = [[/blue|sapphire|aquamarine|topaz/i, '#2f5fd0'], [/pink|morganite/i, '#e889b5'], [/orange|padparadscha|citrine/i, '#ee8a3a'],
   [/yellow|fancy/i, '#f2cf4a'], [/green|emerald|peridot|tsavorite/i, '#2f9b5c'], [/red|ruby|garnet/i, '#b3122e'], [/purple|amethyst|tanzanite/i, '#7a4cc4']];
+const gemId = (mesh: Mesh) => String(mesh.userData.ames_gemstone_id ?? mesh.parent?.userData.ames_gemstone_id ?? '');
 /** A stone's body colour: its own material colour, a colour its shader carries, else what its gem id names. */
 function bodyOf(mesh: Mesh, m: Material & { color?: Color; uniforms?: Record<string, { value: unknown }> }): Color {
   if (mesh.userData.ames_body) return new Color(mesh.userData.ames_body);
+  const deep = m as unknown as MeshPhysicalMaterial;   // the engine's stones: colour held in the stone's depth, its surface white
+  if (/studio volume/.test(m.name) && deep.attenuationColor) return deep.attenuationColor.clone();
   if (m.color && !(m as ShaderMaterial).isShaderMaterial) return m.color.clone();
   for (const [k, u] of Object.entries(m.uniforms ?? {})) if ((u.value as Color)?.isColor && /col|body|tint|absorb/i.test(k)) return (u.value as Color).clone();
-  const id = String(mesh.userData.ames_gemstone_id ?? m.name ?? '');
+  const id = gemId(mesh) || m.name;
   for (const [re, c] of BODY_WORDS) if (re.test(id) && !/white|colou?rless/i.test(id)) return new Color(c);
   return m.color ? m.color.clone() : new Color('#ffffff');
 }
-const isStone = (mesh: Mesh, m: Material) => !!(mesh.userData.ames_stone || mesh.userData.ames_gemstone_id || /diamond|gem|stone|accent|sapphire|ruby|emerald|crystal/i.test(m.name)
+const isStone = (mesh: Mesh, m: Material) => !/watch crystal/i.test(m.name) && !!(mesh.userData.ames_stone || mesh.userData.ames_gemstone_id || mesh.parent?.userData.ames_gemstone_id || /diamond|gem|stone|accent|sapphire|ruby|emerald|crystal/i.test(m.name)
   || ((m as ShaderMaterial).isShaderMaterial && mesh.geometry.boundingBox && (() => { const s = mesh.geometry.boundingBox!.getSize(new Vector3()); return Math.min(s.x, s.y, s.z) > 1e-6 * Math.max(s.x, s.y, s.z); })()));
 
 /** Develop a light-traced still of a live scene's jewellery, drawn over it. onProgress gets 0..1. */
@@ -133,20 +143,22 @@ async function developStill(input: StillInput, onProgress: (f: number) => void):
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 500ms ease';
   canvas.setAttribute('data-traced-photo', '');
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95; renderer.setClearColor(0, 0);
+  renderer.outputColorSpace = SRGBColorSpace; renderer.toneMapping = input.neutral ? NeutralToneMapping : ACESFilmicToneMapping; renderer.toneMappingExposure = 1; renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(input.pixelRatio, phone ? 1.5 : 1.75)); renderer.setSize(input.width, input.height, false);
 
   const owned: { dispose: () => void }[] = [renderer];
   const scene = new Scene(); scene.background = null;
-  const env = lightTent(new Vector3().subVectors(input.camera.position, new Box3().setFromObject(input.root).getCenter(new Vector3())).normalize()); owned.push(env);
+  let loose = true;   // no metal in the picture: a loose stone
+  input.root.traverseVisible(o => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if ((o as Mesh).isMesh && m && !Array.isArray(m) && (m.metalness ?? 0) > 0.5) loose = false; });
+  const env = lightTent(new Vector3().subVectors(input.camera.position, new Box3().setFromObject(input.root).getCenter(new Vector3())).normalize(), loose); owned.push(env);
   scene.environment = env; scene.environmentIntensity = 1;
 
   const swap = new Map<Material, Material>();
   const make = <T extends Material>(m: T) => { owned.push(m); return m; };
   const ground = make(new MeshStandardMaterial({ color: '#222222', roughness: 1 })); (ground as unknown as { matte: boolean }).matte = true;
-  const stone = (body: Color, clear: boolean, size: number) => make(new MeshPhysicalMaterial({
-    color: clear ? new Color('#ffffff') : body.clone(), metalness: 0, roughness: 0, transmission: 1, ior: clear ? 2.417 : 1.77, specularIntensity: 1,
-    thickness: size, attenuationColor: clear ? new Color('#ffffff') : body.clone(), attenuationDistance: clear ? Infinity : Math.max(size * 1e-3, size * 0.9),
+  const stone = (body: Color, clear: boolean, size: number, ior = clear ? 2.417 : 1.77, depth = size * 0.9) => make(new MeshPhysicalMaterial({
+    color: new Color('#ffffff'), metalness: 0, roughness: 0, transmission: 1, ior, specularIntensity: 1,
+    thickness: size, attenuationColor: clear ? new Color('#ffffff') : body.clone(), attenuationDistance: clear ? Infinity : Math.max(size * 1e-3, depth),
   }));
 
   const swapLater: Mesh[] = [], hide: Object3D[] = [];
@@ -156,7 +168,7 @@ async function developStill(input: StillInput, onProgress: (f: number) => void):
     if ((m as MeshStandardMaterial).isMeshStandardMaterial) {
       // metal, lining and the rest as they are, without the live view's own environment maps (the tent lights them here)
       if (!swap.has(m)) { const c = make(m.clone()) as MeshStandardMaterial; c.envMap = null; c.onBeforeCompile = () => {};
-        if (c.metalness >= 0.9) c.envMapIntensity = 1; swap.set(m, c); }
+        if (c.metalness >= 0.9) { c.envMapIntensity = 1; c.roughness = Math.max(c.roughness, 0.14); } /* a hand polish: soft bands, not a mirror showing the studio's cards */ swap.set(m, c); }
       mesh.material = swap.get(m)!;
     } else hide.push(mesh);   // a live-view-only surface (a shadow catcher, a glow, a backdrop): not in the photograph
   };
@@ -169,12 +181,13 @@ async function developStill(input: StillInput, onProgress: (f: number) => void):
     const mesh = o as Mesh; if (!mesh.isMesh || !mesh.visible) return;
     if (Array.isArray(mesh.material)) { hide.push(mesh); return; }
     const m = mesh.material as Material & { name: string; color?: Color };
+    if (/watch crystal/i.test(m.name)) { hide.push(mesh); return; }   // the glass over a dial: clear, and named sapphire
     mesh.geometry.computeBoundingBox();
     if (isStone(mesh, m)) {
       const body = bodyOf(mesh, m);
       const hsl = body.getHSL({ h: 0, s: 0, l: 0 }), clear = hsl.s < 0.18 && hsl.l > 0.5;
       const flat = faceted(mesh.geometry); flat.computeBoundingBox(); const sz = flat.boundingBox!.getSize(new Vector3());
-      const s = mesh.getWorldScale(new Vector3()).x, size = Math.min(sz.x, sz.y, sz.z) * s, mat = stone(body, clear, size);
+      const s = mesh.getWorldScale(new Vector3()).x, size = Math.min(sz.x, sz.y, sz.z) * s, own = /studio volume/.test(m.name) ? m as unknown as MeshPhysicalMaterial : null, mat = stone(body, clear, size, own?.ior, own?.attenuationDistance);
       let geo = flat;
       if ((mesh as InstancedMesh).isInstancedMesh) {   // the light tracer takes no instances: each pavé stone becomes real geometry
         const inst = mesh as InstancedMesh, parts: BufferGeometry[] = [], M = new Matrix4();
@@ -214,7 +227,7 @@ async function developStill(input: StillInput, onProgress: (f: number) => void):
   const view = new Vector3().subVectors(input.camera.position, centre).normalize(), right = new Vector3().crossVectors(view, new Vector3(0, 1, 0)).normalize();
   const at = (side: number, up: number, toward: number) => centre.clone().addScaledVector(right, side * R).addScaledVector(new Vector3(0, 1, 0), up * R).addScaledVector(view, toward * R);
   const area = (color: string, intensity: number, w: number, h: number, p: Vector3) => {
-    const l = new RectAreaLight(color, intensity, w * R, h * R); l.position.copy(p); l.lookAt(centre); scene.add(l); };
+    const l = new RectAreaLight(color, intensity * (loose ? 0.5 : 1), w * R, h * R); l.position.copy(p); l.lookAt(centre); scene.add(l); };
   area('#fff4ea', 2.6, 2.1, 1.45, at(-1.7, 2.5, 2.1));
   area('#eef3ff', 0.6, 1.2, 2.1, at(2.5, 1.05, 1.45));
   area('#ffffff', 2, 2.1, 0.65, at(1.3, 1.7, -2.3));
@@ -274,5 +287,5 @@ export async function traceCollection(input: TraceInput, onProgress: (f: number)
 
 /** Develop a single piece (or a loose stone) from a live viewer's own scene: its jewellery only, lit by the tent. */
 export function traceScene(input: { scene: Object3D; camera: PerspectiveCamera; width: number; height: number; pixelRatio: number }, onProgress: (f: number) => void): Promise<Trace> {
-  return developStill({ root: input.scene, camera: input.camera, width: input.width, height: input.height, pixelRatio: input.pixelRatio }, onProgress);
+  return developStill({ root: input.scene, camera: input.camera, width: input.width, height: input.height, pixelRatio: input.pixelRatio, neutral: true }, onProgress);
 }

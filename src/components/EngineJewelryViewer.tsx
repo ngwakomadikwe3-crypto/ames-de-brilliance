@@ -36,6 +36,7 @@ type ViewerProps = {
   paused?: boolean;
   chatGestures?: boolean;
   opticsProfile?: JewelryOpticsProfile;
+  /** open the piece as large as its stage allows, whatever its shape (accessories) */ fit?: boolean;
   /** 'photo' or 'studio' finish; by default mounted pieces take the photographic finish (PHOTO_FINISH). */
   finish?: 'photo' | 'studio';
   resetToken?: number;
@@ -72,7 +73,7 @@ function SelectedViewer({
   posterZoom,
   alt,
   style,
-  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, opticsProfile = "soft-studio", autoLoad = false, finish, staged,
+  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, opticsProfile = "soft-studio", autoLoad = false, finish, staged, fit = false,
 }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -239,6 +240,18 @@ function SelectedViewer({
     }, 900);
     return () => { live = false; clearTimeout(t); stop?.(); };
   }, [photo, shownSrc]);
+  // zooming that lands on the piece, a double tap or the magnifier to look close (lib/look-closer)
+  const closer = useRef<import('../lib/look-closer').Closer | null>(null), [close, setClose] = useState(false);
+  useEffect(() => {
+    if (state !== 'ready') return;
+    let live = true;
+    void Promise.all([import('@react-three/fiber'), import('../lib/look-closer')]).then(([{ _roots }, { lookCloser }]) => {
+      const canvas = host.current?.querySelector('canvas'), st = canvas ? _roots.get(canvas)?.store.getState() : undefined;
+      if (!live || !canvas || !st?.controls || !(st.camera as { isPerspectiveCamera?: boolean }).isPerspectiveCamera) return;
+      closer.current = lookCloser({ scene: st.scene, camera: st.camera as import('three').PerspectiveCamera, controls: st.controls as unknown as import('../lib/look-closer').LiveView['controls'], canvas, invalidate: () => st.invalidate() }, { fit, onChange: c => { if (live) setClose(c); } });
+    }).catch(() => { /* the viewer's own zoom stays */ });
+    return () => { live = false; closer.current?.dispose(); closer.current = null; setClose(false); };
+  }, [state, shownSrc, fit, zoom]);
   const modelUrl = attempt && !src.startsWith('blob:') ? `${src}${src.includes('?') ? '&' : '?'}ames_retry=${attempt}` : src;
   const showPoster = poster && !posterFailed && state !== 'ready';
   return (
@@ -271,6 +284,9 @@ function SelectedViewer({
         {photo ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M12 12l9-4M12 12v9M12 12L3 8"/></svg>
           : <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>}
       </button>}
+      {state==='ready' && !photo && <button type="button" aria-label={close ? 'See the whole piece' : 'Look closer'} aria-pressed={close} onClick={()=>closer.current?.toggle()} data-viewer-closer
+        className="absolute right-[60px] top-[60px] z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d={close ? 'M20 20l-4.8-4.8M8 10.5h5' : 'M20 20l-4.8-4.8M8 10.5h5M10.5 8v5'}/></svg></button>}
       {state==='ready' && photo && developed !== null && developed < 1 && <span role="status" data-viewer-developing className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/70 px-3 py-1 text-[11px] text-white backdrop-blur-md">
         {developed === 0 ? 'Setting the lights…' : `Developing the photograph ${Math.round(developed * 100)}%`}</span>}
       {state==='ready' && (!reducedMotion&&turntableEnabled!==false || bracelet || openable) && <>

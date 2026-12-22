@@ -8,8 +8,8 @@
 // before it would ever drop frames further. Any failure hands back to the stills (onFallback): never a broken view.
 import { useEffect, useRef, useState } from 'react';
 import {
-  ACESFilmicToneMapping, Box3, ShadowMaterial, SpotLight, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
-  PCFSoftShadowMap, PerspectiveCamera, Raycaster, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D, type ShaderMaterial,
+  ACESFilmicToneMapping, Box3, ShadowMaterial, SpotLight, Color, DirectionalLight, Group, HalfFloatType, HemisphereLight, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
+  PCFSoftShadowMap, PerspectiveCamera, Raycaster, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, WebGLRenderer, type Material, type Object3D, type ShaderMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -17,7 +17,6 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Vector2 } from 'three';
 import { dress, STONE_COLOURS } from '../lib/ar/jewel-dress';
@@ -336,10 +335,12 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
 
     // performance governor: hold 30 fps by thinning the pavé first, then the pixel ratio
     let avg = 16, level = 0, checkAt = performance.now() + 2500, last = performance.now();
+    // development only: keep every effect on, so a slow test machine sees what a customer's graphics card draws
+    const fullQuality = process.env.NODE_ENV === 'development' && (() => { try { return localStorage.getItem('ames-qa-full-quality') === '1'; } catch { return false; } })();
     const govern = (now: number) => {
       avg += ((now - last) - avg) * 0.05; last = now;
       if (now < checkAt) return; checkAt = now + 2000;
-      if (avg > 34 && level < 4) {
+      if (avg > 34 && level < 4 && !fullQuality) {
         level++; ao.enabled = false;
         const keep = [1, 0.6, 0.4, 0.25, 0.25][level];
         for (const item of loaded.values()) for (const p of item.pave) p.mesh.count = Math.max(1, Math.round(p.full * keep));
@@ -347,16 +348,16 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         if (level === 4) renderer.setPixelRatio(1);
       }
     };
-    // Glints: the brightest facet flashes bloom a little, as stones sparkle in a photograph; the first thing given up
-    // on a slow phone (the governor below).
-    const composer = new EffectComposer(renderer); disposables.push(composer);
+    // No glow pass (owner, 22 Dec 2026: "why is it sparkling like this?"): a glow cannot tell a diamond from the lettering,
+    // the hinges or polished metal, and lit them all. The stones' own shader makes their flashes. Four samples a pixel, so
+    // a fine chain and small stones draw as clean lines, not white dots.
+    const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 })); disposables.push(composer);
     composer.addPass(new RenderPass(scene, camera));
     // Contact shadows (ambient occlusion): where velvet meets velvet, a piece meets its stand, the tray meets its walls,
     // the soft dark a photograph has. The first thing a slow device gives up (the governor).
     const ao = new GTAOPass(scene, camera, 512, 512);
     ao.updateGtaoMaterial({ radius: 16, distanceExponent: 1.3, thickness: 8, scale: 1, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 });
     composer.addPass(ao);
-    const glint = new UnrealBloomPass(new Vector2(256, 256), 0.42, 0.3, 0.86); composer.addPass(glint);
     composer.addPass(new OutputPass());
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
