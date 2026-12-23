@@ -16,7 +16,7 @@ test('every choice of every ring opens its own model, with metal and stones', ()
 });
 test('claws are drawn to fine tips, heads follow the band, signets are one form', () => {
   const p = read('scripts/blender/order/ames_order/pieces.py');
-  assert.match(p, /def set_head\(/); assert.match(p, /def signet_body\(/); assert.match(p, /the heads follow the band/);
+  assert.match(p, /def ring_head\(/); assert.match(p, /def signet_body\(/); assert.match(p, /the heads follow the band/);
 });
 test('a stone seen from above keeps its facets and its colour', () => {
   assert.match(read('package.json'), /prepare-table-light\.mjs && node scripts\/iced-watch\/clear-dial\.mjs/);
@@ -25,4 +25,12 @@ test('a stone seen from above keeps its facets and its colour', () => {
 });
 test('a device fetches rebuilt pieces afresh, once', () => {
   const m = read('src/middleware.ts'); assert.match(m, /Clear-Site-Data/); assert.match(m, /ames_pieces"\)\?\.value !== PIECES/);
+});
+test('the ring a workshop casts is the ring in the shop, and carries its own weight', () => {
+  const p = read('scripts/blender/order/ames_order/pieces.py');
+  assert.match(p, /def signet_body\(/); assert.ok(!/def set_head\(|def head_height\(/.test(p), 'one shape for both, not two');
+  const weight = url => glb('public' + url).nodes.map(n => n.extras?.ames_design?.weight_g).filter(Boolean)[0];
+  for (const url of Object.values(variants.R5.files)) { const w = weight(url); assert.ok(w > 11 && w < 14.5, `${url} ${w} g`); }   // the old drum shape weighed 19 to 21 g
+  for (const f of ['moderns', 'generations', 'young_and_golden']) for (const [code, v] of Object.entries(JSON.parse(read(`scripts/blender/order/${f}-report.json`))))
+    if (['K4', 'K5', 'S4', 'S5', 'R12', 'R13', 'K12'].includes(code)) assert.equal(weight(v.glb), v.weight_g, code);
 });

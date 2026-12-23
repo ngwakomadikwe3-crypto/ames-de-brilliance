@@ -7,7 +7,7 @@
  },
  "R12": {
   "glb": "/atelier/designs/R12/R12-night-sky-ring.glb",
-  "weight_g": 18.62,
+  "weight_g": 18.46,
   "stones": 29,
   "notes": [
    "Star 1: flush set, table 0.08 mm under the surface",
@@ -39,7 +39,7 @@
  },
  "R13": {
   "glb": "/atelier/designs/R13/R13-cluster-ring.glb",
-  "weight_g": 11.81,
+  "weight_g": 10.22,
   "stones": 7,
   "notes": [
    "23 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"

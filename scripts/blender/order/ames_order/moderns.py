@@ -147,7 +147,9 @@ def night_sky(b):
     over the gold round it, thinning out down the shoulders like stars."""
     r_top = swelling_shank(b, (3.6, 12.4), (1.8, 3.7), 1.5)
     st = b.spec['stone']; _, pav, _ = _probe(st)
-    R = bezel_at(b, st, Matrix.Translation((0, 0, r_top - pav + 0.1)), 'Centre stone', foot=0.0, wall=1.05)
+    R = bezel_at(b, st, Matrix.Translation((0, 0, r_top - pav + 0.1)), 'Centre stone', foot=0.0, wall=.75)
+    if not b.spec.get('render'):                       # the stars are placed by the finished collar, so the casting has the same sky
+        R += min(.55, .3 + .05 * float(st.get('size', 3.0))) - .75
     rnd, stars = random.Random(7), []
     for size, want in ((2.3, 6), (1.8, 10), (1.3, 22)):
         for _ in range(4000):
@@ -173,7 +175,7 @@ def cluster(b):
     # against the others', so the stones nest with no gaps between them
     nest = [('Centre stone', 'OVAL', 8.0, None, 35), ('Side stone 1', 'EMERALD', 5.0, (150, 178), -14), ('Side stone 2', 'ROUND', 4.4, (330, 355), 0),
             ('Side stone 3', 'ROUND', 3.6, (200, 290), 0), ('Side stone 4', 'ROUND', 3.2, (-20, 115), 0), ('Side stone 5', 'ROUND', 2.6, (0, 359), 0), ('Side stone 6', 'ROUND', 2.2, (0, 359), 0)]
-    placed = []; fin = bool(b.spec.get('render')); near = 1.06 if fin else 1.5   # finished: thinner collars, closer stones
+    placed = []; fin = bool(b.spec.get('render')); near = 1.06   # neighbouring collars run into each other
     import bpy
     for name, cut, size, arc, deg in nest:
         wide = size * .75 if cut == 'OVAL' else None; st = {'cut': cut, 'stone': 'DIAMOND', 'size': size, 'width': wide}; g = jc.gem(cut, 'DIAMOND', size, wide); hull = _hull([(v.co.x * g.scale.x, v.co.y * g.scale.y) for v in g.data.vertices])
@@ -188,7 +190,7 @@ def cluster(b):
             _, x, y = best
         placed.append(translate(shape, x, y))
         M = Matrix.Translation((x, y, r_top + 2.1)) @ Matrix.Rotation(math.radians(deg), 4, 'Z')
-        wall_at(b, st, M, name, foot=3.2 if name == 'Centre stone' else (2.0 if fin else 2.5), wall=.55 if fin else .85, turn=False, slim=(.0 if name == 'Centre stone' else .45) if fin else .0,
+        wall_at(b, st, M, name, foot=3.2 if name == 'Centre stone' else 2.0, wall=.55 if fin else .85, turn=False, slim=(.0 if name == 'Centre stone' else .45),
                 floor=2.3 if name == 'Centre stone' else None)
     return b.combine()
 

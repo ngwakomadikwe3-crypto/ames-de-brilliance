@@ -33,13 +33,17 @@ This is the setting JewelCraft expects: in a metre-scale scene its prongs come o
 
 ### Render and manufacturing geometry
 
-As in RhinoArtisan 7, a piece can be built two ways from the same order:
+One order, one shape, in two states of work. The casting *is* the ring the app shows, before the bench has finished it:
 
-- **Manufacturing** (the default, what goes to the caster): claws straight and tall for the setter to fold over, no
-  bright-cut; every casting check must pass.
-- **Render** (`"render": true`, what the app shows): the piece as it leaves the setter: claws leaning in over the girdle
-  with domed tips, a slim round rail, bright-cut V-grooves along every pavé row and round every halo.
-  `order_to_app.py` builds the manufacturing version first and only exports the render version if it passed.
+- **Manufacturing** (the default, what goes to the caster): the claws stand straight up past the stone for the setter to
+  cut, fold and file; collars keep a full wall and a straight lip; halo rims are 0.15 mm fuller each side to polish back;
+  signet rims are eased inside. Nothing is bright-cut. Every casting check must pass.
+- **Render** (`"render": true`, what the app shows): the piece as it leaves the setter: fine claw tips over the girdle,
+  thinned collars, bright-cut grooves along every pavé row and round every halo.
+
+`cast_matches_app.py OUT_DIR [R1 R5 ...]` proves it for the rings: it builds both for every choice in the shop, runs the
+casting checks, reads the STL back, and fails if a stone sits anywhere else. With `--weights` it writes the casting's
+weight into each published model. Run it after any change to a ring's shape, and rebuild the published models too.
 
 ### Cathedral shoulders and pavé
 
@@ -213,6 +217,7 @@ caster will actually receive.
   `jc.py` (JewelCraft bridge), `geom.py` (mm profiles), `pieces.py` (templates), `checks.py`, `export.py`, `ui.py`
 - `order_build.py`, `order_batch.py`: command line
 - `specs/*.json`: one example per template; `orders-example.csv`: batch input
+- `cast_matches_app.py`: every ring in the shop, casting against finished; writes the weights
 - `test_order.py`: builds every example and fails unless all are ready for the caster
 - `ames_photo_studio.py` and `jewellery-tent-v2.hdr` (in the download, next to this folder): the studio photograph
 

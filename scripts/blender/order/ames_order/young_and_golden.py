@@ -56,14 +56,16 @@ def bezel_at(b, st, M, name, foot=1.0, wall=None):
     b.gems.append(g)
     a, bb = dims.x / 2, dims.y / 2
     fin = bool(b.spec.get('render'))
-    wall = (min(0.55, 0.3 + 0.05 * float(st.get('size', 3.0))) if fin else wall) or wall or r.bezel_wall   # finished: thinned as the setter pushes it over
-    lip = 0.2 if fin else r.bezel_lip_cast
+    ring = b.spec['piece'] in ('kids_ring', 'family_ring', 'night_sky', 'cluster') or (b.spec.get('motif') or {}).get('mount') == 'ring'   # the rings the audit rebuilt; every other piece keeps the cup it has in the app
+    wall = wall or r.bezel_wall if not ring else (min(0.55, 0.3 + 0.05 * float(st.get('size', 3.0))) if fin else wall) or wall or r.bezel_wall   # finished: thinned as the setter pushes it over
+    lip = (0.2 if ring else r.bezel_lip_set) if fin else r.bezel_lip_cast
     z0, z1 = -foot, girdle_z + lip
     R_out = bb + r.seat_clearance + wall
-    if fin:                                            # a small tulip cup with a fine burnished edge, not a length of tube
+    if ring:
+        # a small tulip cup, not a length of tube; cast with a full straight lip, finished with a fine burnished edge
         H = girdle_z - z0
         out = [(R_out * (0.66 + 0.34 * math.sin(math.pi / 2 * min(1.0, i / 10)) ** 1.1), z0 + (H - 0.2) * i / 10) for i in range(11)]
-        sec = [(bb * 0.42, z0)] + out + [(R_out, girdle_z), (R_out - 0.04, z1 - 0.08), (R_out - 0.12, z1), (bb * 0.42, z1)]
+        sec = [(bb * 0.42, z0)] + out + [(R_out, girdle_z), (R_out - (0.04 if fin else 0), z1 - 0.08), (R_out - (0.12 if fin else 0.08), z1), (bb * 0.42, z1)]
         _moved(geom.lathe(f'{name} bezel', b.c_parts, sec, n=96, rx_scale=a / bb), M)
     else:
         _moved(geom.band_ring(f'{name} bezel', b.c_parts, Vector((0, 0, 0)), bb * 0.42, R_out, z0, z1, rx_scale=a / bb, edge=0.25,

@@ -26,7 +26,7 @@
  },
  "K4": {
   "glb": "/atelier/designs/K4/K4-growing-ring.glb",
-  "weight_g": 2.97,
+  "weight_g": 3.0,
   "stones": 2,
   "notes": [
    "open bypass band: eases open about one size; not a sizing substitute for a growing child",
@@ -68,13 +68,13 @@
  },
  "S4": {
   "glb": "/atelier/designs/S4/S4-family-ring.glb",
-  "weight_g": 8.45,
+  "weight_g": 8.58,
   "stones": 5,
   "notes": []
  },
  "K5": {
   "glb": "/atelier/designs/K5/K5-first-signet.glb",
-  "weight_g": 9.05,
+  "weight_g": 4.71,
   "stones": 1,
   "notes": [
    "centre 2.5 mm diamond seated with its girdle at the face; the setter burnishes the edge over it"
@@ -112,7 +112,7 @@
  },
  "S5": {
   "glb": "/atelier/designs/S5/S5-gentlemans-signet.glb",
-  "weight_g": 25.92,
+  "weight_g": 13.81,
   "stones": 1,
   "notes": [
    "centre 3.5 mm diamond seated with its girdle at the face; the setter burnishes the edge over it"
