@@ -186,6 +186,35 @@ def sweep(name, coll, path, radius, closed=False, sides=32, caps=True, radius_up
     return mesh_object(name, verts, faces, coll)
 
 
+def taper_sweep(name, coll, path, side, up_r=None, up=None, sides=22, round_end=True):
+    """A forged-looking bar: the section (side x up_r, mm) changes along the path, and the end closes in a small dome
+    (a claw's tip) instead of a flat cut. side/up_r: one radius per path point."""
+    up_r = list(up_r or side); side = list(side); path = list(path)
+    if round_end:                                         # the dome: rings that shrink along a quarter circle
+        t = (path[-1] - path[-2]).normalized(); p, a, b = path[-1], side[-1], up_r[-1]
+        for k in range(1, 6):
+            q = math.pi / 2 * k / 6
+            path.append(p + t * (min(a, b) * math.sin(q))); side.append(a * math.cos(q)); up_r.append(b * math.cos(q))
+        path.append(p + t * min(a, b) * 0.995); side.append(a * 0.08); up_r.append(b * 0.08)
+    n = len(path); verts, faces = [], []; prev = None
+    for i, p in enumerate(path):
+        t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        if prev is None:
+            a = up.normalized() if up is not None and abs(t.dot(up.normalized())) < 0.95 else (Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0)))
+        else:
+            a = prev
+        nrm = (a - t * a.dot(t)).normalized(); prev = nrm; bi = t.cross(nrm)
+        for j in range(sides):
+            u = TAU * j / sides
+            verts.append(p + nrm * (math.cos(u) * up_r[i]) + bi * (math.sin(u) * side[i]))
+    for i in range(n - 1):
+        for j in range(sides):
+            j2 = (j + 1) % sides
+            faces.append((i * sides + j, i * sides + j2, (i + 1) * sides + j2, (i + 1) * sides + j))
+    faces.append(tuple(range(sides - 1, -1, -1))); faces.append(tuple((n - 1) * sides + j for j in range(sides)))
+    return mesh_object(name, verts, faces, coll)
+
+
 def circle_path(center, radius, normal=Vector((0, 0, 1)), n=160, rx=None, ry=None):
     normal = normal.normalized()
     a = Vector((1, 0, 0)) if abs(normal.x) < 0.9 else Vector((0, 1, 0))
@@ -219,6 +248,20 @@ def band_ring(name, coll, center, r_in, r_out, z0, z1, n=192, rx_scale=1.0, edge
             j2 = (j + 1) % m
             faces.append((i * m + j, i * m + j2, i2 * m + j2, i2 * m + j))
     return mesh_object(name, verts, faces, coll, smooth=True)
+
+
+def lathe(name, coll, section, n=160, rx_scale=1.0):
+    """A closed (r, z) outline turned round +Z."""
+    m = len(section); verts, faces = [], []
+    for i in range(n):
+        c, s = math.cos(TAU * i / n), math.sin(TAU * i / n)
+        verts += [Vector((c * r * rx_scale, s * r, z)) for r, z in section]
+    for i in range(n):
+        i2 = (i + 1) % n
+        for j in range(m):
+            j2 = (j + 1) % m
+            faces.append((i * m + j, i * m + j2, i2 * m + j2, i2 * m + j))
+    return mesh_object(name, verts, faces, coll)
 
 
 def frame_from(origin, z_axis, y_hint=Vector((0, 1, 0))):

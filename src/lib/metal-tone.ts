@@ -9,7 +9,7 @@ export type WhiteMetal = 'rhodium' | 'white-gold' | 'platinum';
 /** Reflectance (linear RGB), how much softer than the piece's own polish, and how strongly it mirrors the room. */
 export const WHITE_TONES: Record<WhiteMetal, { rgb: [number, number, number]; softer: number; env: number }> = {
   rhodium: { rgb: [0.93, 0.955, 1], softer: 0, env: 1.12 },
-  'white-gold': { rgb: [0.86, 0.765, 0.615], softer: 0.015, env: 1.04 },
+  'white-gold': { rgb: [0.88, 0.81, 0.68], softer: 0.015, env: 1.04 },
   platinum: { rgb: [0.5, 0.515, 0.54], softer: 0.075, env: 1.0 },
 };
 

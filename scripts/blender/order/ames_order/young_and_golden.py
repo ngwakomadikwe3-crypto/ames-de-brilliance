@@ -55,12 +55,19 @@ def bezel_at(b, st, M, name, foot=1.0, wall=None):
                matrix=M @ Matrix.Translation((0, 0, girdle_z)), collection=b.c_gems, name=name)
     b.gems.append(g)
     a, bb = dims.x / 2, dims.y / 2
-    wall = wall or r.bezel_wall
-    lip = r.bezel_lip_set if b.spec.get('render') else r.bezel_lip_cast
+    fin = bool(b.spec.get('render'))
+    wall = (min(0.55, 0.3 + 0.05 * float(st.get('size', 3.0))) if fin else wall) or wall or r.bezel_wall   # finished: thinned as the setter pushes it over
+    lip = 0.2 if fin else r.bezel_lip_cast
     z0, z1 = -foot, girdle_z + lip
     R_out = bb + r.seat_clearance + wall
-    _moved(geom.band_ring(f'{name} bezel', b.c_parts, Vector((0, 0, 0)), bb * 0.42, R_out, z0, z1, rx_scale=a / bb, edge=0.25,
-                          taper=min(0.5, wall * 0.5)), M)
+    if fin:                                            # a small tulip cup with a fine burnished edge, not a length of tube
+        H = girdle_z - z0
+        out = [(R_out * (0.66 + 0.34 * math.sin(math.pi / 2 * min(1.0, i / 10)) ** 1.1), z0 + (H - 0.2) * i / 10) for i in range(11)]
+        sec = [(bb * 0.42, z0)] + out + [(R_out, girdle_z), (R_out - 0.04, z1 - 0.08), (R_out - 0.12, z1), (bb * 0.42, z1)]
+        _moved(geom.lathe(f'{name} bezel', b.c_parts, sec, n=96, rx_scale=a / bb), M)
+    else:
+        _moved(geom.band_ring(f'{name} bezel', b.c_parts, Vector((0, 0, 0)), bb * 0.42, R_out, z0, z1, rx_scale=a / bb, edge=0.25,
+                              taper=min(0.5, wall * 0.5)), M)
     jc.cutters([g], r, hole=False, collection=b.c_cut, straight_top=True)
     seat = max(0.01 * dims.y, r.seat_clearance)
     op = geom.cylinder(f'{name} opening', b.c_cut, Vector((0, 0, girdle_z - 0.02)), Vector((0, 0, z1 + 1.0)), 2 * (bb + seat), sides=96)

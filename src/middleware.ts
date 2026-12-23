@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PASS_COOKIE, isOpenPath, readSiteInvite } from "./lib/site-invite";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
+const PIECES = "2026-12-23";   // the last rebuild of published pieces (the ring audit)
 
 async function verifySession(token: string): Promise<boolean> {
   if (!SESSION_SECRET || SESSION_SECRET.length < 32) return false;
@@ -98,7 +99,17 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/requests") ||
     pathname.startsWith("/api/traders");
 
-  if (!needsAuth) return NextResponse.next();
+  if (!needsAuth) {
+    const res = NextResponse.next();
+    // Rebuilt pieces keep their addresses, and a device keeps each picture and model for a day: the first page it opens
+    // after a rebuild tells it, once, to fetch them afresh. Raise PIECES when published models or photographs change.
+    const page = !pathname.startsWith("/api/") && !/\.[a-z0-9]+$/i.test(pathname) && request.headers.get("sec-fetch-dest") === "document";
+    if (page && request.cookies.get("ames_pieces")?.value !== PIECES) {
+      res.headers.set("Clear-Site-Data", '"cache"');
+      res.cookies.set("ames_pieces", PIECES, { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 365 });
+    }
+    return res;
+  }
 
   const token = getSessionCookie(request);
   if (token && (await verifySession(token))) {

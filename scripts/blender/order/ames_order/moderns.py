@@ -173,22 +173,22 @@ def cluster(b):
     # against the others', so the stones nest with no gaps between them
     nest = [('Centre stone', 'OVAL', 8.0, None, 35), ('Side stone 1', 'EMERALD', 5.0, (150, 178), -14), ('Side stone 2', 'ROUND', 4.4, (330, 355), 0),
             ('Side stone 3', 'ROUND', 3.6, (200, 290), 0), ('Side stone 4', 'ROUND', 3.2, (-20, 115), 0), ('Side stone 5', 'ROUND', 2.6, (0, 359), 0), ('Side stone 6', 'ROUND', 2.2, (0, 359), 0)]
-    placed = []
+    placed = []; fin = bool(b.spec.get('render')); near = 1.06 if fin else 1.5   # finished: thinner collars, closer stones
     import bpy
     for name, cut, size, arc, deg in nest:
-        st = {'cut': cut, 'stone': 'DIAMOND', 'size': size}; g = jc.gem(cut, 'DIAMOND', size); hull = _hull([(v.co.x * g.scale.x, v.co.y * g.scale.y) for v in g.data.vertices])
+        wide = size * .75 if cut == 'OVAL' else None; st = {'cut': cut, 'stone': 'DIAMOND', 'size': size, 'width': wide}; g = jc.gem(cut, 'DIAMOND', size, wide); hull = _hull([(v.co.x * g.scale.x, v.co.y * g.scale.y) for v in g.data.vertices])
         bpy.data.objects.remove(g); shape = rotate(Polygon(hull), deg, origin=(0, 0)); x = y = 0.0
         if placed:
             best = None
             for way in range(arc[0], arc[1] + 1, 3):
                 c, s_, d = math.cos(math.radians(way)), math.sin(math.radians(way)), 2.0
-                while min(translate(shape, c * d, s_ * d).distance(q) for q in placed) < 1.5:
+                while min(translate(shape, c * d, s_ * d).distance(q) for q in placed) < near:
                     d += .04
                 best = min(best or (99,), (d, c * d, s_ * d))
             _, x, y = best
         placed.append(translate(shape, x, y))
         M = Matrix.Translation((x, y, r_top + 2.1)) @ Matrix.Rotation(math.radians(deg), 4, 'Z')
-        wall_at(b, st, M, name, foot=3.2 if name == 'Centre stone' else 2.5, wall=.85, turn=False, slim=.0,
+        wall_at(b, st, M, name, foot=3.2 if name == 'Centre stone' else (2.0 if fin else 2.5), wall=.55 if fin else .85, turn=False, slim=(.0 if name == 'Centre stone' else .45) if fin else .0,
                 floor=2.3 if name == 'Centre stone' else None)
     return b.combine()
 

@@ -37,7 +37,8 @@ const stonesIn = f => {
 
 test('the number of stones the client picks is the number on the piece', () => {
   const want = { R1: { 'One stone': c => c === 1, 'With pavé shoulders': c => c >= 9 },
-                 R2: { 'Halo only': c => c >= 18, 'Halo and pavé shoulders': c => c >= 26 },
+                 R2: { 'Halo only': c => c >= 17,   // the halo hugs the stone since the ring audit: a smaller circle, one stone fewer
+                       'Halo and pavé shoulders': c => c >= 26 },
                  R4: { None: c => c === 0, Five: c => c === 5, Nine: c => c === 9 },
                  R5: { 'Centre and halo': c => c >= 12, 'Centre stone only': c => c === 1 },
                  R6: { 'One stone': c => c === 1, 'With pavé shoulders': c => c >= 9 },

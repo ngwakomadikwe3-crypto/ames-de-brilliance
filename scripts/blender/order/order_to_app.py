@@ -19,8 +19,13 @@ import ames_order  # noqa: E402
 CUTS = {'Round': 'ROUND', 'Oval': 'OVAL', 'Cushion': 'CUSHION', 'Princess': 'PRINCESS', 'Emerald': 'EMERALD', 'Pear': 'PEAR', 'Marquise': 'MARQUISE'}
 CUT_SIZE = {'ROUND': 6.5, 'OVAL': 8.0, 'CUSHION': 6.0, 'PRINCESS': 5.5, 'EMERALD': 7.0, 'PEAR': 8.0, 'MARQUISE': 10.0}   # ~1 ct each
 
+OVAL = 0.75
+
 def set_cut(spec, cut, scale=1.0):
     spec['stone']['cut'] = CUTS[cut]; spec['stone']['size'] = round(CUT_SIZE[CUTS[cut]] * scale, 2)
+    spec['stone'].pop('width', None)
+    if CUTS[cut] == 'OVAL':                # a true oval, 4:3 (1 ct is 8 x 6 mm); JewelCraft's own is nearly round
+        spec['stone']['width'] = round(spec['stone']['size'] * OVAL, 2)
 
 # code: (spec, slug, title, default choice, {option key: {choice: spec edit}})
 DESIGNS = {
@@ -63,8 +68,8 @@ DESIGNS = {
     }),
     'R8': ('toi_et_moi', 'toi-et-moi-ring', 'The Toi et Moi', {'pair': 'Round and round', 'count': 'Two stones'}, {
         'pair': {'Round and round': lambda s: s.update(toi_et_moi={'second': {'cut': 'ROUND', 'size': s['stone']['size']}}),
-                 'Oval and oval': lambda s: (set_cut(s, 'Oval', 0.8), s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': s['stone']['size']}})),
-                 'Round and oval': lambda s: s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': round(CUT_SIZE['OVAL'] * 0.8, 2)}})},
+                 'Oval and oval': lambda s: (set_cut(s, 'Oval', 0.8), s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': s['stone']['size'], 'width': s['stone']['width']}})),
+                 'Round and oval': lambda s: s.update(toi_et_moi={'second': {'cut': 'OVAL', 'size': round(CUT_SIZE['OVAL'] * 0.8, 2), 'width': round(CUT_SIZE['OVAL'] * 0.8 * OVAL, 2)}})},
         'count': {'Two stones': lambda s: None, 'With pavé shoulders': lambda s: (s.update(pave_shoulders=True, pave={'melee': 1.2, 'arc_deg': 210}), s['shank'].update(width=[2.6, 2.6], thickness=[1.7, 1.9]))},
     }),
     'R9': ('hidden_halo', 'hidden-halo-ring', 'The Hidden Halo', {'count': 'Hidden halo'}, {
@@ -165,7 +170,7 @@ for code, (spec_name, slug, title, default, axes) in DESIGNS.items():
         is_default = all(default.get(k) == c for k, c in zip(keys, combo))
         url = base if is_default else f'/atelier/designs/{code}/{code}-{slug}-' + '-'.join(c.lower().replace(' ', '').replace('é', 'e').replace('.', '').replace(',', '-') for c in combo) + '.glb'
         paved = code == 'R3' or (code == 'R6' and spec.get('pave_shoulders')) or spec.get('pave_shoulders') or (code == 'R4' and spec.get('row'))
-        tries = [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]] if paved else [None]   # pavé: nearby thicknesses
+        tries = [None, [1.7, 1.9], [1.75, 1.95], [1.9, 2.05]] if paved else [None, [1.55, 1.85], [1.6, 1.9]]   # nearby thicknesses
         for t in tries:
             attempt = copy.deepcopy(spec)
             if t:
