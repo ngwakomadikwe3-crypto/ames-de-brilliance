@@ -16,7 +16,7 @@ test('standard', () => {
 test('pictures', () => { for (const g of ['Mali-G57', 'Mali-G57 MC2', 'Mali-G52', 'Adreno (TM) 610', 'Adreno (TM) 619', 'PowerVR Rogue GE8320', 'Mali-T830']) assert.equal(levelOf(angle(g), A), 'photos', g); });
 test('the level decides what is offered', () => {
   const v = readFileSync('src/components/CollectionView.tsx', 'utf8'), j = readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), s = readFileSync('src/components/CollectionScene.tsx', 'utf8');
-  assert.match(v, /level === 'photos' \? 'Shown in pictures/); assert.match(v, /level === 'full' && <button type="button" onClick=\{\(\) => setTraced/); assert.match(j, /level==='full' && <button/); assert.match(s, /lighter \? 1\.5 : 2/);
+  assert.match(v, /level === 'photos' \? 'Shown in pictures/); assert.match(v, /level === 'full' && <button type="button" onClick=\{\(\) => setTraced/); assert.match(j, /level==='full' && <button/); assert.match(s, /lighter \? Math\.min\(1\.5, device\)/);
 });
 test('the shop is closed below the standard, a customer\'s own pages are not', async () => {
   const { isShopPath } = await import('../src/lib/phone-gate.ts');

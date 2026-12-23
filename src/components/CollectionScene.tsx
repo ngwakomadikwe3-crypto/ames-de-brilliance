@@ -153,8 +153,9 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const sparkles = new Set<Sparkle>();
     const plainStones = process.env.NODE_ENV === 'development' && (() => { try { return localStorage.getItem('ames-qa-plain-stones') === '1'; } catch { return false; } })();
     let lidFrom = 0;   // when the lid began to lift (0: still shut)
+    let awakeUntil = performance.now() + 1500; const wake = (ms = 400) => { awakeUntil = Math.max(awakeUntil, performance.now() + ms); };   // something changed: keep drawing a moment
     type Tint = { color: Color };
-    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: Tint[]; pave: { mesh: InstancedMesh; full: number }[]; stones: { m: Tint; own: string }[] }>();
+    const loaded = new Map<string, { root: Group; metals: MeshStandardMaterial[]; accents: Tint[]; stones: { m: Tint; own: string }[] }>();
 
     // live configuration: metal and accent colours, pieces in or out of the set
     const refresh = () => {
@@ -190,7 +191,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         // refraction inside its own facets, lit by a small jeweller's studio, so no stone shows the velvet through it.
         const gems = dress(piece, metalStudio.texture);
         const stones: { m: Tint; own: string }[] = [];
-        const metals: MeshStandardMaterial[] = [], accents: Tint[] = [], pave: { mesh: InstancedMesh; full: number }[] = [];
+        const metals: MeshStandardMaterial[] = [], accents: Tint[] = [];
         piece.traverse(o => {
           const mesh = o as Mesh; if (!mesh.isMesh) return;
           mesh.castShadow = true; mesh.receiveShadow = true;
@@ -201,14 +202,12 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
           if (gems.includes(was) && !spark) {   // a stone that is not a simple cut (or the development check): mirror facets
             was.transmission = 0; was.metalness = 1; was.roughness = 0; was.envMap = polish.texture; was.envMapIntensity = 2.6; was.flatShading = true; was.needsUpdate = true;
             stones.push({ m: was, own: '#' + was.color.getHexString() }); if (/accent/i.test(o.name) || /accent/i.test(was.name)) accents.push(was);
-            if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
             return;
           }
           if (spark) {
             spark.name = was.name; mesh.material = spark; sparkles.add(spark); mesh.castShadow = false;
             stones.push({ m: spark, own: '#' + was.color.getHexString() });
             if ((/accent/i.test(o.name) || /accent/i.test(was.name))) accents.push(spark);
-            if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
             return;
           }
           const m = mesh.material as MeshStandardMaterial;
@@ -223,7 +222,6 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
           }
           // accent stones: by contract their node or material name says "accent"
           if ((/accent/i.test(o.name) || /accent/i.test((m as Material).name)) && !accents.includes(m)) accents.push(m);
-          if ((o as InstancedMesh).isInstancedMesh) pave.push({ mesh: o as InstancedMesh, full: (o as InstancedMesh).count });
         });
         // real size in millimetres, each piece on its own stand in the case (closed, as a jeweller dresses a window)
         const scaled = new Group(); scaled.add(piece); scaled.updateMatrixWorld(true);
@@ -250,9 +248,9 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
         try { await renderer.compileAsync(root, camera, scene); } catch { /* compiled on first draw instead */ }
         if (disposed) return;
         table.add(root);
-        loaded.set(p.code, { root, metals, accents, pave, stones });
+        loaded.set(p.code, { root, metals, accents, stones });
         if (unclasped) dressTray();
-        refresh();
+        refresh(); wake();
       }
       if (!disposed && deviceLevel() !== 'full') easeSparkle(sparkles, 3);
       if (!disposed) {
@@ -299,7 +297,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     let traced: Trace | null = null, tracing = 0, frozen = false;
     const photograph = async (on: boolean) => {
       const run = ++tracing; traced?.stop(); traced = null;
-      if (!on) { frozen = false; camera.layers.set(0); developing.current?.(null); return; }
+      if (!on) { frozen = false; camera.layers.set(0); wake(); developing.current?.(null); return; }
       if (loaded.size < live.current.length || !lidFrom) return;   // not set out yet: called again once it is
       frozen = true; setFocus(null); targetYaw = yaw; targetPitch = pitch; targetDistance = distance;
       box.lid.rotation.x = -CASE.open; lidFrom = 1; table.updateMatrixWorld(true); camera.updateMatrixWorld(true);
@@ -311,7 +309,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
           f => { if (run === tracing) developing.current?.(f); });
         if (run !== tracing || disposed) { t.stop(); return; }
         traced = t; el.insertBefore(t.canvas, canvas.nextSibling);
-        silk.layers.enable(1); camera.layers.set(1);   // the live view: only the shadow under the photograph
+        silk.layers.enable(1); camera.layers.set(1); wake();   // the live view: only the shadow under the photograph
       } catch (e) {
         console.warn('AMES photograph could not be made', e);
         if (run === tracing) { frozen = false; camera.layers.set(0); developing.current?.(null); }
@@ -328,7 +326,7 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       },
       reset: () => { targetYaw = 0; targetPitch = PITCH; targetDistance = fitDistance; },
       settle: () => { yaw = targetYaw; pitch = targetPitch; distance = targetDistance; },
-      refresh, photograph: on => { void photograph(on); },
+      refresh: () => { refresh(); wake(); }, photograph: on => { void photograph(on); wake(); },
     };
     // Looking closer (owner, 21 Dec 2026: "whichever piece is hovered over maximises so it can be seen"): the piece under
     // the mouse, or the one a finger taps, draws the camera in to it; off every piece, or a second tap, eases back.
@@ -392,20 +390,19 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', moveP); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', wheel, { passive: false });
 
-    // performance governor: hold 30 fps by thinning the pavé first, then the pixel ratio
-    let avg = 16, level = 0, checkAt = performance.now() + 2500, last = performance.now();
-    // development only: keep every effect on, so a slow test machine sees what a customer's graphics card draws
+    // Quality never wears away (owner, 23 Dec 2026: "why do the stones and jewelry keep losing quality?"). A governor used
+    // to thin the pavé, then the sharpness, at any stutter, and never gave them back; and the case was drawn sixty times a
+    // second while nothing moved, which heats a phone until it stutters. Now: at rest, one frame at full quality and then
+    // quiet; in the hand, a lighter picture only if this device needs it; and no stone is ever left out.
+    let lightness = 0, avg = 16, calm = 0, movingSince = 0, last = 0, drawn = 0, settledAt = 0;
     const fullQuality = process.env.NODE_ENV === 'development' && (() => { try { return localStorage.getItem('ames-qa-full-quality') === '1'; } catch { return false; } })();
-    const govern = (now: number) => {
-      avg += ((now - last) - avg) * 0.05; last = now;
-      if (now < checkAt) return; checkAt = now + 2000;
-      if (avg > 34 && level < 4 && !fullQuality) {
-        level++; ao.enabled = false;
-        const keep = [1, 0.6, 0.4, 0.25, 0.25][level];
-        for (const item of loaded.values()) for (const p of item.pave) p.mesh.count = Math.max(1, Math.round(p.full * keep));
-        if (level === 3) easeSparkle(sparkles, 2);   // fewer reflections inside each stone
-        if (level === 4) renderer.setPixelRatio(1);
-      }
+    const govern = (now: number) => {   // measured only while it is really turning: loading, a hidden page and rest say nothing about the device
+      const gap = now - last; last = now;
+      if (!movingSince) { movingSince = now; avg = 16; calm = 0; return; }
+      if (gap > 600 || now - movingSince < 500) return;
+      avg += (gap - avg) * 0.08;
+      if (avg > 34 && lightness < 2 && !fullQuality) { lightness++; avg = 20; movingSince = now; }
+      else if (avg < 19 && lightness) { if (++calm > 240) { lightness--; calm = 0; movingSince = now; } } else calm = 0;
     };
     // No glow pass (owner, 22 Dec 2026: "why is it sparkling like this?"): a glow cannot tell a diamond from the lettering,
     // the hinges or polished metal, and lit them all. The stones' own shader makes their flashes. Four samples a pixel, so
@@ -413,28 +410,39 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
     const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 })); disposables.push(composer);
     composer.addPass(new RenderPass(scene, camera));
     // Contact shadows (ambient occlusion): where velvet meets velvet, a piece meets its stand, the tray meets its walls,
-    // the soft dark a photograph has. The first thing a slow device gives up (the governor).
+    // the soft dark a photograph has. A slow device goes without it only while the case is turning.
     const ao = new GTAOPass(scene, camera, 512, 512);
     ao.updateGtaoMaterial({ radius: 16, distanceExponent: 1.3, thickness: 8, scale: 1, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 });
     composer.addPass(ao);
     const lighter = deviceLevel() !== 'full'; if (lighter) ao.enabled = false;   // a mid-range phone starts where it runs well (docs/supported-phones.md)
     composer.addPass(new OutputPass());
+    let sharpness = 0;
+    const draw = (moving: boolean) => {
+      const light = moving ? lightness : 0, device = devicePixelRatio || 1;
+      const want = lighter ? Math.min(1.5, device) : !moving ? Math.min(2.5, Math.max(1.5, device)) : Math.min(light === 2 ? 1.25 : light ? 1.5 : 2, device);
+      if (want !== sharpness) {
+        sharpness = want; renderer.setPixelRatio(want); renderer.setSize(el.clientWidth, el.clientHeight, false);
+        composer.setPixelRatio(want); composer.setSize(el.clientWidth, el.clientHeight);
+        if (process.env.NODE_ENV === 'development') el.dataset.sharpness = `${want}`;   // for the browser checks
+      }
+      ao.enabled = !lighter && !light;
+      composer.render(); drawn = performance.now();
+    };
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-      renderer.setPixelRatio(level >= 4 ? 1 : Math.min(lighter ? 1.5 : 2, devicePixelRatio)); renderer.setSize(w, h, false);
-      composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       // wide enough for the case, and tall enough for the open lid on a wide, short screen
       const halfH = Math.tan((camera.fov * Math.PI) / 360), next = Math.max(470, SET_RADIUS / (halfH * camera.aspect), (unclasped ? 216 : SET_HALF_HEIGHT) / halfH);
       if (targetDistance === fitDistance) { targetDistance = next; if (distance === fitDistance) distance = next; }
       fitDistance = next; lookY = unclasped ? 112 : camera.aspect > 1.2 ? 136 : 112;
+      sharpness = 0; draw(false); wake();   // sized and drawn again at once, so it is never stretched or blank
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
+    let lastEye = 0;
     const loop = (now: number) => {
       if (disposed) return; frame = requestAnimationFrame(loop);
       if (document.hidden) return;
-      govern(now);
-      if (frozen) { if (level >= 2) renderer.render(scene, camera); else composer.render(); return; }   // held still under the photograph
+      if (frozen) { movingSince = 0; if (now < awakeUntil || now - drawn > 1000) draw(false); return; }   // held still under the photograph, which needs the graphics chip itself
       // The case moves only when it is moved (owner, 23 Dec 2026: "floats uncontrollably"): no sway, and no camera that follows the mouse.
       const step = Math.min(0.1, (now - drawnAt) / 1000); drawnAt = now; const eased = (rate: number) => 1 - Math.exp(-rate * step);   // the same on a slow phone and a fast screen
       // the lid lifts once the set is in (shut until then; at once for reduced motion), or after six seconds at most
@@ -453,7 +461,13 @@ export default function CollectionScene({ pieces, onFallback, onReady, unclasped
       look.lerp(aim, eased(7));
       const near = focus ? Math.min(fitDistance * 0.62, Math.max(150, focus.size * 3.2)) : distance, d = distance + (near - distance) * focusMix;
       camera.position.set(look.x, look.y + Math.sin(pitch) * d, look.z + Math.cos(pitch) * d); camera.lookAt(look);
-      if (level >= 2) renderer.render(scene, camera); else composer.render();
+      const eye = camera.position.x + camera.position.y * 3 + camera.position.z * 7 + look.x * 11 + look.y * 13 + yaw * 400 + box.lid.rotation.x * 300;
+      const moving = Math.abs(eye - lastEye) > 0.02 || pointers.size > 0; lastEye = eye;
+      if (moving) { govern(now); settledAt = now + 160; draw(true); return; }
+      movingSince = 0;
+      if (now < settledAt) return;
+      // at rest: the full picture once, again while something is arriving or changing, and now and then in case
+      if (settledAt || now < awakeUntil || loaded.size < live.current.length || now - drawn > 1500) { settledAt = 0; draw(false); }
     };
     frame = requestAnimationFrame(loop);
     return () => {
