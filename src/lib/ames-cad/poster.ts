@@ -9,7 +9,7 @@ const VIEWS: Record<Category, [number, number]> = { ring: [30, 58], earrings: [8
 
 // Use the same closed-volume ray tracing as the interactive viewer. Poster sparkle
 // must follow the actual facets rather than a random normal-based approximation.
-import { createPhysicalStudioGem } from '../../../node_modules/ames-engine/src/engine/materials/PhysicalStudioGem';
+import { createPhysicalStudioGem, isRealGem } from '../../../node_modules/ames-engine/src/engine/materials/PhysicalStudioGem';
 import { createStripStudioEnvironment } from '../../../node_modules/ames-engine/src/engine/renderer/createStripStudioEnvironment';
 
 export async function renderPoster(glb: Uint8Array, category: Category, size = 900, view?: [number, number]): Promise<Blob> {
@@ -22,7 +22,7 @@ export async function renderPoster(glb: Uint8Array, category: Category, size = 9
     renderer.setSize(size, size, false); renderer.toneMapping = NeutralToneMapping; renderer.setClearColor(0x000000, 0);
     const hdr = await new HDRLoader().loadAsync('/ames-engine/environments/jewellery-tent-v3.hdr'); hdr.mapping = EquirectangularReflectionMapping;
     const pmrem = new PMREMGenerator(renderer), envMap = pmrem.fromEquirectangular(hdr).texture, scene = new Scene(); scene.environment = envMap;
-    const metalStudio = createStripStudioEnvironment(renderer), diamondStudio = createStripStudioEnvironment(renderer, 0.12);
+    const metalStudio = createStripStudioEnvironment(renderer), diamondStudio = createStripStudioEnvironment(renderer, 0, 'real');
     dispose.push(() => hdr.dispose(), () => envMap.dispose(), () => pmrem.dispose(), () => metalStudio.dispose(), () => diamondStudio.dispose());
     const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(glb.slice().buffer, '');
     const root = gltf.scene, pivot = new Group(); pivot.add(root); scene.add(pivot); root.updateMatrixWorld(true);
@@ -71,7 +71,7 @@ export async function renderPoster(glb: Uint8Array, category: Category, size = 9
     for (const mesh of volumeMeshes) {
       const id = String(mesh.userData.ames_gemstone_id || 'stone-diamond');
       const material = createPhysicalStudioGem(mesh.geometry, id, mesh.material as MeshPhysicalMaterial,
-        id.includes('diamond') ? diamondStudio.texture : envMap, hdr, mesh.getWorldScale(new Vector3()).y, mesh.userData.ames_pave === true);
+        isRealGem(id) ? diamondStudio.texture : envMap, hdr, mesh.getWorldScale(new Vector3()).y, mesh.userData.ames_pave === true);
       mesh.material = material;
       dispose.push(() => material.dispose(), () => mesh.geometry.dispose());
     }

@@ -3,7 +3,7 @@
 // cut stone its black-and-white contrast, fire on diamonds), lit by the camera's own HDR room. Applied to the
 // piece's hero stones (centre stones, drops, links); the pavé keeps its instanced stones.
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3, type Mesh, type MeshPhysicalMaterial, type Object3D, type Texture } from 'three';
-import { createPhysicalStudioGem } from '../../../node_modules/ames-engine/src/engine/materials/PhysicalStudioGem';
+import { createPhysicalStudioGem, isRealGem } from '../../../node_modules/ames-engine/src/engine/materials/PhysicalStudioGem';
 import { createStripStudioEnvironment } from '../../../node_modules/ames-engine/src/engine/renderer/createStripStudioEnvironment';
 import type { WebGLRenderer } from 'three';
 
@@ -14,7 +14,7 @@ import type { WebGLRenderer } from 'three';
  * room's own light, so the piece still sits in the customer's room.
  */
 export async function stoneLight(renderer: WebGLRenderer) {
-  const tent = createStripStudioEnvironment(renderer, 0.12, 'gem'), metal = createStripStudioEnvironment(renderer, 0.3, 'metal');
+  const tent = createStripStudioEnvironment(renderer, 0, 'real'), metal = createStripStudioEnvironment(renderer, 0.3, 'metal');
   const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
   const radiance = await new HDRLoader().loadAsync('/ames-engine/environments/jewellery-tent-v3.hdr');
   const { EquirectangularReflectionMapping } = await import('three');
@@ -59,15 +59,15 @@ export function realGems(piece: Object3D, environment: Texture, radiance: Textur
     mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.updateMatrixWorld(true);
     const id = String(mesh.userData.ames_gemstone_id);
-    const material = createPhysicalStudioGem(geometry, id, mesh.material as MeshPhysicalMaterial, environment, radiance, mesh.getWorldScale(new Vector3()).y);
+    const material = createPhysicalStudioGem(geometry, id, mesh.material as MeshPhysicalMaterial, isRealGem(id) ? environment : metalEnvironment ?? environment, radiance, mesh.getWorldScale(new Vector3()).y);
     mesh.material = material; materials.push(material);
   }
   // polished metal: the photographer's tent too (bright and dark bands that show a polished surface's shape);
   // the room's key light still colours it
   if (metalEnvironment) piece.traverse(o => { const m = o as Mesh; if (!m.isMesh || m.userData?.ames_gemstone_id) return;
     const mat = m.material as MeshPhysicalMaterial; if (mat && mat.metalness > 0.5) { mat.envMap = metalEnvironment; mat.envMapIntensity = 1.1; mat.needsUpdate = true; } });
-  // the small pavé stones (instanced) take the same tent
-  piece.traverse(o => { const m = o as Mesh & { isInstancedMesh?: boolean }; if (m.isInstancedMesh) { const mat = m.material as MeshPhysicalMaterial; if (mat && 'envMap' in mat) { mat.envMap = environment; mat.needsUpdate = true; } } });
+  // the small pavé stones (instanced) take the light tent the metal has
+  piece.traverse(o => { const m = o as Mesh & { isInstancedMesh?: boolean }; if (m.isInstancedMesh) { const mat = m.material as MeshPhysicalMaterial; if (mat && 'envMap' in mat) { mat.envMap = metalEnvironment ?? environment; mat.needsUpdate = true; } } });
   return {
     materials,
     setEnvironment(env) { for (const m of materials) { m.envMap = env; } },

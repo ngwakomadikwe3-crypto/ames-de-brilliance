@@ -19,7 +19,7 @@ test('the live viewer carries the studio finish', () => {
   assert.ok(model.includes('METAL_STRIP_ROUGHNESS=.035') && model.includes('/*ames satin cap*/') && model.includes('/*ames brushed watch*/p.envMap=studio.metal;'), 'polish and brushed watch metal');
   assert.ok(model.includes('p.roughness=brushed ? .34 : .078;'), 'the watch satin stays light (prepare-watch-satin, 7d5aa21)');
   const scene = engine('renderer/PhysicalStudioScene.tsx');
-  assert.ok(scene.includes("import { StudioBloom } from './StudioBloom'") && (scene.includes('{!phone && <StudioBloom/>}') || /\{!phone && !\(typeof window!=='undefined' && new URLSearchParams\(window\.location\.search\)\.get\('glow'\)==='0'\) \/\* amesGlowParam \*\/ && <StudioBloom\/>\}/.test(scene)), 'the studio pass, phones excepted (only ?glow=0, used by the tile capture, leaves it out)');
+  assert.ok(scene.includes("import { StudioBloom } from './StudioBloom'") && scene.includes("get('glow')==='0') /* amesGlowParam */ && <StudioBloom phone={phone}/>}") && !scene.includes('{!phone'), 'the studio pass, phones included since 23 Dec 2026 (only ?glow=0, used by the tile capture, leaves it out)');
 });
 
 test('the Cycles studio renders stones with real fire, unclamped, with lens glare', () => {

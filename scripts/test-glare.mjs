@@ -13,7 +13,7 @@ test('a dark lens port in the overhead light; the shine values stay as they were
   assert.ok(env.includes('0xfffaf2, 9, m => m.position.set(0, 9, 0))'), 'softbox at full');
   assert.ok(engine('renderer/PhysicalStudioScene.tsx').includes('STUDIO_EXPOSURE = 1.12'), 'exposure 1.12');
   assert.ok(engine('jewelry/PhysicalStudioModel.tsx').includes('whiteIntensity:1.5,'), 'white metal 1.5');
-  assert.ok(engine('materials/PhysicalStudioGem.ts').includes('/diamond/.test(id) ? amesDiamondLight : 1 },'), 'every diamond in the bright room');
+  assert.match(readFileSync('scripts/prepare-real-diamond.mjs', 'utf8'), /isRealGem\(id\)\?studio\.real/, 'every diamond in the dark room of a gem photograph (23 Dec 2026)');
   assert.ok(!/amesGlare \*\//.test(engine('renderer/PhysicalStudioScene.tsx') + engine('jewelry/PhysicalStudioModel.tsx') + engine('materials/PhysicalStudioGem.ts')), 'no dimming left');
 });
 
