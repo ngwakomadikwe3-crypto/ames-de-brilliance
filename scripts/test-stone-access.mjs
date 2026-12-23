@@ -25,11 +25,15 @@ test('inventory writes enforce staff role and reject cross-site requests',async(
 });
 test('inventory handlers reject writes before parsing bodies or touching storage; model reads remain available',async()=>{
  let calls=0;const denied={status:401};
- const db=new Proxy({}, {get:()=>async()=>{calls++;return []}});
- const dependencies={'next/server':{NextResponse},'@/lib/db':db,'@/lib/house-name':{currentName:value=>value},'@/lib/stone-auth':{stoneWriteGuard:()=>denied}};
+ const stones=[{id:'1',ref:'AMES-001',shape:'Oval',status:'Available',commission:5,trader_id:'t',price:9},{id:'2',ref:'AMES-002',status:'Sold'}];
+ const db=new Proxy({}, {get:()=>async()=>{calls++;return stones}});let role=null;
+ const dependencies={'next/server':{NextResponse},'@/lib/db':db,'@/lib/house-name':{currentName:value=>value},'@/lib/stone-auth':{stoneWriteGuard:()=>denied},'@/lib/staff-session':{getSessionRole:()=>role}};
  const inventory=await load('../src/app/api/stones/route.ts',dependencies);
  const approval=await load('../src/app/api/stones/approve/route.ts',dependencies);
  for(const handler of [inventory.POST,inventory.PATCH,approval.POST])assert.equal(await handler({}),denied);
  assert.equal(calls,0);
- assert.equal((await inventory.GET()).status,200);assert.equal(calls,1);
+ // a model sees what is available, never who sells it, its price or its commission; staff see it all
+ const get=()=>inventory.GET(new Request('http://localhost/api/stones')),seen=await get();assert.equal(seen.status,200);assert.equal(calls,1);
+ assert.equal(seen.body.length,1);for(const k of ['commission','trader_id','price'])assert.ok(!(k in seen.body[0]),k);
+ role='owner';assert.equal((await get()).body.length,2);
 });

@@ -8,6 +8,8 @@ import {
   DatabasesIndexType,
 } from "node-appwrite";
 
+import { currentName } from "./house-name";
+
 /* ── Environment ── */
 const ENDPOINT = process.env.APPWRITE_ENDPOINT!;
 const PROJECT_ID = process.env.APPWRITE_PROJECT_ID!;
@@ -32,7 +34,14 @@ export function getClient(): Client {
 
 export function getDb(): Databases {
   if (_databases) return _databases;
-  _databases = new Databases(getClient());
+  // everything read back from the database is shown under today's name, whichever page asks for it
+  const raw = new Databases(getClient());
+  _databases = new Proxy(raw, { get(target, key) {
+    const member = Reflect.get(target, key);
+    if (typeof member !== 'function') return member;
+    if (key !== 'listDocuments' && key !== 'getDocument') return member.bind(target);
+    return (...args: unknown[]) => (member as (...a: unknown[]) => Promise<unknown>).apply(target, args).then(currentName);
+  } });
   return _databases;
 }
 

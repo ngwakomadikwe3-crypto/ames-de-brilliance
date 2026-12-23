@@ -57,6 +57,9 @@ export interface CustomDesign {
 }
 
 const img = (code: DesignCode, view: string) => ((manifest as Record<string, Record<string, DesignImage | null>>)[code]?.[view] ?? null);
+/** A watch's numerals, its own first (src/lib/design-live.ts, DESIGNED_FACE). */
+const NUMERALS = (...order: string[]) => ({ key: 'numerals', label: 'Numerals', choices: order });
+const ROMAN_FIRST = NUMERALS('Roman numerals', 'Numbers', 'Markers', 'Digital'), NUMBERS_FIRST = NUMERALS('Numbers', 'Roman numerals', 'Markers', 'Digital'), MARKERS_FIRST = NUMERALS('Markers', 'Roman numerals', 'Numbers', 'Digital');
 export const METAL: DesignOption = { key: 'metal', label: 'Metal', choices: ['925 silver, rhodium plated', '18k white gold', '18k yellow gold', '18k rose gold', 'Platinum'] };
 /** A watch's leather strap colour, offered once Leather strap is chosen (the iced watch's colours, WatchStrap). */
 const LEATHER_COLOUR: DesignOption = { key: 'leather', label: 'Leather colour', choices: ['Cognac', 'Black', 'Espresso', 'Burgundy', 'Navy', 'Forest green'], when: { key: 'strap', value: 'Leather strap' } };
@@ -84,7 +87,7 @@ const DESIGNS: CustomDesign[] = [
     images: { front: img('W1', 'front'), back: img('W1', 'back') },
     alt: { front: 'The Classic Pavé watch — front view, diamond bezel and Roman numeral dial on emerald silk', back: 'The Classic Pavé watch — back view, case back and bracelet links on emerald silk' },
     glb: "/atelier/designs/W1/W1-classic-pave-watch.glb",
-    options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '42 mm', '44 mm'] }, { key: 'dial', label: 'Dial', choices: ['White lacquer, Roman numerals', 'White lacquer, baguette markers', 'Pavé, Roman numerals'] },
+    options: [METAL, ROMAN_FIRST, { key: 'case', label: 'Case', choices: ['40 mm', '42 mm', '44 mm'] }, { key: 'dial', label: 'Dial', choices: ['White lacquer', 'Pavé'] },
       { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
@@ -93,7 +96,7 @@ const DESIGNS: CustomDesign[] = [
     images: { front: img('W2', 'front'), back: img('W2', 'back') },
     alt: { front: 'The Square Boutique watch — front view, braided pavé frame and Roman numeral dial on emerald silk', back: 'The Square Boutique watch — back view, case back and pavé case sides on emerald silk' },
     glb: "/atelier/designs/W2/W2-square-boutique-watch.glb",
-    options: [METAL, { key: 'case', label: 'Case', choices: ['34 mm', '38 mm'] }, { key: 'frame', label: 'Frame', choices: ['Braided pavé', 'Plain pavé'] },
+    options: [METAL, ROMAN_FIRST, { key: 'case', label: 'Case', choices: ['34 mm', '38 mm'] }, { key: 'frame', label: 'Frame', choices: ['Braided pavé', 'Plain pavé'] },
       { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
@@ -395,7 +398,7 @@ const DESIGNS: CustomDesign[] = [
     code: 'K17', name: 'The First Watch', category: 'watch', audience: 'kids', wearer: 'girls', fresh: true, engravable: true, ...kids('K17', 'first-watch'),
     summary: 'A first watch to learn the time on: big plain numbers for the hours and the minutes, five to sixty, round the rim, under broad hands. No stones on the dial; stones in the bracelet.',
     alt: { front: 'The First Watch: large hour numbers with the minutes round the rim', back: 'The First Watch: the case back, for a name' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['28 mm', '30 mm', '32 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '12 cm', '13 cm', '14 cm', '15 cm'] }, STONES],
+    options: [METAL, NUMBERS_FIRST, { key: 'case', label: 'Case', choices: ['28 mm', '30 mm', '32 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, { key: 'wrist', label: 'Wrist size', choices: ['Not sure yet', '12 cm', '13 cm', '14 cm', '15 cm'] }, STONES],
   },
   {
     code: 'S10', name: 'The Marula Drops', category: 'earrings', audience: 'seniors', wearer: 'women', fresh: true, ...kids('S10', 'marula-drops'),
@@ -449,7 +452,7 @@ const DESIGNS: CustomDesign[] = [
     code: 'S18', name: 'The Easy-Read Watch', category: 'watch', audience: 'seniors', wearer: 'women', fresh: true, engravable: true, ...kids('S18', 'easy-read-watch'),
     summary: 'A round watch made to be read at a glance: large black numbers on a clear white dial, broad hands and a plain polished bezel. Stones in the bracelet, none on the dial.',
     alt: { front: 'The Easy-Read Watch: large black numbers on a white dial', back: 'The Easy-Read Watch: the case back, for an engraving' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['40 mm', '36 mm', '42 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, WRIST, STONES],
+    options: [METAL, NUMBERS_FIRST, { key: 'case', label: 'Case', choices: ['40 mm', '36 mm', '42 mm'] }, { key: 'strap', label: 'Strap', choices: ['Leather strap', 'Iced bracelet'] }, LEATHER_COLOUR, WRIST, STONES],
   },
   // --- The new designs (the owner, 19 Dec 2026: "only add jewelry that can have stones, redo the jewelry again"): every one
   // is built round its stones, and the centre and the others take their own colours. scripts/blender/order/moderns_to_app.py and
@@ -503,25 +506,25 @@ const DESIGNS: CustomDesign[] = [
     code: 'W3', name: 'The Oval', category: 'watch', fresh: true, ...kids('W3', 'oval-watch'),
     summary: 'An oval case ringed with large round stones on shared claws, a white lacquer dial with black Roman numerals, and an iced bracelet that flows from the case.',
     alt: { front: 'The Oval watch: an oval case ringed with round stones', back: 'The Oval watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 44 mm', '32 × 39 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
+    options: [METAL, ROMAN_FIRST, { key: 'case', label: 'Case', choices: ['36 × 44 mm', '32 × 39 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W4', name: 'The Emerald Cushion', category: 'watch', fresh: true, ...kids('W4', 'emerald-cushion-watch'),
     summary: 'A soft cushion case with emerald cuts set side by side all round the dial, polished batons for the hours and a white lacquer dial. Choose a colour and the whole frame takes it.',
     alt: { front: 'The Emerald Cushion watch: emerald cuts framing a cushion dial', back: 'The Emerald Cushion watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
+    options: [METAL, MARKERS_FIRST, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W5', name: 'The Deco', category: 'watch', fresh: true, ...kids('W5', 'deco-watch'),
     summary: 'A tall rectangle in the spirit of the 1920s: emerald cuts across the top and the foot, three rows of pavé down the sides, and black Roman numerals on white lacquer.',
     alt: { front: 'The Deco watch: a tall rectangular case with emerald cuts at top and foot', back: 'The Deco watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 × 49 mm', '30 × 41 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
+    options: [METAL, ROMAN_FIRST, { key: 'case', label: 'Case', choices: ['36 × 49 mm', '30 × 41 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'W6', name: 'The Snow', category: 'watch', fresh: true, ...kids('W6', 'snow-watch'),
     summary: 'A round watch covered in stones: three rows round the bezel, a fully paved dial with polished batons, and an iced bracelet.',
     alt: { front: 'The Snow watch: a fully paved dial and bezel', back: 'The Snow watch: the engraved case back and bracelet' },
-    options: [METAL, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
+    options: [METAL, MARKERS_FIRST, { key: 'case', label: 'Case', choices: ['36 mm', '40 mm'] }, { key: 'strap', label: 'Strap', choices: ['Iced bracelet', 'Leather strap'] }, LEATHER_COLOUR, WRIST, STONES, ACCENT],
   },
   {
     code: 'B4', name: 'The Collar Line', category: 'bracelet', fresh: true, ...kids('B4', 'collar-line'),
@@ -802,11 +805,18 @@ export function applyWearState(root: { traverse: (fn: (o: { name: string; visibl
  *  design is configured (on its own or inside a collection). */
 /** The options a design offers with these choices (one offered only with another choice is left out without it). */
 export const activeOptions = (design: Pick<CustomDesign, 'options'>, choice: Record<string, string>) =>
-  design.options.filter(o => !o.when || (choice[o.when.key] ?? design.options.find(x => x.key === o.when!.key)?.choices[0]) === o.when.value);
+  design.options.filter(o => !(o.key === 'dial' && choice.numerals === 'Digital')).filter(o => !o.when || (choice[o.when.key] ?? design.options.find(x => x.key === o.when!.key)?.choices[0]) === o.when.value);
 export function designConfiguration(design: CustomDesign, choice: Record<string, string>) {
   return [
     `${design.code} ${design.name}`,
-    ...activeOptions(design, choice).map(o => `${o.label}: ${choice[o.key] ?? o.choices[0]}`),
+    ...activeOptions(design, choice).flatMap(o => {
+      const value = choice[o.key] ?? o.choices[0], face = choice.numerals ?? design.options.find(x => x.key === 'numerals')?.choices[0];
+      // the Classic Pavé names its dial and numerals together, in the words its prices were saved under
+      const together = design.code === 'W1' && (face === 'Roman numerals' || (face === 'Markers' && choice.dial !== 'Pavé'));
+      if (o.key === 'dial' && together) return [`${o.label}: ${value}, ${face === 'Markers' ? 'baguette markers' : face}`];
+      if (o.key === 'numerals' && (together || value === o.choices[0])) return [];   // as designed: nothing to add
+      return [`${o.label}: ${value}`];
+    }),
     design.convertible && `Detachable construction included: wears as ${design.convertible.stateLabels.stud.toLowerCase()} and ${design.convertible.stateLabels.full.toLowerCase()}`,
   ].filter(Boolean).join(' · ');
 }

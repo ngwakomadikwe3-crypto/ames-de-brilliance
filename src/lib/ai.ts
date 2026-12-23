@@ -1,3 +1,4 @@
+import { currentName } from "./house-name";
 import { z } from "zod";
 import { logUsage } from "./db";
 
@@ -75,7 +76,7 @@ async function callDeepSeek(systemPrompt: string, userMessage: string): Promise<
     const u = data.usage || {};
     logUsage("deepseek", AI_MODEL, u.prompt_tokens || 0, u.completion_tokens || 0, "ai").catch(() => {});
   } catch {}
-  return data.choices?.[0]?.message?.content || "";
+  return currentName(data.choices?.[0]?.message?.content || "");
 }
 
 export async function parseRequest(rawText: string): Promise<ParsedRequest> {
@@ -117,7 +118,7 @@ RULES:
 export async function draftReply(requestMandate: string, context?: string): Promise<DraftReply> {
   const sys = `You are the voice of HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
-Your role: draft a short reply to a buyer's sourcing request. This is for the desk to review and copy — never send directly.
+Your role: draft a short reply to a buyer's sourcing request. This is for our team to review and copy — never send directly.
 
 TONE & VOICE:
 - Warm, unhurried, a little poetic. You speak like a discreet concierge, not a salesperson.
@@ -130,7 +131,7 @@ RULES:
 - 3 to 5 sentences maximum.
 - Reference the buyer's requirements naturally — show you understood.
 - Convey that sourcing is underway with quiet confidence.
-- End by opening one of two doors: the Store (if relevant items may exist) or a conversation on WhatsApp with the desk.
+- End by opening one of two doors: the Store (if relevant items may exist) or a conversation on WhatsApp with us.
 - Never use exclamation marks.
 - Return JSON with a single "reply" field.`;
   const NL = "\n";
@@ -142,9 +143,9 @@ RULES:
 }
 
 export async function draftOffer(requestSpecs: string, availableStones: string): Promise<string> {
-  const sys = `You are the offer desk for HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
+  const sys = `You write offers for HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
-Your role: produce a plain-text offer sheet for the desk to review before sending. This is never sent automatically.
+Your role: produce a plain-text offer sheet for our team to review before sending. This is never sent automatically.
 
 TONE & VOICE:
 - Precise, factual, unhurried. Like a handwritten note from a jeweller you trust.
@@ -169,7 +170,7 @@ RULES:
 export async function draftSourcingAck(companyName: string): Promise<string> {
   const sys = `You are the voice of HOUSEofAMES, the Botswana store that sells AMES fine jewellery, made to order.
 
-Your role: draft a sourcing acknowledgement when no matching stones are currently in inventory. The desk will review and send this.
+Your role: draft a sourcing acknowledgement when no matching stones are currently in inventory. Our team will review and send this.
 
 TONE & VOICE:
 - Warm but measured. Like a concierge confirming that your request has been heard and is being attended to.

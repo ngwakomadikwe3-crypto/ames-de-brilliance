@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureReady, getDb, getStorage, doc, nowISO, DB_ID, REPORTS_BUCKET } from "@/lib/appwrite";
 import { ID, Query } from "node-appwrite";
+import { timingSafeEqual } from "node:crypto";
+import { getSessionRole } from "@/lib/staff-session";
 import { InputFile } from "node-appwrite/file";
 import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
@@ -8,6 +10,13 @@ import { ReportPDF } from "@/lib/report-pdf";
 
 const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY || "";
 const DEEPSEEK_URL = "https://api.deepseek.com/v1/chat/completions";
+
+/** Each report costs AI time: only the monthly schedule (Vercel sends CRON_SECRET) or signed-in staff may make one. */
+function mayGenerate(req: NextRequest): boolean {
+  if (getSessionRole(req.headers.get("cookie") || undefined)) return true;
+  const secret = process.env.CRON_SECRET, given = Buffer.from(req.headers.get("authorization") ?? ""), want = Buffer.from(`Bearer ${secret}`);
+  return !!secret && given.length === want.length && timingSafeEqual(given, want);
+}
 
 interface AggregatedData {
   reportType: string;
@@ -116,7 +125,7 @@ async function aggregateData(reportType: string): Promise<AggregatedData> {
   };
 }
 
-const STYLE_GUIDE = `You are the intelligence desk of HOUSEofAMES, the Botswana store that sells AMES fine jewellery. Write in a calm, authoritative voice — precise, never speculative, never promotional. Use only the data provided. Write four sections:
+const STYLE_GUIDE = `You write the intelligence reports of HOUSEofAMES, the Botswana store that sells AMES fine jewellery. Write in a calm, authoritative voice — precise, never speculative, never promotional. Use only the data provided. Write four sections:
 
 1. Market Overview — current inventory snapshot and price range
 2. On the Ground — what is active right now (reserves, sales, movement)
@@ -160,6 +169,7 @@ async function generateWithDeepSeek(data: AggregatedData): Promise<string> {
 }
 
 export async function GET(req: NextRequest) {
+  if (!mayGenerate(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // Vercel cron calls GET with ?type=...
   const type = req.nextUrl.searchParams.get("type") || "ground_report";
   try {
@@ -194,6 +204,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!mayGenerate(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     await ensureReady();
     const body = await req.json();

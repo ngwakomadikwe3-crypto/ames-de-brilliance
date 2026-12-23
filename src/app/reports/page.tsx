@@ -116,12 +116,12 @@ export default function ReportsPage() {
           {/* ── By Trader ── */}
           {byTrader.length > 0 && (
             <div className="mb-6">
-              <h3 className="text-[12px] font-bold mb-2">Commission by Trader</h3>
+              <h3 className="text-[12px] font-bold mb-2">Commission by partner</h3>
               {/* Desktop */}
               <div className="hidden md:block border border-border">
                 <table className="w-full text-[12px]">
                   <thead><tr className="text-left border-b border-border bg-surface">
-                    <th className="px-3 py-1.5 font-semibold text-muted">Trader</th>
+                    <th className="px-3 py-1.5 font-semibold text-muted">Partner</th>
                     <th className="px-3 py-1.5 font-semibold text-muted text-right">Licence</th>
                     <th className="px-3 py-1.5 font-semibold text-muted text-right">Sold</th>
                     <th className="px-3 py-1.5 font-semibold text-muted text-right">Carat</th>
@@ -173,7 +173,7 @@ export default function ReportsPage() {
                   <th className="px-3 py-1.5 font-semibold text-muted">Ref</th>
                   <th className="px-3 py-1.5 font-semibold text-muted">Type</th>
                   <th className="px-3 py-1.5 font-semibold text-muted">Specs</th>
-                  <th className="px-3 py-1.5 font-semibold text-muted">Trader</th>
+                  <th className="px-3 py-1.5 font-semibold text-muted">Partner</th>
                   <th className="px-3 py-1.5 font-semibold text-muted text-right">Sale Price</th>
                   <th className="px-3 py-1.5 font-semibold text-muted text-right">Comm %</th>
                   <th className="px-3 py-1.5 font-semibold text-muted text-right">Commission</th>
@@ -208,7 +208,7 @@ export default function ReportsPage() {
                     </span>
                   </div>
                   <div className="text-[11px] font-mono text-muted">{specs(s)}</div>
-                  <div className="text-[10px] text-muted mt-1">Trader: {s.trader_name}</div>
+                  <div className="text-[10px] text-muted mt-1">Partner: {s.trader_name}</div>
                   <div className="grid grid-cols-3 gap-1 mt-2 text-[11px]">
                     <div><span className="text-muted">Price:</span></div>
                     <div className="text-right font-mono" style={{ gridColumn: "2 / span 2" }}>{fmt(s.sale_price)}</div>

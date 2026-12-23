@@ -72,8 +72,8 @@ export default function TraderPage() {
   }
 
   if (loading) return (
-    <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: "#101214" }}>
-      <div className="text-[12px]" style={{ color: "#A6A6AB" }}>Loading...</div>
+    <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: "transparent" }}>
+      <div className="text-[12px]" style={{ color: "var(--site-ink, #ffffff)" }}>Loading...</div>
     </div>
   );
 
@@ -110,16 +110,16 @@ function TraderPublic({ code }: { code: string }) {
   }, [code]);
 
   if (loading) return (
-    <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: "#101214" }}>
-      <div className="text-[12px]" style={{ color: "#A6A6AB" }}>Loading...</div>
+    <div className="min-h-[100dvh] flex items-center justify-center" style={{ background: "transparent" }}>
+      <div className="text-[12px]" style={{ color: "var(--site-ink, #ffffff)" }}>Loading...</div>
     </div>
   );
 
   if (!trader) return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-6" style={{ background: "#101214" }}>
+    <div className="min-h-[100dvh] flex items-center justify-center p-6" style={{ background: "transparent" }}>
       <div className="max-w-sm text-center space-y-4">
-        <BrandMark height={36} />
-        <p className="text-[13px] font-light text-[#6E6C69]">This portfolio is not available.</p>
+        <BrandMark dark height={36} />
+        <p className="text-[13px] font-light text-[color:var(--site-ink,#fff)]">This portfolio is not available.</p>
       </div>
     </div>
   );
@@ -127,64 +127,64 @@ function TraderPublic({ code }: { code: string }) {
   const live = stones.filter((s: any) => s.status === "Available");
 
   return (
-    <div className="min-h-[100dvh]" style={{ background: "#101214" }}>
+    <div className="min-h-[100dvh]" style={{ background: "transparent" }}>
       {/* Header */}
       <div className="max-w-5xl mx-auto px-4 md:px-6 pt-12 pb-8">
-        <div className="mb-6"><BrandMark height={28} /></div>
+        <div className="mb-6"><BrandMark dark height={28} /></div>
 
         <div className="flex items-start gap-6 mb-6">
           <div className="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center shrink-0"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1a1c1e" }}>
-            <span className="text-[20px] font-light text-[#6E6C69]">{(trader.name || "?")[0]}</span>
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
+            <span className="text-[20px] font-light text-[color:var(--site-ink,#fff)]">{(trader.name || "?")[0]}</span>
           </div>
           <div>
-            <h1 className="text-[20px] font-light text-[#171717] mb-1">{trader.name}</h1>
-            {trader.company && <p className="text-[12px] font-light text-[#6E6C69]">{trader.company}</p>}
-            {trader.country && <p className="text-[11px] font-light text-[#6E6C69] mt-1">{trader.country}</p>}
+            <h1 className="text-[20px] font-light text-[color:var(--site-ink,#fff)] mb-1">{trader.name}</h1>
+            {trader.company && <p className="text-[12px] font-light text-[color:var(--site-ink,#fff)]">{trader.company}</p>}
+            {trader.country && <p className="text-[11px] font-light text-[color:var(--site-ink,#fff)] mt-1">{trader.country}</p>}
           </div>
         </div>
 
         {trader.preferred && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full mb-6"
-            style={{ border: "1px solid #A6A6AB", background: "rgba(22,24,26,0.9)" }}>
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
             <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5">
               <path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="#A6A6AB" strokeWidth="1.5" fill="none" />
             </svg>
-            <span className="text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: "#A6A6AB" }}>
+            <span className="text-[10px] font-medium uppercase tracking-[0.08em]" style={{ color: "var(--site-ink, #ffffff)" }}>
               Preferred Source
             </span>
           </div>
         )}
 
-        <p className="text-[11px] font-light text-[#6E6C69]">
+        <p className="text-[11px] font-light text-[color:var(--site-ink,#fff)]">
           Licensed partner &middot; {live.length} {live.length === 1 ? "stone" : "stones"} listed
         </p>
       </div>
 
       {/* Stones Grid */}
       <div className="max-w-5xl mx-auto px-4 md:px-6 pb-12">
-        <h2 className="text-[12px] font-medium text-[#6E6C69] uppercase tracking-wider mb-4">Listed Stones</h2>
+        <h2 className="text-[12px] font-medium text-[color:var(--site-ink,#fff)] uppercase tracking-wider mb-4">Listed Stones</h2>
         {live.length === 0 ? (
-          <p className="text-[12px] text-[#6E6C69]">No stones currently listed.</p>
+          <p className="text-[12px] text-[color:var(--site-ink,#fff)]">No stones currently listed.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {live.map((s: any) => {
               const photos = (s.photo || "").split("|").filter((u: string) => u.length > 10 && u.startsWith("http"));
               return (
-                <div key={s.id} style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
-                  <div className="aspect-square overflow-hidden relative" style={{ background: "#1a1c1e" }}>
+                <div key={s.id} style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
+                  <div className="aspect-square overflow-hidden relative" style={{ background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
                     {photos.length > 0 ? (
                       <img src={photos[0]} alt={s.ref} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[11px] text-[#6E6C69]">No photo</div>
+                      <div className="w-full h-full flex items-center justify-center text-[11px] text-[color:var(--site-ink,#fff)]">No photo</div>
                     )}
                   </div>
                   <div className="p-3">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-[10px] font-mono text-[#6E6C69]">{s.ref}</span>
-                      <span className="text-[11px] font-light text-[#171717]">{s.price ? `$${s.price.toLocaleString()}` : "Price on request"}</span>
+                      <span className="text-[10px] font-mono text-[color:var(--site-ink,#fff)]">{s.ref}</span>
+                      <span className="text-[11px] font-light text-[color:var(--site-ink,#fff)]">{s.price ? `$${s.price.toLocaleString()}` : "Price on request"}</span>
                     </div>
-                    <p className="text-[10px] font-light text-[#6E6C69]">{s.shape} {s.carat}ct {s.color}</p>
+                    <p className="text-[10px] font-light text-[color:var(--site-ink,#fff)]">{s.shape} {s.carat}ct {s.color}</p>
                   </div>
                 </div>
               );
@@ -231,23 +231,23 @@ function TraderLogin({ code }: { code: string }) {
   }
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-6" style={{ background: "#101214" }}>
+    <div className="min-h-[100dvh] flex items-center justify-center p-6" style={{ background: "transparent" }}>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <BrandMark height={32} />
-          <p className="text-[11px] mt-3" style={{ color: "#A6A6AB" }}>Trader Portal</p>
+          <BrandMark dark height={32} />
+          <h1 className="text-[11px] mt-3" style={{ color: "var(--site-ink, #ffffff)" }}>Partner sign in</h1>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Phone Number</label>
+            <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Phone Number</label>
             <input
               type="tel"
               value={phone}
               onChange={e => setPhone(e.target.value)}
               placeholder="+267 XX XXX XXX"
               className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-              style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }}
+              style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }}
               required
             />
           </div>
@@ -261,14 +261,14 @@ function TraderLogin({ code }: { code: string }) {
           <button
             type="submit"
             disabled={logging || !phone.trim()}
-            className="w-full py-2.5 text-white text-[13px] font-medium rounded-lg disabled:opacity-50 transition-opacity"
-            style={{ background: "#1A1A1A" }}>
+            className="w-full py-2.5  text-[13px] font-medium min-h-11 disabled:opacity-60 transition-opacity"
+            style={{ background: "#ffffff", color: "#0c3b2e", borderRadius: 9999 }}>
             {logging ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <p className="text-center text-[10px] mt-6" style={{ color: "#A6A6AB" }}>
-          Contact the desk on WhatsApp for your access code
+        <p className="text-center text-[10px] mt-6" style={{ color: "var(--site-ink, #ffffff)" }}>
+          Contact us on WhatsApp for your access code
         </p>
       </div>
     </div>
@@ -283,21 +283,21 @@ type Tab = "list" | "items" | "numbers" | "reports";
 function TraderTabs({ trader }: { trader: Trader }) {
   const [tab, setTab] = useState<Tab>("list");
   return (
-    <div className="min-h-[100dvh] flex flex-col" style={{ background: "#101214" }}>
-      <div className="shrink-0 px-4 py-3" style={{ borderBottom: "1px solid rgba(23,23,23,0.08)", background: "rgba(234,232,228,0.85)" }}>
+    <div className="min-h-[100dvh] flex flex-col" style={{ background: "transparent" }}>
+      <div className="shrink-0 px-4 py-3" style={{ borderBottom: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
         <div className="flex items-center gap-2">
-          <BrandMark variant="compact" height={18} />
-          <span className="text-[13px] font-light tracking-[0.1em]" style={{ color: "#EAE8E4" }}>{trader.name}</span>
+          <BrandMark dark variant="compact" height={18} />
+          <span className="text-[13px] font-light tracking-[0.1em]" style={{ color: "var(--site-ink, #ffffff)" }}>{trader.name}</span>
         </div>
       </div>
 
-      <div className="flex shrink-0 overflow-x-auto" style={{ borderBottom: "1px solid rgba(23,23,23,0.08)" }}>
+      <div className="flex shrink-0 overflow-x-auto" style={{ borderBottom: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
         {(["list", "items", "numbers", "reports"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className="px-3 py-2.5 text-[11px] font-light text-center whitespace-nowrap transition-colors"
             style={{
-              color: tab === t ? "#1A1A1A" : "#6E6C69",
-              borderBottom: tab === t ? "2px solid #A6A6AB" : "2px solid transparent"
+              color: "var(--site-ink, #ffffff)", fontWeight: tab === t ? 600 : 400,
+              borderBottom: tab === t ? "2px solid var(--site-ink, #ffffff)" : "2px solid transparent"
             }}>
             {t === "list" ? "List items" : t === "items" ? "My items" : t === "numbers" ? "My numbers" : "Reports"}
           </button>
@@ -338,7 +338,7 @@ function TraderNumbersTab({ trader }: { trader: Trader }) {
     }).catch(() => {}).finally(() => setLoading(false));
   }, [trader.portal_code]);
 
-  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "#A6A6AB" }}>Loading...</div>;
+  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>Loading...</div>;
 
   const live = stones.filter((s: any) => s.status === "Available");
   const totalViews = stones.reduce((sum: number, s: any) => sum + (s.views || 0), 0);
@@ -372,26 +372,26 @@ function TraderNumbersTab({ trader }: { trader: Trader }) {
 
   return (
     <div className="p-4 max-w-lg mx-auto space-y-6">
-      <div className="text-[12px] font-medium text-[#6E6C69] uppercase tracking-wider">Performance</div>
+      <div className="text-[12px] font-medium text-[color:var(--site-ink,#fff)] uppercase tracking-wider">Performance</div>
       <div className="grid grid-cols-3 gap-3">
         {stats.map(s => (
-          <div key={s.label} className="text-center p-3" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
-            <div className="text-[18px] font-light text-[#171717]">{s.value}</div>
-            <div className="text-[9px] uppercase tracking-wider text-[#6E6C69] mt-1">{s.label}</div>
+          <div key={s.label} className="text-center p-3" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
+            <div className="text-[18px] font-light text-[color:var(--site-ink,#fff)]">{s.value}</div>
+            <div className="text-[9px] uppercase tracking-wider text-[color:var(--site-ink,#fff)] mt-1">{s.label}</div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="p-3" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
-          <div className="text-[10px] uppercase tracking-wider text-[#6E6C69] mb-1">This Month — Sales</div>
+        <div className="p-3" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
+          <div className="text-[10px] uppercase tracking-wider text-[color:var(--site-ink,#fff)] mb-1">This Month — Sales</div>
           <div className="text-[14px] font-light">{thisMonthSold.length}</div>
-          <div className="text-[11px] text-[#6E6C69]">${thisMonthSold.reduce((s: number, o: any) => s + (o.price || 0), 0).toLocaleString()}</div>
+          <div className="text-[11px] text-[color:var(--site-ink,#fff)]">${thisMonthSold.reduce((s: number, o: any) => s + (o.price || 0), 0).toLocaleString()}</div>
         </div>
-        <div className="p-3" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
-          <div className="text-[10px] uppercase tracking-wider text-[#6E6C69] mb-1">Last Month — Sales</div>
+        <div className="p-3" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
+          <div className="text-[10px] uppercase tracking-wider text-[color:var(--site-ink,#fff)] mb-1">Last Month — Sales</div>
           <div className="text-[14px] font-light">{lastMonthSold.length}</div>
-          <div className="text-[11px] text-[#6E6C69]">${lastMonthSold.reduce((s: number, o: any) => s + (o.price || 0), 0).toLocaleString()}</div>
+          <div className="text-[11px] text-[color:var(--site-ink,#fff)]">${lastMonthSold.reduce((s: number, o: any) => s + (o.price || 0), 0).toLocaleString()}</div>
         </div>
       </div>
     </div>
@@ -407,13 +407,13 @@ function ListItemsTab({ trader }: { trader: Trader }) {
   const [mode, setMode] = useState<ListMode>("single");
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="flex shrink-0" style={{ borderBottom: "1px solid rgba(23,23,23,0.08)" }}>
+      <div className="flex shrink-0" style={{ borderBottom: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
         {(["single", "paste"] as const).map(m => (
           <button key={m} onClick={() => setMode(m)}
             className="flex-1 py-2 text-[11px] font-light text-center transition-colors"
             style={{
-              color: mode === m ? "#1A1A1A" : "#6E6C69",
-              borderBottom: mode === m ? "2px solid #A6A6AB" : "2px solid transparent"
+              color: "var(--site-ink, #ffffff)", fontWeight: mode === m ? 600 : 400,
+              borderBottom: mode === m ? "2px solid var(--site-ink, #ffffff)" : "2px solid transparent"
             }}>
             {m === "single" ? "Single item" : "Paste a list"}
           </button>
@@ -494,22 +494,22 @@ function SingleItemForm({ trader }: { trader: Trader }) {
 
   if (saved) return (
     <div className="p-6 text-center space-y-3">
-      <p className="text-[13px] font-light" style={{ color: "#EAE8E4" }}><strong>{saved}</strong> submitted for review.</p>
-      <p className="text-[11px] font-light" style={{ color: "#A6A6AB" }}>The desk will review and publish your item.</p>
-      <button onClick={() => setSaved(null)} className="text-[12px] font-light" style={{ color: "#A6A6AB" }}>List another</button>
+      <p className="text-[13px] font-light" style={{ color: "var(--site-ink, #ffffff)" }}><strong>{saved}</strong> submitted for review.</p>
+      <p className="text-[11px] font-light" style={{ color: "var(--site-ink, #ffffff)" }}>We will review and publish your item.</p>
+      <button onClick={() => setSaved(null)} className="text-[12px] font-light" style={{ color: "var(--site-ink, #ffffff)" }}>List another</button>
     </div>
   );
 
   return (
     <form onSubmit={handleSubmit} className="p-4 max-w-lg mx-auto w-full flex flex-col gap-4">
       <div>
-        <p className="text-[11px] mb-3" style={{ color: "#A6A6AB" }}>Three shots of the SAME piece &mdash; front, angle, worn. Customers buy with their eyes.</p>
+        <p className="text-[11px] mb-3" style={{ color: "var(--site-ink, #ffffff)" }}>Three shots of the SAME piece &mdash; front, angle, worn. Customers buy with their eyes.</p>
         <div className="grid grid-cols-3 gap-2 mb-2">
           {slotLabels.map((label, idx) => (
             <div key={idx}>
-              <p className="text-[9px] mb-1 text-center" style={{ color: "#A6A6AB", letterSpacing: "0.04em" }}>{label}</p>
+              <p className="text-[9px] mb-1 text-center" style={{ color: "var(--site-ink, #ffffff)", letterSpacing: "0.04em" }}>{label}</p>
               <label className="relative aspect-square flex items-center justify-center cursor-pointer overflow-hidden"
-                style={{ border: previews[idx] ? "1px solid rgba(23,23,23,0.08)" : "1px dashed " + (files[idx] ? "#6E6C69" : "#A6A6AB"), background: "#1A1D21", borderRadius: 10 }}>
+                style={{ border: previews[idx] ? "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" : "1px dashed " + "color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", borderRadius: 10 }}>
                 {previews[idx] ? (
                   <>
                     <img src={previews[idx]} alt="" className="w-full h-full object-cover" />
@@ -528,17 +528,17 @@ function SingleItemForm({ trader }: { trader: Trader }) {
           ))}
         </div>
         {!allFilled && (
-          <p className="text-[10px] text-center" style={{ color: "#A6A6AB" }}>
+          <p className="text-[10px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>
             Missing: {missing.join(", ")}
           </p>
         )}
       </div>
 
       <div>
-        <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Category</label>
+        <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Category</label>
         <select value={lc} onChange={e => { setLc(e.target.value as any); setJewelryType(""); }}
           className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-          style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }}>
+          style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }}>
           <option>Rough</option>
           <option>Polished</option>
           <option>Jewelry</option>
@@ -547,10 +547,10 @@ function SingleItemForm({ trader }: { trader: Trader }) {
 
       {lc === "Jewelry" && (
         <div>
-          <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Piece Type</label>
+          <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Piece Type</label>
           <select value={jewelryType} onChange={e => setJewelryType(e.target.value as any)}
             className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }}>
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }}>
             <option value="">Select type...</option>
             <option value="Ring">Ring</option>
             <option value="Necklace">Necklace</option>
@@ -562,54 +562,54 @@ function SingleItemForm({ trader }: { trader: Trader }) {
       )}
 
       <div>
-        <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>{lc === "Jewelry" ? "Piece description" : "Shape"}</label>
+        <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>{lc === "Jewelry" ? "Piece description" : "Shape"}</label>
         <input name="shape" required className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-          style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }}
+          style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }}
           placeholder={lc === "Jewelry" ? "e.g. Tennis bracelet" : "e.g. Round Brilliant"} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Carat</label>
+          <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Carat</label>
           <input name="carat" type="number" step="0.01" min="0.01" required
             className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} />
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} />
         </div>
         <div>
-          <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Color</label>
+          <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Color</label>
           <input name="color" required className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} placeholder="e.g. G" />
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} placeholder="e.g. G" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Clarity</label>
+          <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Clarity</label>
           <input name="clarity" className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} placeholder="e.g. VS1" />
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} placeholder="e.g. VS1" />
         </div>
         <div>
-          <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Certification</label>
+          <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Certification</label>
           <input name="certification" className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-            style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} placeholder="e.g. GIA" />
+            style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} placeholder="e.g. GIA" />
         </div>
       </div>
 
       <div>
-        <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Asking Price (USD)</label>
+        <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Asking Price (USD)</label>
         <input name="price" type="number" min="0" className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none"
-          style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} placeholder="Leave blank for price on request" />
+          style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} placeholder="Leave blank for price on request" />
       </div>
 
       <div>
-        <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Notes</label>
+        <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Notes</label>
         <textarea name="clarity_notes" rows={3} className="w-full px-4 py-2.5 text-[13px] font-light rounded-lg outline-none resize-none"
-          style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }} placeholder="Any extra detail..." />
+          style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }} placeholder="Any extra detail..." />
       </div>
 
       <button type="submit" disabled={uploading || !allFilled}
-        className="w-full py-2.5 text-white text-[13px] font-medium rounded-lg disabled:opacity-50 transition-opacity"
-        style={{ background: "#1A1A1A" }}>
+        className="w-full py-2.5  text-[13px] font-medium min-h-11 disabled:opacity-60 transition-opacity"
+        style={{ background: "#ffffff", color: "#0c3b2e", borderRadius: 9999 }}>
         {uploading ? "Submitting..." : !allFilled ? `Add all 3 shots (${missing.length} missing)` : "Submit for Review"}
       </button>
     </form>
@@ -688,15 +688,15 @@ function PasteListTab({ trader }: { trader: Trader }) {
   return (
     <div className="p-4 max-w-3xl mx-auto w-full flex flex-col gap-4">
       <div>
-        <label className="block text-[11px] font-light mb-1.5" style={{ color: "#EAE8E4" }}>Paste stock text</label>
+        <label className="block text-[11px] font-light mb-1.5" style={{ color: "var(--site-ink, #ffffff)" }}>Paste your list of pieces</label>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={8}
           className="w-full px-4 py-3 text-[13px] font-light rounded-lg outline-none resize-y"
-          style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21", color: "#EAE8E4" }}
+          style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", color: "var(--site-ink, #ffffff)" }}
           placeholder="Paste WhatsApp messages or stone listing text here..." />
       </div>
       <button onClick={handleParse} disabled={parsing || !text.trim()}
-        className="w-full py-2.5 text-white text-[13px] font-medium rounded-lg disabled:opacity-50 transition-opacity"
-        style={{ background: "#A6A6AB" }}>
+        className="w-full py-2.5  text-[13px] font-medium min-h-11 disabled:opacity-60 transition-opacity"
+        style={{ background: "#ffffff", color: "#0c3b2e", borderRadius: 9999 }}>
         {parsing ? "Parsing..." : "Parse"}
       </button>
       {parseError && (
@@ -704,49 +704,49 @@ function PasteListTab({ trader }: { trader: Trader }) {
       )}
       {parsed && (
         <div className="space-y-3">
-          <div className="text-[11px]" style={{ color: "#A6A6AB", fontFamily: "monospace" }}>
+          <div className="text-[11px]" style={{ color: "var(--site-ink, #ffffff)", fontFamily: "monospace" }}>
             {parsed.stones.length} stones parsed, {parsed.skipped.length} skipped
           </div>
           {parsed.stones.map((_: any, i: number) => {
             const s = getStone(i);
             const isRough = s.type === "rough";
             return (
-              <div key={i} className="p-3" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
+              <div key={i} className="p-3" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
                 <label className="flex items-start gap-2 cursor-default">
                   <input type="checkbox" checked={checked[i] !== false}
                     onChange={e => setChecked(prev => ({ ...prev, [i]: e.target.checked }))} className="mt-0.5" />
                   <div className="flex-1">
-                    <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "#A6A6AB" }}>{s.type}</div>
+                    <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "var(--site-ink, #ffffff)" }}>{s.type}</div>
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>{isRough ? "Crystal Form" : "Shape"}</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>{isRough ? "Crystal Form" : "Shape"}</label>
                         <input value={s.shape_or_form || ""} onChange={e => updateEdit(i, "shape_or_form", e.target.value)}
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>Carat</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>Carat</label>
                         <input value={s.carat || ""} onChange={e => updateEdit(i, "carat", e.target.value)}
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>Color</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>Color</label>
                         <input value={s.color || ""} onChange={e => updateEdit(i, "color", e.target.value)}
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>Clarity</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>Clarity</label>
                         <input value={s.clarity || ""} onChange={e => updateEdit(i, "clarity", e.target.value)}
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>Certification</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>Certification</label>
                         <input value={s.certification || ""} onChange={e => updateEdit(i, "certification", e.target.value)}
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                       <div>
-                        <label className="text-[10px]" style={{ color: "#A6A6AB" }}>Price</label>
+                        <label className="text-[10px]" style={{ color: "var(--site-ink, #ffffff)" }}>Price</label>
                         <input value={s.price ?? ""} onChange={e => updateEdit(i, "price", e.target.value ? Number(e.target.value) : null)} type="number"
-                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#101214" }} />
+                          className="w-full px-2 py-1.5 text-[11px] font-light rounded outline-none" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "transparent" }} />
                       </div>
                     </div>
                   </div>
@@ -755,15 +755,15 @@ function PasteListTab({ trader }: { trader: Trader }) {
             );
           })}
           {published ? (
-            <div className="p-3 rounded-lg text-[11px]" style={{ background: "#1A1D21", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <div className="p-3 rounded-lg text-[11px]" style={{ background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)", border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
               <p className="font-medium mb-1">{published.length} items submitted for review.</p>
-              <p style={{ color: "#A6A6AB" }}>The desk will review and publish.</p>
+              <p style={{ color: "var(--site-ink, #ffffff)" }}>We will review and publish it.</p>
             </div>
           ) : (
             <button onClick={handlePublish}
               disabled={publishing || !parsed.stones.some((_: any, i: number) => checked[i] !== false)}
-              className="w-full py-2.5 text-white text-[13px] font-medium rounded-lg disabled:opacity-50 transition-opacity"
-              style={{ background: "#A6A6AB" }}>
+              className="w-full py-2.5  text-[13px] font-medium min-h-11 disabled:opacity-60 transition-opacity"
+              style={{ background: "#ffffff", color: "#0c3b2e", borderRadius: 9999 }}>
               {publishing ? "Submitting..." : "Submit Selected for Review"}
             </button>
           )}
@@ -790,8 +790,8 @@ function MyItemsTab({ trader }: { trader: Trader }) {
 
   useEffect(() => { fetchStones(); }, [fetchStones]);
 
-  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "#A6A6AB" }}>Loading...</div>;
-  if (stones.length === 0) return <div className="p-6 text-[12px] text-center" style={{ color: "#A6A6AB" }}>No items listed yet.</div>;
+  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>Loading...</div>;
+  if (stones.length === 0) return <div className="p-6 text-[12px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>No items listed yet.</div>;
 
   function statusBadge(s: string) {
     switch (s) {
@@ -814,24 +814,24 @@ function MyItemsTab({ trader }: { trader: Trader }) {
         const badge = statusBadge(s.status);
 
         return (
-          <div key={s.id} style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
+          <div key={s.id} style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
             <div className="flex gap-3 p-3 cursor-default" onClick={() => setExpanded(isOpen ? null : s.id)}>
-              <div className="w-16 h-16 overflow-hidden shrink-0" style={{ background: "#101214" }}>
+              <div className="w-16 h-16 overflow-hidden shrink-0" style={{ background: "transparent" }}>
                 <img src={mainPhoto} alt={s.ref} className="w-full h-full object-cover" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium" style={{ color: "#EAE8E4", fontFamily: "monospace" }}>{s.ref}</span>
+                  <span className="text-[11px] font-medium" style={{ color: "var(--site-ink, #ffffff)", fontFamily: "monospace" }}>{s.ref}</span>
                   <span className="text-[9px] font-medium uppercase px-1.5 py-0.5 rounded" style={{ background: badge.bg, color: badge.text }}>{s.status}</span>
                 </div>
-                <div className="text-[11px] mt-0.5" style={{ color: "#A6A6AB" }}>
+                <div className="text-[11px] mt-0.5" style={{ color: "var(--site-ink, #ffffff)" }}>
                   {s.shape} · {s.carat}ct · {s.color} · {s.clarity || s.certification}
                 </div>
-                <div className="text-[11px] font-medium mt-0.5" style={{ color: "#EAE8E4" }}>
+                <div className="text-[11px] font-medium mt-0.5" style={{ color: "var(--site-ink, #ffffff)" }}>
                   {s.price ? `$${s.price.toLocaleString()}` : "Price on request"}
                 </div>
                 {s.sales_count != null && s.sales_count > 0 && (
-                  <div className="text-[10px] mt-0.5" style={{ color: "#A6A6AB" }}>
+                  <div className="text-[10px] mt-0.5" style={{ color: "var(--site-ink, #ffffff)" }}>
                     {s.sales_count} {s.sales_count === 1 ? "sale" : "sales"}
                   </div>
                 )}
@@ -839,15 +839,15 @@ function MyItemsTab({ trader }: { trader: Trader }) {
             </div>
             {isOpen && <TraderScanUpload code={trader.portal_code} stoneId={s.id} threeD={s.threeD} />}
             {isOpen && s.status_log && s.status_log.length > 0 && (
-              <div className="p-3 space-y-1.5" style={{ borderTop: "1px solid rgba(23,23,23,0.08)" }}>
-                <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "#A6A6AB" }}>Status History</div>
+              <div className="p-3 space-y-1.5" style={{ borderTop: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
+                <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "var(--site-ink, #ffffff)" }}>Status History</div>
                 {s.status_log.map(log => {
                   const lb = statusBadge(log.status);
                   return (
                     <div key={log.id} className="flex items-center gap-2 text-[10px]">
                       <span className="font-medium uppercase px-1 py-0.5 rounded" style={{ background: lb.bg, color: lb.text }}>{log.status}</span>
-                      <span style={{ color: "#A6A6AB", fontFamily: "monospace" }}>{log.changed_at.split("T")[0]}</span>
-                      {log.reason && <span style={{ color: "#A6A6AB" }}>- {log.reason}</span>}
+                      <span style={{ color: "var(--site-ink, #ffffff)", fontFamily: "monospace" }}>{log.changed_at.split("T")[0]}</span>
+                      {log.reason && <span style={{ color: "var(--site-ink, #ffffff)" }}>- {log.reason}</span>}
                     </div>
                   );
                 })}
@@ -876,10 +876,10 @@ function ReportsTab({ trader }: { trader: Trader }) {
       .finally(() => setLoading(false));
   }, [trader.id]);
 
-  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "#A6A6AB" }}>Loading...</div>;
+  if (loading) return <div className="p-6 text-[12px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>Loading...</div>;
   if (reports.length === 0) return (
-    <div className="p-6 text-[12px] text-center" style={{ color: "#A6A6AB" }}>
-      No reports yet. Your first weekly report will appear here after the desk generates one.
+    <div className="p-6 text-[12px] text-center" style={{ color: "var(--site-ink, #ffffff)" }}>
+      No reports yet. Your first weekly report will appear here once it is ready.
     </div>
   );
 
@@ -889,45 +889,45 @@ function ReportsTab({ trader }: { trader: Trader }) {
         let data: any = {};
         try { data = JSON.parse(r.data || "{}"); } catch {}
         return (
-          <div key={r.id} style={{ border: "1px solid rgba(255,255,255,0.08)", background: "#1A1D21" }}>
+          <div key={r.id} style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)", background: "color-mix(in srgb, var(--site-surface, #0b2f26) 72%, transparent)" }}>
             <div className="p-3 cursor-default" onClick={() => setExpanded(expanded === r.id ? null : r.id)}>
               <div className="flex items-center justify-between">
-                <div className="text-[12px] font-light" style={{ color: "#EAE8E4" }}>
+                <div className="text-[12px] font-light" style={{ color: "var(--site-ink, #ffffff)" }}>
                   Week of {r.period_start?.split("T")[0] || ""} — {r.period_end?.split("T")[0] || ""}
                 </div>
-                <span className="text-[10px] font-mono" style={{ color: "#A6A6AB" }}>{r.created_at?.split("T")[0] || ""}</span>
+                <span className="text-[10px] font-mono" style={{ color: "var(--site-ink, #ffffff)" }}>{r.created_at?.split("T")[0] || ""}</span>
               </div>
               {data.total_commission != null && (
-                <div className="text-[11px] mt-1" style={{ color: "#A6A6AB" }}>
+                <div className="text-[11px] mt-1" style={{ color: "var(--site-ink, #ffffff)" }}>
                   Commission earned: <strong>${data.total_commission.toLocaleString()}</strong>
                   {data.total_revenue != null && <span className="ml-2">(Revenue: ${data.total_revenue.toLocaleString()})</span>}
                 </div>
               )}
             </div>
             {expanded === r.id && (
-              <div className="p-3 space-y-3" style={{ borderTop: "1px solid rgba(23,23,23,0.08)" }}>
+              <div className="p-3 space-y-3" style={{ borderTop: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
                 <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="p-2" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <div className="p-2" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
                     <div className="text-[18px] font-light">{data.live?.length || 0}</div>
-                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "#A6A6AB" }}>Live</div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "var(--site-ink, #ffffff)" }}>Live</div>
                   </div>
-                  <div className="p-2" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <div className="p-2" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
                     <div className="text-[18px] font-light">{data.sold?.length || 0}</div>
-                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "#A6A6AB" }}>Sold</div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "var(--site-ink, #ffffff)" }}>Sold</div>
                   </div>
-                  <div className="p-2" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <div className="p-2" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
                     <div className="text-[18px] font-light">${(data.total_commission || 0).toLocaleString()}</div>
-                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "#A6A6AB" }}>Commission</div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: "var(--site-ink, #ffffff)" }}>Commission</div>
                   </div>
                 </div>
                 {data.sold && data.sold.length > 0 && (
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "#A6A6AB" }}>Items Sold</div>
+                    <div className="text-[10px] uppercase tracking-wider font-light mb-1" style={{ color: "var(--site-ink, #ffffff)" }}>Items Sold</div>
                     <div className="space-y-1">
                       {data.sold.map((s: any, i: number) => (
-                        <div key={i} className="flex items-center justify-between text-[11px] p-2" style={{ border: "1px solid rgba(234,228,218,0.6)" }}>
+                        <div key={i} className="flex items-center justify-between text-[11px] p-2" style={{ border: "1px solid color-mix(in srgb, var(--site-ink, #ffffff) 26%, transparent)" }}>
                           <span><strong>{s.ref}</strong> {s.shape} {s.carat}ct {s.color}</span>
-                          <span style={{ fontFamily: "monospace" }}>${s.sale_price?.toLocaleString() || 0} <span style={{ color: "#A6A6AB" }}>({s.commission_pct}% → ${s.commission_amount?.toLocaleString() || 0})</span></span>
+                          <span style={{ fontFamily: "monospace" }}>${s.sale_price?.toLocaleString() || 0} <span style={{ color: "var(--site-ink, #ffffff)" }}>({s.commission_pct}% → ${s.commission_amount?.toLocaleString() || 0})</span></span>
                         </div>
                       ))}
                     </div>

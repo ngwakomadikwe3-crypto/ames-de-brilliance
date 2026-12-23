@@ -20,7 +20,8 @@ function verify(token: string, secret: string): boolean {
   if (parts.length !== 2) return false;
   const payload = Buffer.from(parts[0], "base64url").toString();
   const expectedSig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
-  return parts[1] === expectedSig;
+  const given = Buffer.from(parts[1]), want = Buffer.from(expectedSig);
+  return given.length === want.length && crypto.timingSafeEqual(given, want);
 }
 
 export function createSessionCookie(role: string): string {

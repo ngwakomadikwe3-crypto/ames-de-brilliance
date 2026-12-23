@@ -21,7 +21,7 @@ async function loadModule(path, dependencies) {
   return exports;
 }
 
-test('normal database imports make no Appwrite calls and retain an explicit demo utility', async () => {
+test('normal database imports make no Appwrite calls and carry no invented records', async () => {
   const calls = [];
   const appwrite = new Proxy({}, {
     get(_target, property) {
@@ -38,7 +38,7 @@ test('normal database imports make no Appwrite calls and retain an explicit demo
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls, []);
-  assert.equal(typeof db.seedDemoIfEmpty, 'function');
+  assert.equal(db.seedDemoIfEmpty, undefined);   // the invented sellers, buyers and stones are gone (23 Dec 2026)
   assert.equal(typeof db.getStaffByCodeAndPassword, 'function');
   assert.equal(typeof db.getAllTraders, 'function');
 });

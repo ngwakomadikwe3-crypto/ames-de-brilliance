@@ -11,7 +11,9 @@ const {getGemBudget,createPhysicalStudioGem,setStudioGemQuality}=exports;
 
 test('settled phone optics retain desktop internal-reflection depth',()=>{
   for(const key of ['heroBounces','smallBounces']) assert.equal(getGemBudget(true)[key],getGemBudget(false)[key]);
-  assert.ok(getGemBudget(true,true).heroTraces<getGemBudget(true).heroTraces);
+  // the same light in the hand as at rest (owner, 23 Dec 2026): only a measured stutter may lower it
+  for(const phone of [true,false]) assert.equal(JSON.stringify(getGemBudget(phone,true)),JSON.stringify(getGemBudget(phone)));
+  exports.amesMotion.step=3;assert.ok(getGemBudget(true,true).heroTraces<getGemBudget(true).heroTraces);exports.amesMotion.step=0;
 });
 test('settled hero budget recovers over 96% of 24-bounce reference energy at three angles',()=>{
   for(const m of measurements){
@@ -26,7 +28,7 @@ test('motion and settled transitions update shader uniforms without rebuilding B
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <envmap_physical_pars_fragment>\n#include <transmission_fragment>'};
   a.onBeforeCompile(shader);const bvh=shader.uniforms.amesBvh.value,cacheKey=a.customProgramCacheKey();
   setStudioGemQuality(a,true,true);
-  assert.equal(shader.uniforms.amesBounces.value,8);assert.equal(shader.uniforms.amesTraces.value,1);
+  assert.equal(shader.uniforms.amesBounces.value,16);assert.equal(shader.uniforms.amesTraces.value,3);
   assert.equal(b.userData.bounces,12);
   setStudioGemQuality(a,true,false);
   assert.equal(shader.uniforms.amesBounces.value,16);assert.equal(shader.uniforms.amesTraces.value,3);

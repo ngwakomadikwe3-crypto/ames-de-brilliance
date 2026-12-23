@@ -140,7 +140,18 @@ def beads(gems, rules, collection=None, render=False):
     """JewelCraft auto prongs: shared beads between melee, raised to the caster's minimum bead size. render: the beads
     as they look once the setter has pushed them over the stones, smaller and lower (Rohrbach's set pave), not the
     full cast balls that read as ball bearings between the stones."""
-    ensure()
+    asset = importlib.import_module(ensure() + '.lib.asset')
+    # a band set all the way round has stones exactly opposite each other, which JewelCraft divides by zero on when it
+    # looks for neighbours: such a pair is measured from their girdles on one side, and is far too distant to share a bead
+    if not getattr(asset.nearest_coords, 'ames', False):
+        plain = asset.nearest_coords
+        def nearest_coords(rad1, rad2, mat1, mat2):
+            try:
+                return plain(rad1, rad2, mat1, mat2)
+            except ZeroDivisionError:
+                return mat1 @ Vector((rad1, 0.0, 0.0)), mat2 @ Vector((rad2, 0.0, 0.0))
+        nearest_coords.ames = True
+        asset.nearest_coords = nearest_coords
     before = set(bpy.data.objects.keys())
     _select_only(gems, gems[0])
     bpy.ops.object.jewelcraft_prongs_auto_add()

@@ -67,29 +67,29 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-full flex flex-col back-office" style={{ background: '#101214', color: '#EAE8E4' }}>
+    <div className="min-h-full flex flex-col back-office" style={{ color: 'var(--site-ink, #ffffff)' }}>
       <div className="px-4 md:px-6 pt-3 pb-0 max-w-5xl mx-auto w-full">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-3">
-          <BrandMark variant="full" height={28} />
+        <h1 className="sr-only">Dashboard</h1>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mb-3">
+          <BrandMark dark variant="full" height={28} />
           {role === "owner" && <a href="/dashboard/approvals" className="rounded-full border border-current px-3 py-1 text-xs font-medium no-underline">Approvals</a>}
-          {role === "owner" && <a href="/dashboard/cad" className="text-xs underline">CAD Assets</a>}
-          {role === "owner" && <a href="/dashboard/enquiries" className="text-xs underline">Enquiries</a>}
-          {role === "owner" && <a href="/dashboard/purchases" className="text-xs underline">Purchase desk</a>}
-          {role === "owner" && <a href="/dashboard/community" className="text-xs underline">Comment reports</a>}{role === "owner" && <a href="/dashboard/asset-standard" className="text-xs underline">3D asset standard</a>}
-          {role && <a href="/dashboard/listings" className="text-xs underline">{role === "owner" ? "CAD designs & approvals" : "Post CAD designs"}</a>}
-          {role && <a href="/dashboard/gemstones" className="text-xs underline">Gemstones for jewellery</a>}
-          {role && <a href="/dashboard/stone-3d" className="text-xs underline">{role === "owner" ? "Stone 3D approvals" : "Stone 3D"}</a>}
-          {role === "owner" && <a href="/dashboard/jewellers" className="text-xs underline">Jeweller profiles</a>}
-          {role === "owner" && <a href="/dashboard/auctioneers" className="text-xs underline">Auctioneer profiles</a>}
-          <button onClick={handleLogout} className="text-[10px] text-muted hover:text-[#171717] whitespace-nowrap pb-2 cursor-default shrink-0">Logout</button>
+          {role === "owner" && <a href="/dashboard/cad" className="inline-flex min-h-9 items-center text-xs underline">CAD Assets</a>}
+          {role === "owner" && <a href="/dashboard/enquiries" className="inline-flex min-h-9 items-center text-xs underline">Enquiries</a>}
+          {role === "owner" && <a href="/dashboard/purchases" className="inline-flex min-h-9 items-center text-xs underline">Purchases</a>}
+          {role === "owner" && <a href="/dashboard/community" className="inline-flex min-h-9 items-center text-xs underline">Comment reports</a>}{role === "owner" && <a href="/dashboard/asset-standard" className="inline-flex min-h-9 items-center text-xs underline">3D asset standard</a>}
+          {role && <a href="/dashboard/listings" className="inline-flex min-h-9 items-center text-xs underline">{role === "owner" ? "CAD designs & approvals" : "Post CAD designs"}</a>}
+          {role && <a href="/dashboard/gemstones" className="inline-flex min-h-9 items-center text-xs underline">Gemstones for jewellery</a>}
+          {role && <a href="/dashboard/stone-3d" className="inline-flex min-h-9 items-center text-xs underline">{role === "owner" ? "Stone 3D approvals" : "Stone 3D"}</a>}
+          {role === "owner" && <a href="/dashboard/jewellers" className="inline-flex min-h-9 items-center text-xs underline">Jeweller profiles</a>}
+          {role === "owner" && <a href="/dashboard/auctioneers" className="inline-flex min-h-9 items-center text-xs underline">Auctioneer profiles</a>}
+          <button onClick={handleLogout} className="text-[10px] whitespace-nowrap rounded-full bg-white px-4 text-[12px] text-[#0c3b2e] min-h-9 shrink-0">Sign out</button>
         </div>
         <div className="flex items-center justify-between mb-2">
           <div className="flex gap-4 text-[12px] font-medium border-b border-border overflow-x-auto">
-            {((role === "cousin" ? [["requests","Requests"],["stones","Stones"],["orders","Orders", orderCount]] : [["requests","Requests"],["stones","Stones"],["orders","Orders", orderCount],["addstone","Add Stone"],["pastein","Paste-in"],["traders","Traders"],...(role === "owner" ? [["jewelry","Jewelry"],["verification","Stone verification"]] : []),["videos","Videos"],["models","Models"],["intelligence","Intelligence"],["billing","Billing"]]) as [Tab,string,number?][]).map(([t,label,badge]) => (
-              <button key={t} onClick={() => switchTab(t)} className={`pb-2 whitespace-nowrap cursor-default inline-flex items-center gap-1.5 ${tab===t?"border-b border-[#1A1A1A] text-[#171717]":"text-muted"}`}>{label}{typeof badge === "number" && badge > 0 && <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold bg-[#A6A6AB] text-[#EAE8E4] rounded-full leading-none">{badge}</span>}</button>
+            {((role === "cousin" ? [["requests","Requests"],["stones","Stones"],["orders","Orders", orderCount]] : [["requests","Requests"],["stones","Stones"],["orders","Orders", orderCount],["addstone","Add Stone"],["pastein","Paste-in"],["traders","Partners"],...(role === "owner" ? [["jewelry","Jewelry"],["verification","Stone verification"]] : []),["videos","Videos"],["models","Models"],["intelligence","Intelligence"],["billing","Billing"]]) as [Tab,string,number?][]).map(([t,label,badge]) => (
+              <button key={t} onClick={() => switchTab(t)} className={`pb-2 whitespace-nowrap cursor-default inline-flex items-center gap-1.5 ${tab===t?"border-b-2 border-current font-semibold text-[color:var(--site-ink,#fff)]":"text-muted"}`}>{label}{typeof badge === "number" && badge > 0 && <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold rounded-full bg-white text-[#0c3b2e] rounded-full leading-none">{badge}</span>}</button>
             ))}
           </div>
-          <button onClick={handleLogout} className="text-[10px] text-muted hover:text-[#171717] whitespace-nowrap ml-3 pb-2 cursor-default shrink-0">Logout</button>
         </div>
       </div>
       <div className="flex-1">
@@ -292,12 +292,12 @@ function ExpandedRequest({ r, ai, offer, handleCopy, handleParseAI, handleDraftR
         <div><span className="text-muted">Certification:</span> {r.certification}</div>
       </div>
       {r.notes&&<div><span className="text-muted">Notes:</span> {r.notes}</div>}
-      <pre className="font-mono text-[10px] leading-relaxed whitespace-pre-wrap bg-[#FCFCFB] border border-border p-2 mt-2 select-all">{r.mandate}</pre>
+      <pre className="font-mono text-[10px] leading-relaxed whitespace-pre-wrap bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border p-2 mt-2 select-all">{r.mandate}</pre>
       <div className="flex gap-2 flex-wrap">
-        <button onClick={()=>handleCopy(buildReqWA(r),r.id)} className="px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId===r.id?"Copied":"Copy WhatsApp"}</button>
+        <button onClick={()=>handleCopy(buildReqWA(r),r.id)} className="px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId===r.id?"Copied":"Copy WhatsApp"}</button>
         <button onClick={()=>handleParseAI(r)} disabled={ai?.parsing} className="px-3 py-1.5 md:py-1 border border-border text-[11px] cursor-default disabled:opacity-50 min-h-[36px]">{ai?.parsing?"Parsing...":"Parse AI"}</button>
         <button onClick={()=>handleDraftReply(r)} disabled={ai?.drafting} className="px-3 py-1.5 md:py-1 border border-border text-[11px] cursor-default disabled:opacity-50 min-h-[36px]">{ai?.drafting?"Drafting...":"Draft reply"}</button>
-        {ai?.draft&&<button onClick={()=>handleCopy(ai.draft,"draft-"+r.id)} className="px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId==="draft-"+r.id?"Copied":"Copy draft"}</button>}
+        {ai?.draft&&<button onClick={()=>handleCopy(ai.draft,"draft-"+r.id)} className="px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId==="draft-"+r.id?"Copied":"Copy draft"}</button>}
       </div>
       {ai?.error&&<div className="text-[10px] text-red-600 mt-1">Error: {ai.error}</div>}
       {ai?.parsed&&<div className="bg-surface border border-border p-2 mt-1"><div className="text-[10px] uppercase tracking-wider text-muted mb-1 font-medium">AI Parsed Output</div><pre className="font-mono text-[10px] whitespace-pre-wrap select-all">{JSON.stringify(ai.parsed,null,2)}</pre></div>}
@@ -311,8 +311,8 @@ function ExpandedRequest({ r, ai, offer, handleCopy, handleParseAI, handleDraftR
               <span className="text-[10px] uppercase tracking-wider text-muted font-medium">Saved Offer{r.offer_timestamp ? " — " + r.offer_timestamp.split("T")[0] : ""}</span>
               <span className="text-[10px] font-semibold text-[#065F46] bg-[#ECFDF5] px-1.5 py-0.5">Quoted</span>
             </div>
-            <pre className="font-mono text-[10px] whitespace-pre-wrap bg-[#FCFCFB] border border-border p-2 select-all">{r.offer_text}</pre>
-            <button onClick={()=>handleCopy(r.offer_text||"","offer-"+r.id)} className="mt-1 px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId==="offer-"+r.id?"Copied":"Copy offer"}</button>
+            <pre className="font-mono text-[10px] whitespace-pre-wrap bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border p-2 select-all">{r.offer_text}</pre>
+            <button onClick={()=>handleCopy(r.offer_text||"","offer-"+r.id)} className="mt-1 px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">{copiedId==="offer-"+r.id?"Copied":"Copy offer"}</button>
           </div>
         ) : (
           <div>
@@ -322,9 +322,9 @@ function ExpandedRequest({ r, ai, offer, handleCopy, handleParseAI, handleDraftR
             {offer?.error&&<span className="text-[10px] text-red-600 ml-2">{offer.error}</span>}
             {offer?.text&&(
               <div className="mt-2">
-                <textarea value={offer.text} onChange={(e)=>setOffer(r.id,{text:e.target.value})} rows={12} className="w-full font-mono text-[10px] leading-relaxed border border-border p-2 bg-[#FCFCFB] resize-y" />
+                <textarea value={offer.text} onChange={(e)=>setOffer(r.id,{text:e.target.value})} rows={12} className="w-full font-mono text-[10px] leading-relaxed border border-border p-2 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] resize-y" />
                 <div className="flex gap-2 mt-2 flex-wrap">
-                  <button onClick={()=>handleCopyOffer(offer.text||"",r.id)} className="px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">
+                  <button onClick={()=>handleCopyOffer(offer.text||"",r.id)} className="px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">
                     {offer.copied?"Copied":"Copy"}
                   </button>
                   <button onClick={()=>handleSaveOffer(r)} className="px-3 py-1.5 md:py-1 border border-border text-[11px] font-medium cursor-default min-h-[36px]">
@@ -440,9 +440,9 @@ function StonesTab() {
     <div className="px-4 md:px-6 py-4 max-w-5xl mx-auto w-full">
       <div className="mb-3 space-y-2">
         <div className="flex items-center gap-2">
-          <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search ref, specs, trader..." className="field-input min-h-[36px] flex-1 text-[11px]" />
+          <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search ref, specs, partner..." className="field-input min-h-[36px] flex-1 text-[11px]" />
           <span className="text-[11px] text-muted font-mono shrink-0">{filtered.length}/{stones.length}</span>
-          <button onClick={()=>setShowFilters(!showFilters)} className={`px-2 py-1 text-[10px] whitespace-nowrap cursor-default min-h-[36px] ${showFilters?"bg-[#A6A6AB] text-[#EAE8E4]":"border border-border text-muted"}`}>{showFilters?"Hide filters":"Filters"}</button>
+          <button onClick={()=>setShowFilters(!showFilters)} className={`px-2 py-1 text-[10px] whitespace-nowrap cursor-default min-h-[36px] ${showFilters?"rounded-full bg-white text-[#0c3b2e]":"border border-border text-muted"}`}>{showFilters?"Hide filters":"Filters"}</button>
           <button onClick={() => {
             const headers = ['Ref','Type','Specs','Color','Clarity','Cut','Cert','Category','Crystal','KP','Price','Status','Source','Trader','Commission%'];
             const rows = filtered.map(s => [s.ref, s.stone_type, specs(s), s.color, s.clarity, s.cut||'', s.certification||'', s.category||'', s.crystal_form||'', s.kp_status?'Yes':'No', s.price||'—', s.status, s.source, s.trader_name||'', s.commission]);
@@ -452,7 +452,7 @@ function StonesTab() {
         {/* Source pills — always visible */}
         <div className="flex gap-1 text-[11px] overflow-x-auto">
           {(["All","Own stock","Consigned"] as const).map((f)=>(
-            <button key={f} onClick={()=>setFilter(f)} className={`px-2 py-0.5 whitespace-nowrap cursor-default ${filter===f?"bg-[#A6A6AB] text-[#EAE8E4] font-medium":"border border-border bg-[#FCFCFB]"}`}>{f}</button>
+            <button key={f} onClick={()=>setFilter(f)} className={`px-2 py-0.5 whitespace-nowrap cursor-default ${filter===f?"rounded-full bg-white text-[#0c3b2e] font-medium":"border border-border bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)]"}`}>{f}</button>
           ))}
         </div>
         {/* Advanced filters — toggleable */}
@@ -460,25 +460,25 @@ function StonesTab() {
           <div className="flex flex-wrap gap-2 items-center">
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-muted">Type:</span>
-              <select value={typeFilter} onChange={(e)=>setTypeFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[#FCFCFB] cursor-default">
+              <select value={typeFilter} onChange={(e)=>setTypeFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] cursor-default">
                 <option value="All">All</option><option value="rough">Rough</option><option value="polished">Polished</option>
               </select>
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-muted">Status:</span>
-              <select value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[#FCFCFB] cursor-default">
+              <select value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] cursor-default">
                 <option value="All">All</option><option value="Pending">Pending</option><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option><option value="Rejected">Rejected</option>
               </select>
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-muted">Cert:</span>
-              <select value={certFilter} onChange={(e)=>setCertFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[#FCFCFB] cursor-default">
+              <select value={certFilter} onChange={(e)=>setCertFilter(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] cursor-default">
                 <option value="All">All</option><option value="GIA">GIA</option><option value="IGI">IGI</option><option value="HRD">HRD</option><option value="None">None</option>
               </select>
             </div>
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-muted">Sort:</span>
-              <select value={sort} onChange={(e)=>setSort(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[#FCFCFB] cursor-default">
+              <select value={sort} onChange={(e)=>setSort(e.target.value as any)} className="text-[10px] border border-border px-1 py-0.5 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] cursor-default">
                 <option value="ref-asc">Ref A→Z</option><option value="ref-desc">Ref Z→A</option>
                 <option value="carat-asc">Carat ↑</option><option value="carat-desc">Carat ↓</option>
                 <option value="price-asc">Price ↑</option><option value="price-desc">Price ↓</option>
@@ -502,7 +502,7 @@ function StonesTab() {
             <th className="px-3 py-1.5 font-medium text-muted">Ref</th>
             <th className="px-3 py-1.5 font-medium text-muted">Specs</th>
             <th className="px-3 py-1.5 font-medium text-muted">Source</th>
-            <th className="px-3 py-1.5 font-medium text-muted">Trader</th>
+            <th className="px-3 py-1.5 font-medium text-muted">Partner</th>
             <th className="px-3 py-1.5 font-medium text-muted text-right">Price</th>
             <th className="px-3 py-1.5 font-medium text-muted w-32">Status</th>
           </tr></thead>
@@ -568,7 +568,7 @@ function StonesTab() {
       {saleModal&&<SaleModal stone={saleModal.stone} onConfirm={(p)=>{handleStatusChange(saleModal.stone.id,"Sold",p);setSaleModal(null);}} onCancel={()=>setSaleModal(null)} />}
       {approveModal && <ApproveModal stone={approveModal} onApprove={(edits)=>handleApprove(approveModal,edits)} onCancel={()=>setApproveModal(null)} />}
       {rejectModal && <RejectModal stone={rejectModal} onReject={(reason)=>handleReject(rejectModal,reason)} onCancel={()=>setRejectModal(null)} />}
-      {whatsAppMsg && <div className="fixed bottom-4 right-4 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] px-3 py-2 rounded z-50">{whatsAppMsg}</div>}
+      {whatsAppMsg && <div className="fixed bottom-4 right-4 rounded-full bg-white text-[#0c3b2e] text-[11px] px-3 py-2 rounded z-50">{whatsAppMsg}</div>}
     </div>
   );
 }
@@ -580,7 +580,7 @@ function SaleModal({ stone, onConfirm, onCancel }: { stone: Stone; onConfirm: (p
   const commissionAmt = (saleNum*stone.commission)/100;
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#FCFCFB] border border-border p-5 w-full max-w-md text-[12px]">
+      <div className="bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border p-5 w-full max-w-md text-[12px]">
         <h3 className="font-medium mb-3">Record Sale {"\u2014"} {stone.ref}</h3>
         <div className="text-muted mb-3">Consigned by {stone.trader_name} · {stone.commission}% commission</div>
         <div className="mb-3">
@@ -596,7 +596,7 @@ function SaleModal({ stone, onConfirm, onCancel }: { stone: Stone; onConfirm: (p
         )}
         <div className="flex gap-2 justify-end">
           <button onClick={onCancel} className="px-3 py-1.5 md:py-1 border border-border cursor-default min-h-[40px]">Cancel</button>
-          <button onClick={handleSubmit} disabled={!saleNum} className="px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] font-medium cursor-default disabled:opacity-30 min-h-[40px]">Confirm Sale</button>
+          <button onClick={handleSubmit} disabled={!saleNum} className="px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] font-medium cursor-default disabled:opacity-30 min-h-[40px]">Confirm Sale</button>
         </div>
       </div>
     </div>
@@ -613,7 +613,7 @@ function ApproveModal({ stone, onApprove, onCancel }: { stone: Stone; onApprove:
   const [lc, setLc] = useState(stone.listing_category);
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#FCFCFB] border border-border p-5 w-full max-w-md text-[12px]">
+      <div className="bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border p-5 w-full max-w-md text-[12px]">
         <h3 className="font-medium mb-3">Approve {stone.ref}</h3>
         <div className="space-y-3">
           <div><label className="block text-[10px] uppercase tracking-wider font-medium text-muted mb-1">Shape</label><input value={shape} onChange={e=>setShape(e.target.value)} className="field-input min-h-[36px]" /></div>
@@ -644,7 +644,7 @@ function RejectModal({ stone, onReject, onCancel }: { stone: Stone; onReject: (r
   const [reason, setReason] = useState("");
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#FCFCFB] border border-border p-5 w-full max-w-md text-[12px]">
+      <div className="bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border p-5 w-full max-w-md text-[12px]">
         <h3 className="font-medium mb-3">Reject {stone.ref}</h3>
         <div><label className="block text-[10px] uppercase tracking-wider font-medium text-muted mb-1">Reason (optional)</label>
           <textarea value={reason} onChange={e=>setReason(e.target.value)} rows={3} className="field-input resize-none" placeholder="Why is this being rejected?" /></div>
@@ -704,15 +704,15 @@ function AddStoneTab() {
     if(res.ok){const data=await res.json();setSaved({ref:data.ref});form.reset();setSource("Own stock");setStoneType("polished");setListingCategory("Polished");}
   }
 
-  if(saved) return <div className="px-4 md:px-6 py-10 max-w-lg mx-auto w-full"><p className="text-[13px] mb-2">Stone <strong>{saved.ref}</strong> added. Visible on the <Link href="/" className="underline">public stock page</Link>.</p><button onClick={()=>setSaved(null)} className="text-[12px] underline text-muted">Add another</button></div>;
+  if(saved) return <div className="px-4 md:px-6 py-10 max-w-lg mx-auto w-full"><p className="text-[13px] mb-2">Stone <strong>{saved.ref}</strong> added. Visible on the <Link href="/" className="underline">Boutique</Link>.</p><button onClick={()=>setSaved(null)} className="text-[12px] underline text-muted">Add another</button></div>;
 
   return (
     <div className="px-4 md:px-6 py-6 max-w-lg mx-auto w-full flex flex-col gap-4">
       <div className="border border-border p-3 bg-surface">
-        <label className="block text-[11px] font-medium mb-1">Paste trader text (auto-fill with AI)</label>
-        <textarea value={traderText} onChange={(e)=>setTraderText(e.target.value)} rows={3} className="field-input resize-none mb-2" placeholder="Paste WhatsApp message or trader note here..." />
+        <label className="block text-[11px] font-medium mb-1">Paste a partner&apos;s message (fills the form for you)</label>
+        <textarea value={traderText} onChange={(e)=>setTraderText(e.target.value)} rows={3} className="field-input resize-none mb-2" placeholder="Paste a WhatsApp message or a partner's note here..." />
         <div className="flex items-center gap-2">
-          <button onClick={handleParseTrader} disabled={parsing||!traderText.trim()} className="px-3 py-1.5 md:py-1 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-50 min-h-[36px]">{parsing?"Parsing...":"Auto-fill from text"}</button>
+          <button onClick={handleParseTrader} disabled={parsing||!traderText.trim()} className="px-3 py-1.5 md:py-1 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-50 min-h-[36px]">{parsing?"Parsing...":"Auto-fill from text"}</button>
           {parseError&&<span className="text-[10px] text-red-600">{parseError}</span>}
         </div>
       </div>
@@ -720,8 +720,8 @@ function AddStoneTab() {
         <div>
           <label className="block text-[11px] font-medium mb-1">Stone Type</label>
           <div className="flex gap-2">
-            <button type="button" onClick={()=>{setStoneType("rough");setListingCategory("Rough");}} className={`px-3 py-1.5 md:py-1 text-[11px] cursor-default min-h-[36px] ${stoneType==="rough"?"bg-[#A6A6AB] text-[#EAE8E4] font-medium":"border border-border bg-[#FCFCFB]"}`}>Rough</button>
-            <button type="button" onClick={()=>{setStoneType("polished");if(listingCategory==="Rough")setListingCategory("Polished");}} className={`px-3 py-1.5 md:py-1 text-[11px] cursor-default min-h-[36px] ${stoneType==="polished"?"bg-[#A6A6AB] text-[#EAE8E4] font-medium":"border border-border bg-[#FCFCFB]"}`}>Polished</button>
+            <button type="button" onClick={()=>{setStoneType("rough");setListingCategory("Rough");}} className={`px-3 py-1.5 md:py-1 text-[11px] cursor-default min-h-[36px] ${stoneType==="rough"?"rounded-full bg-white text-[#0c3b2e] font-medium":"border border-border bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)]"}`}>Rough</button>
+            <button type="button" onClick={()=>{setStoneType("polished");if(listingCategory==="Rough")setListingCategory("Polished");}} className={`px-3 py-1.5 md:py-1 text-[11px] cursor-default min-h-[36px] ${stoneType==="polished"?"rounded-full bg-white text-[#0c3b2e] font-medium":"border border-border bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)]"}`}>Polished</button>
           </div>
         </div>
         <div>
@@ -768,14 +768,14 @@ function AddStoneTab() {
         </div>
         {source==="Consigned"&&(
           <div className="grid grid-cols-2 gap-4">
-            <div><label className="block text-[11px] font-medium mb-1">Trader Name</label><input name="traderName" required className="field-input min-h-[40px]" /></div>
-            <div><label className="block text-[11px] font-medium mb-1">Trader WhatsApp</label><input name="traderWhatsapp" required className="field-input min-h-[40px]" placeholder="+267..." /></div>
-            <div><label className="block text-[11px] font-medium mb-1">Trader Licence No.</label><input name="traderLicence" required className="field-input min-h-[40px]" /></div>
+            <div><label className="block text-[11px] font-medium mb-1">Partner name</label><input name="traderName" required className="field-input min-h-[40px]" /></div>
+            <div><label className="block text-[11px] font-medium mb-1">Partner WhatsApp</label><input name="traderWhatsapp" required className="field-input min-h-[40px]" placeholder="+267..." /></div>
+            <div><label className="block text-[11px] font-medium mb-1">Partner licence no.</label><input name="traderLicence" required className="field-input min-h-[40px]" /></div>
             <div><label className="block text-[11px] font-medium mb-1">Commission (%)</label><input name="commission" type="number" min="0" max="100" step="0.5" required className="field-input min-h-[40px]" defaultValue="10" /></div>
           </div>
         )}
         {source==="Own stock"&&<input type="hidden" name="traderName" value="" />}
-        <button type="submit" className="w-full py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[13px] font-medium cursor-default mt-1 min-h-[40px]">Save Stone</button>
+        <button type="submit" className="w-full py-2 rounded-full bg-white text-[#0c3b2e] text-[13px] font-medium cursor-default mt-1 min-h-[40px]">Save Stone</button>
       </form>
     </div>
   );
@@ -892,7 +892,7 @@ function PasteInTab() {
       {/* Guardrail */}
       {needsLicence && (
         <div className="border border-red-300 bg-red-50 p-3 text-[11px] text-red-700">
-          Add this trader&apos;s licence number in the Traders tab first.
+          Add this partner&apos;s licence number in the Partners tab first.
         </div>
       )}
 
@@ -903,7 +903,7 @@ function PasteInTab() {
       </div>
 
       {/* Parse button */}
-      <button onClick={handleParse} disabled={parsing || !stockText.trim()} className="w-full py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[13px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
+      <button onClick={handleParse} disabled={parsing || !stockText.trim()} className="w-full py-2 rounded-full bg-white text-[#0c3b2e] text-[13px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
         {parsing ? "Parsing..." : "Parse"}
       </button>
 
@@ -981,10 +981,10 @@ function PasteInTab() {
           {published ? (
             <div className="border border-[#065F46] bg-[#ECFDF5] p-3 text-[11px]">
               <p className="font-bold mb-1">Published {published.length} stones: {published.join(", ")}</p>
-              <p>They are now visible on the <Link href="/" className="underline">public stock page</Link>.</p>
+              <p>They are now visible on the <Link href="/" className="underline">Boutique</Link>.</p>
             </div>
           ) : (
-            <button onClick={handlePublish} disabled={!canPublish} className="w-full py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[13px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
+            <button onClick={handlePublish} disabled={!canPublish} className="w-full py-2 rounded-full bg-white text-[#0c3b2e] text-[13px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
               {publishing ? "Publishing..." : "Publish selected"}
             </button>
           )}
@@ -1037,7 +1037,7 @@ function TradersTab() {
       setShowCreateForm(false);
       // Copy portal link
       const url = `${window.location.origin}/trader/${trader.portal_code}`;
-      const msg = `Welcome to HOUSEofAMES, ${trader.name}!\n\nHere is your trader portal link:\n${url}\n\nUse this to list your items.`;
+      const msg = `Welcome to HOUSEofAMES, ${trader.name}!\n\nHere is your partner page link:\n${url}\n\nUse this to list your items.`;
       navigator.clipboard.writeText(msg).catch(() => {});
       setCopiedAction(`link-${trader.id}`);
       setTimeout(() => setCopiedAction(null), 2000);
@@ -1061,7 +1061,7 @@ function TradersTab() {
 
   function copyPortalLink(t: Trader) {
     const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/trader/${t.portal_code}`;
-    const msg = `Welcome to HOUSEofAMES, ${t.name}!\n\nHere is your trader portal link:\n${url}\n\nUse this to list your items. If you have any questions, reply here on WhatsApp.`;
+    const msg = `Welcome to HOUSEofAMES, ${t.name}!\n\nHere is your partner page link:\n${url}\n\nUse this to list your items. If you have any questions, reply here on WhatsApp.`;
     navigator.clipboard.writeText(msg).catch(() => {});
     setCopiedAction(`link-${t.id}`); setTimeout(() => setCopiedAction(null), 1500);
   }
@@ -1106,14 +1106,14 @@ function TradersTab() {
       {/* Create Trader Button + Form */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-3">
-          <div className="text-[11px] font-mono text-muted">{traders.length} traders</div>
-          <button onClick={()=>setShowCreateForm(!showCreateForm)} className="px-3 py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">
-            {showCreateForm ? "Cancel" : "Create trader"}
+          <div className="text-[11px] font-mono text-muted">{traders.length}  partners</div>
+          <button onClick={()=>setShowCreateForm(!showCreateForm)} className="px-3 py-1.5 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">
+            {showCreateForm ? "Cancel" : "Add a partner"}
           </button>
         </div>
         {showCreateForm && (
           <div className="border border-border p-4 mb-4 space-y-3">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted">New trader</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted">New partner</div>
             {createError && <div className="text-[10px] text-red-600 border border-red-300 p-2 bg-red-50">{createError}</div>}
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -1125,12 +1125,12 @@ function TradersTab() {
                 <input value={newPhone} onChange={e => setNewPhone(e.target.value)} className="field-input min-h-[36px] text-[11px]" placeholder="Phone number" />
               </div>
             </div>
-            <button onClick={handleCreateTrader} disabled={!newName.trim()} className="px-4 py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Create &amp; copy portal link</button>
+            <button onClick={handleCreateTrader} disabled={!newName.trim()} className="px-4 py-2 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Create &amp; copy portal link</button>
           </div>
         )}
       </div>
 
-      {traders.length===0 && !showCreateForm ? <div className="text-[12px] text-muted">No traders yet. Create one above.</div> : null}
+      {traders.length===0 && !showCreateForm ? <div className="text-[12px] text-muted">No partners yet. Add one above.</div> : null}
 
       <div className="hidden md:block border border-border">
         <table className="w-full text-[12px]">
@@ -1158,10 +1158,10 @@ function TradersTab() {
                   <td className="px-3 py-1.5 font-mono text-muted text-right">{t.created_at.split("T")[0]}</td>
                   <td className="px-3 py-1.5 text-center">
                     {t.status === "Active" ? (
-                      <button onClick={() => togglePreferred(t)} className="px-1.5 py-0.5 text-[9px] font-semibold uppercase whitespace-nowrap cursor-default" style={t.preferred ? { background: "#A6A6AB", color: "#EAE8E4", border: "none" } : { background: "#FCFCFB", color: "#6E6C69", border: "1px solid rgba(23,23,23,0.08)" }}>
+                      <button onClick={() => togglePreferred(t)} className="px-1.5 py-0.5 text-[9px] font-semibold uppercase whitespace-nowrap cursor-default" style={t.preferred ? { background: "#ffffff", color: "#0c3b2e", borderRadius: 9999, border: "none" } : { background: "transparent", color: "#ffffff", border: "1px solid rgba(23,23,23,0.08)" }}>
                         {t.preferred ? "Preferred" : "Set Preferred"}
                       </button>
-                    ) : <span className="text-[10px]" style={{ color: "#6E6C69" }}>—</span>}
+                    ) : <span className="text-[10px]" >—</span>}
                   </td>
                   <td className="px-3 py-1.5">
                     <div className="flex items-center gap-1">
@@ -1173,7 +1173,7 @@ function TradersTab() {
                         </>
                       )}
                       {t.status === "Active" && t.portal_code && (
-                        <button onClick={()=>copyPortalLink(t)} className="text-[10px] px-1.5 py-0.5 bg-[#A6A6AB] text-[#EAE8E4] hover:bg-black/80 cursor-default whitespace-nowrap">
+                        <button onClick={()=>copyPortalLink(t)} className="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-[#0c3b2e]  cursor-default whitespace-nowrap">
                           {copiedAction===`link-${t.id}` ? "Copied ✓" : "Copy portal link"}
                         </button>
                       )}
@@ -1248,7 +1248,7 @@ function TradersTab() {
               <div className="text-[12px] font-medium">{t.name}</div>
               <div className="flex items-center gap-1.5">
                 {t.status === "Active" && (
-                  <button onClick={() => togglePreferred(t)} className="px-1.5 py-0.5 text-[9px] font-semibold uppercase cursor-default" style={t.preferred ? { background: "#A6A6AB", color: "#EAE8E4", border: "none" } : { background: "#FCFCFB", color: "#6E6C69", border: "1px solid rgba(23,23,23,0.08)" }}>
+                  <button onClick={() => togglePreferred(t)} className="px-1.5 py-0.5 text-[9px] font-semibold uppercase cursor-default" style={t.preferred ? { background: "#ffffff", color: "#0c3b2e", borderRadius: 9999, border: "none" } : { background: "transparent", color: "#ffffff", border: "1px solid rgba(23,23,23,0.08)" }}>
                     {t.preferred ? "Preferred" : "Set Preferred"}
                   </button>
                 )}
@@ -1269,7 +1269,7 @@ function TradersTab() {
               </div>
             )}
             {t.status === "Active" && t.portal_code && (
-              <button onClick={()=>copyPortalLink(t)} className="mt-2 w-full py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[10px] font-medium cursor-default">
+              <button onClick={()=>copyPortalLink(t)} className="mt-2 w-full py-1.5 rounded-full bg-white text-[#0c3b2e] text-[10px] font-medium cursor-default">
                 {copiedAction===`link-${t.id}` ? "Copied ✓" : "Copy portal link + welcome message"}
               </button>
             )}
@@ -1374,8 +1374,8 @@ function OrdersTab() {
       case "Invoiced": return "badge-active";
       case "Paid": return "badge-success";
       case "Shipped": return "bg-purple-600 text-white";
-      case "Closed": return "bg-[#6E6C69] text-white";
-      default: return "bg-[#1a1c1e] text-[#171717]";
+      case "Closed": return "border border-white/40 text-white";
+      default: return "bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] text-[color:var(--site-ink,#fff)]";
     }
   }
   const STATUSES = ["Reserved", "Invoiced", "Paid", "Shipped", "Closed"];
@@ -1499,8 +1499,8 @@ function OrdersTab() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg flex items-center gap-2" style={{ background: '#1A1A1A', color: '#171717' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A6A6AB" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg flex items-center gap-2" style={{ background: '#ffffff', color: '#0c3b2e' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0c3b2e" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
           <span className="text-[11px] font-light whitespace-nowrap">{toast}</span>
         </div>
       )}
@@ -1524,7 +1524,7 @@ function PendingVideoCard({ video, stones, onApprove, onDecline }: { video: Vide
   const [featuredPiece, setFeaturedPiece] = useState(video.featured_piece || "");
 
   return (
-    <div className="border border-[rgba(23,23,23,0.08)] bg-[#FCFCFB] p-3 flex gap-3 items-start">
+    <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 flex gap-3 items-start">
       <div className="w-16 h-24 bg-black overflow-hidden shrink-0">
         <video src={video.video_url} className="w-full h-full object-cover" muted preload="metadata" />
       </div>
@@ -1540,11 +1540,11 @@ function PendingVideoCard({ video, stones, onApprove, onDecline }: { video: Vide
         <div className="grid grid-cols-2 gap-2 mt-2">
           <div>
             <span className="block text-[9px] text-muted mb-0.5">House note</span>
-            <input value={houseNote} onChange={e => setHouseNote(e.target.value)} placeholder="Curator's voice" className="w-full px-2 py-1 text-[10px] border border-border bg-[#FCFCFB] rounded" />
+            <input value={houseNote} onChange={e => setHouseNote(e.target.value)} placeholder="Curator's voice" className="w-full px-2 py-1 text-[10px] border border-border bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] rounded" />
           </div>
           <div>
             <span className="block text-[9px] text-muted mb-0.5">Featured piece</span>
-            <select value={featuredPiece} onChange={e => setFeaturedPiece(e.target.value)} className="w-full px-2 py-1 text-[10px] border border-border bg-[#FCFCFB] rounded">
+            <select value={featuredPiece} onChange={e => setFeaturedPiece(e.target.value)} className="w-full px-2 py-1 text-[10px] border border-border bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] rounded">
               <option value="">None</option>
               {stones.map(s => (
                 <option key={s.id} value={s.id}>{s.ref} — {s.shape} {s.carat}ct</option>
@@ -1647,7 +1647,7 @@ function VideosTab() {
         <div className="flex gap-2">
           <label className="flex-1">
             <span className="block text-[10px] text-muted mb-1">Upload mp4</span>
-            <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleFileUpload} disabled={uploading} className="w-full text-[11px] file:mr-2 file:py-1 file:px-2 file:border file:border-border file:text-[10px] file:bg-surface file:cursor-default" />
+            <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleFileUpload} disabled={uploading} className="w-full text-[11px] file:mr-2 file:py-1 file:px-2 file:border file:border-border file:text-[10px] file:rounded-full file:bg-white file:text-[#0c3b2e] file:cursor-default" />
             {uploading && <span className="text-[10px] text-muted">Uploading...</span>}
           </label>
           <span className="text-[10px] text-muted self-end">or</span>
@@ -1681,7 +1681,7 @@ function VideosTab() {
             <select aria-label="Featured reviewed listing" value={featuredPiece} onChange={e => setFeaturedPiece(e.target.value)} className="field-input min-h-[36px] text-[11px]"><option value="">None</option>{products.map(p => <option key={p.assetId} value={p.assetId}>{p.name}</option>)}</select>
           </div>
         </div>
-        <button onClick={handleCreate} disabled={!url.trim()} className="px-4 py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Add video</button>
+        <button onClick={handleCreate} disabled={!url.trim()} className="px-4 py-2 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Add video</button>
       </div>
 
       {/* Pending model videos */}
@@ -1715,7 +1715,7 @@ function VideosTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 ${v.published ? "badge-success" : "bg-[#1a1c1e] text-[#171717]"}`}>{v.published ? "Published" : "Draft"}</span>
+                  <span className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 ${v.published ? "badge-success" : "bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] text-[color:var(--site-ink,#fff)]"}`}>{v.published ? "Published" : "Draft"}</span>
                   {v.stone_ref && <span className="text-[10px] text-muted font-mono">→ {v.stone_ref}</span>}
                   {v.model_instagram && <span className="text-[10px] text-muted font-mono">@{v.model_instagram}</span>}
                 </div>
@@ -1724,7 +1724,7 @@ function VideosTab() {
                 <div className="text-[10px] text-muted font-mono mt-0.5">{v.created_at.split("T")[0]}</div>
                 <label className="mt-2 block text-[10px]">Shop this video<select aria-label={`Linked product for ${v.caption || v.id}`} value={v.featured_piece || ''} onChange={async e => { const featured_piece=e.target.value; try { const r=await fetch('/api/videos',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:v.id,featured_piece})}); if(!r.ok)throw Error('Unable to link this product'); setVideos(rows=>rows.map(row=>row.id===v.id?{...row,featured_piece}:row)); } catch(e) { setError(e instanceof Error?e.message:'Request failed'); } }} className="field-input mt-1 w-full text-[11px]"><option value="">No shop link</option>{products.map(p=><option key={p.assetId} value={p.assetId}>{p.name}</option>)}</select></label>
                 <div className="flex gap-2 mt-2">
-                  <button onClick={() => togglePublish(v)} className={`text-[10px] px-2 py-1 cursor-default min-h-[32px] ${v.published ? "border border-border text-muted hover:bg-surface" : "bg-[#A6A6AB] text-[#EAE8E4]"}`}>{v.published ? "Unpublish" : "Publish"}</button>
+                  <button onClick={() => togglePublish(v)} className={`text-[10px] px-2 py-1 cursor-default min-h-[32px] ${v.published ? "border border-border text-muted hover:bg-surface" : "rounded-full bg-white text-[#0c3b2e]"}`}>{v.published ? "Unpublish" : "Publish"}</button>
                   <button onClick={() => handleDelete(v)} className="text-[10px] px-2 py-1 border border-red-300 text-red-600 cursor-default hover:bg-red-50 min-h-[32px]">Delete</button>
                 </div>
               </div>
@@ -1816,7 +1816,7 @@ function ModelsTab() {
 
   function copyPaymentInstructions(m: ModelRow, totalDue: number) {
     const method = m.payment_method || "bank transfer";
-    const details = m.payment_details || "Contact desk for details";
+    const details = m.payment_details || "Contact us for details";
     const msg = `Hi ${m.name},\n\nYour HOUSEofAMES model payment for this month is ready.\n\nAmount due: $${totalDue.toLocaleString()}\nPayment method: ${method}\nDetails: ${details}\n\nPlease confirm once sent. Thank you.`;
     navigator.clipboard.writeText(msg).catch(() => {});
   }
@@ -1847,8 +1847,8 @@ function ModelsTab() {
     <div className="px-4 md:px-6 py-4 max-w-5xl mx-auto w-full">
       {/* Payment modal */}
       {paymentModal && (
-        <div className="fixed inset-0 z-50 bg-[#EAE8E4]/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPaymentModal(null)}>
-          <div className="bg-[#FCFCFB] border border-border max-w-lg w-full max-h-[80vh] overflow-y-auto p-4 space-y-3" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPaymentModal(null)}>
+          <div className="bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] border border-border max-w-lg w-full max-h-[80vh] overflow-y-auto p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div className="text-[13px] font-bold">{paymentModal.name} — Payment Report</div>
               <button onClick={() => setPaymentModal(null)} className="text-[11px] text-muted cursor-default">Close</button>
@@ -1879,7 +1879,7 @@ function ModelsTab() {
                 )}
                 <div className="flex gap-2">
                   <button onClick={() => copyPaymentInstructions(paymentModal, report.total_due)} className="flex-1 py-2 border border-border text-[11px] font-medium cursor-default">Copy payment instructions</button>
-                  <button onClick={() => handleMarkPaid(paymentModal, report.total_due)} disabled={report.total_due <= 0} className="flex-1 py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-40">Mark Paid (${report.total_due.toFixed(2)})</button>
+                  <button onClick={() => handleMarkPaid(paymentModal, report.total_due)} disabled={report.total_due <= 0} className="flex-1 py-2 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-40">Mark Paid (${report.total_due.toFixed(2)})</button>
                 </div>
               </div>
             ) : (
@@ -1899,7 +1899,7 @@ function ModelsTab() {
           {rosterFull && <span className="text-[10px] font-semibold uppercase px-2 py-0.5 bg-red-100 text-red-700">Roster full</span>}
         </div>
         {!rosterFull && (
-          <button onClick={() => setShowForm(!showForm)} className="px-3 py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default min-h-[36px]">
+          <button onClick={() => setShowForm(!showForm)} className="px-3 py-1.5 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default min-h-[36px]">
             {showForm ? "Cancel" : "Invite model"}
           </button>
         )}
@@ -1923,7 +1923,7 @@ function ModelsTab() {
               <input value={instagram} onChange={e => setInstagram(e.target.value)} className="field-input min-h-[36px] text-[11px]" placeholder="handle" />
             </div>
           </div>
-          <button onClick={handleInvite} disabled={!name.trim()} className="px-4 py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Invite &amp; copy portal link</button>
+          <button onClick={handleInvite} disabled={!name.trim()} className="px-4 py-2 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-40 min-h-[36px]">Invite &amp; copy portal link</button>
         </div>
       )}
       <div className="text-[11px] text-muted font-mono mb-2">{models.length} models</div>
@@ -1955,7 +1955,7 @@ function ModelsTab() {
                   <td className="px-2 py-1.5">
                     <div className="flex gap-1">
                       <button onClick={() => copyPortalLink(m)} className="text-[9px] px-1 py-0.5 border border-border hover:bg-surface cursor-default whitespace-nowrap">{copiedId === m.id ? "Copied" : "Link"}</button>
-                      <button onClick={() => openReport(m)} className="text-[9px] px-1 py-0.5 bg-[#A6A6AB] text-[#EAE8E4] hover:bg-black/80 cursor-default whitespace-nowrap">Report</button>
+                      <button onClick={() => openReport(m)} className="text-[9px] px-1 py-0.5 rounded-full bg-white text-[#0c3b2e]  cursor-default whitespace-nowrap">Report</button>
                     </div>
                   </td>
                 </tr>
@@ -1979,7 +1979,7 @@ function ModelsTab() {
             </div>
             <div className="flex gap-2 mt-2">
               <button onClick={() => copyPortalLink(m)} className="flex-1 py-1.5 border border-border text-[10px] text-muted cursor-default">{copiedId === m.id ? "Copied" : "Copy link"}</button>
-              <button onClick={() => openReport(m)} className="flex-1 py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[10px] cursor-default">Payment report</button>
+              <button onClick={() => openReport(m)} className="flex-1 py-1.5 rounded-full bg-white text-[#0c3b2e] text-[10px] cursor-default">Payment report</button>
             </div>
           </div>
         ))}
@@ -2068,7 +2068,7 @@ function IntelligenceTab() {
       <div className="mb-6">
         <h2 className="text-[14px] font-semibold mb-1">Generate Reports</h2>
         <div className="flex gap-3 mt-2 flex-wrap">
-          <button onClick={() => handleGenerate("ground_report")} disabled={!!generating} className="px-4 py-2 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
+          <button onClick={() => handleGenerate("ground_report")} disabled={!!generating} className="px-4 py-2 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default disabled:opacity-50 min-h-[40px]">
             {generating === "ground_report" ? "Generating..." : "Generate Ground Report"}
           </button>
           <button onClick={() => handleGenerate("compliance_briefing")} disabled={!!generating} className="px-4 py-2 border border-border text-[11px] cursor-default disabled:opacity-50 min-h-[40px]">
@@ -2147,7 +2147,7 @@ function IntelligenceTab() {
                         <a href={buildOrderWaUrl(o)!} target="_blank" className="text-[9px] px-1.5 py-0.5 bg-[#25D366] text-white cursor-default">WA</a>
                       )}
                       {o.status === "Paid" && (
-                        <button onClick={() => handleOrderStatus(o.id, "Delivered")} className="text-[9px] px-1.5 py-0.5 bg-[#A6A6AB] text-[#EAE8E4] cursor-default">Mark delivered</button>
+                        <button onClick={() => handleOrderStatus(o.id, "Delivered")} className="text-[9px] px-1.5 py-0.5 rounded-full bg-white text-[#0c3b2e] cursor-default">Mark delivered</button>
                       )}
                     </div>
                   </td>
@@ -2177,7 +2177,7 @@ function IntelligenceTab() {
                   <a href={buildOrderWaUrl(o)!} target="_blank" className="flex-1 py-1.5 bg-[#25D366] text-white text-[10px] font-medium text-center cursor-default">Send WA</a>
                 )}
                 {o.status === "Paid" && (
-                  <button onClick={() => handleOrderStatus(o.id, "Delivered")} className="flex-1 py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[10px] cursor-default">Mark delivered</button>
+                  <button onClick={() => handleOrderStatus(o.id, "Delivered")} className="flex-1 py-1.5 rounded-full bg-white text-[#0c3b2e] text-[10px] cursor-default">Mark delivered</button>
                 )}
               </div>
             </div>
@@ -2211,7 +2211,7 @@ function BillingTab() {
     const b = await fetch("/api/balances").then(r => r.ok ? r.json() : []);
     setBalances(b || []); setEditingBalance(null); setService(""); setAmount(""); setNote("");
   }
-  if (loading) return <div className="px-4 md:px-6 py-10 text-[12px] text-[#6E6C69]">Loading...</div>;
+  if (loading) return <div className="px-4 md:px-6 py-10 text-[12px] text-[color:var(--site-ink,#fff)]">Loading...</div>;
   const days = stats?.byDay ? Object.entries(stats.byDay).sort(([a]:any,[b]:any) => a.localeCompare(b)) : [];
   const maxCost = Math.max(...days.map(([,d]:any) => d.cost), 0.01);
   return (
@@ -2219,43 +2219,43 @@ function BillingTab() {
       <div>
         <h2 className="text-[12px] font-medium mb-3">This Month - DeepSeek Usage</h2>
         <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center">
-            <div className="text-[20px] font-light text-[#171717]">{stats?.totalCalls || 0}</div>
-            <div className="text-[9px] uppercase tracking-wider text-[#6E6C69]">API Calls</div>
+          <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center">
+            <div className="text-[20px] font-light text-[color:var(--site-ink,#fff)]">{stats?.totalCalls || 0}</div>
+            <div className="text-[9px] uppercase tracking-wider text-[color:var(--site-ink,#fff)]">API Calls</div>
           </div>
-          <div className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center">
-            <div className="text-[20px] font-light text-[#171717]">{stats?.totalTokens?.toLocaleString() || 0}</div>
-            <div className="text-[9px] uppercase tracking-wider text-[#6E6C69]">Tokens</div>
+          <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center">
+            <div className="text-[20px] font-light text-[color:var(--site-ink,#fff)]">{stats?.totalTokens?.toLocaleString() || 0}</div>
+            <div className="text-[9px] uppercase tracking-wider text-[color:var(--site-ink,#fff)]">Tokens</div>
           </div>
-          <div className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center">
-            <div className="text-[20px] font-light text-[#171717]">${stats?.totalCost?.toFixed(4) || "0.0000"}</div>
-            <div className="text-[9px] uppercase tracking-wider text-[#6E6C69]">Est. Cost</div>
+          <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center">
+            <div className="text-[20px] font-light text-[color:var(--site-ink,#fff)]">${stats?.totalCost?.toFixed(4) || "0.0000"}</div>
+            <div className="text-[9px] uppercase tracking-wider text-[color:var(--site-ink,#fff)]">Est. Cost</div>
           </div>
         </div>
         {days.length > 0 && (
-          <div className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-4">
-            <div className="text-[10px] uppercase tracking-wider text-[#6E6C69] font-medium mb-3">Daily Usage</div>
+          <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-4">
+            <div className="text-[10px] uppercase tracking-wider text-[color:var(--site-ink,#fff)] font-medium mb-3">Daily Usage</div>
             <div className="flex items-end gap-1" style={{height:80}}>
               {days.map(([day, d]: any) => (
                 <div key={day} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="w-full rounded-t" style={{height: `${(d.cost/maxCost)*60}px`, background: "#A6A6AB", minHeight: 2}} title={`${day}: ${d.calls} calls, $${d.cost.toFixed(4)}`} />
-                  <span className="text-[7px] text-[#6E6C69]">{day.slice(5)}</span>
+                  <div className="w-full rounded-t" style={{height: `${(d.cost/maxCost)*60}px`, background: "#ffffff", minHeight: 2}} title={`${day}: ${d.calls} calls, $${d.cost.toFixed(4)}`} />
+                  <span className="text-[7px] text-[color:var(--site-ink,#fff)]">{day.slice(5)}</span>
                 </div>
               ))}
             </div>
           </div>
         )}
-        {days.length === 0 && <div className="text-[11px] text-[#6E6C69]">No usage data this month.</div>}
+        {days.length === 0 && <div className="text-[11px] text-[color:var(--site-ink,#fff)]">No usage data this month.</div>}
       </div>
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[12px] font-medium">Service Balances</h2>
-          <button onClick={() => setEditingBalance(editingBalance ? null : "new")} className="text-[10px] px-2 py-1 bg-[#A6A6AB] text-[#EAE8E4] cursor-default">
+          <button onClick={() => setEditingBalance(editingBalance ? null : "new")} className="text-[10px] px-2 py-1 rounded-full bg-white text-[#0c3b2e] cursor-default">
             {editingBalance ? "Cancel" : "Edit Balance"}
           </button>
         </div>
         {editingBalance && (
-          <div className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 mb-3 space-y-2">
+          <div className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 mb-3 space-y-2">
             <div className="grid grid-cols-3 gap-2">
               <select value={service} onChange={e => setService(e.target.value)} className="field-input min-h-[32px] text-[11px]">
                 <option value="">Service...</option>
@@ -2266,45 +2266,45 @@ function BillingTab() {
               <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount (USD)" className="field-input min-h-[32px] text-[11px]" />
               <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note" className="field-input min-h-[32px] text-[11px]" />
             </div>
-            <button onClick={handleSaveBalance} className="px-4 py-1.5 bg-[#A6A6AB] text-[#EAE8E4] text-[11px] font-medium cursor-default">Save</button>
+            <button onClick={handleSaveBalance} className="px-4 py-1.5 rounded-full bg-white text-[#0c3b2e] text-[11px] font-medium cursor-default">Save</button>
           </div>
         )}
-        <div className="border border-[rgba(23,23,23,0.08)]">
+        <div className="border border-white/25">
           <table className="w-full text-[12px]">
-            <thead><tr className="text-left border-b border-[rgba(23,23,23,0.08)] bg-[#EAE8E4]">
-              <th className="px-3 py-1.5 font-medium text-[#6E6C69]">Service</th>
-              <th className="px-3 py-1.5 font-medium text-[#6E6C69] text-right">Balance</th>
-              <th className="px-3 py-1.5 font-medium text-[#6E6C69]">Note</th>
-              <th className="px-3 py-1.5 font-medium text-[#6E6C69]">Updated</th>
+            <thead><tr className="text-left border-b border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)]">
+              <th className="px-3 py-1.5 font-medium text-[color:var(--site-ink,#fff)]">Service</th>
+              <th className="px-3 py-1.5 font-medium text-[color:var(--site-ink,#fff)] text-right">Balance</th>
+              <th className="px-3 py-1.5 font-medium text-[color:var(--site-ink,#fff)]">Note</th>
+              <th className="px-3 py-1.5 font-medium text-[color:var(--site-ink,#fff)]">Updated</th>
             </tr></thead>
             <tbody>
               {balances.length === 0 ? (
-                <tr><td colSpan={4} className="px-3 py-4 text-[#6E6C69] text-center">No balances set.</td></tr>
+                <tr><td colSpan={4} className="px-3 py-4 text-[color:var(--site-ink,#fff)] text-center">No balances set.</td></tr>
               ) : balances.map((b: any) => (
-                <tr key={b.id} className="border-b border-[rgba(23,23,23,0.08)]/60">
-                  <td className="px-3 py-1.5 font-medium text-[#171717]">{b.service}</td>
-                  <td className="px-3 py-1.5 text-right font-mono text-[#171717]">${b.amount?.toFixed(2) || "0"}</td>
-                  <td className="px-3 py-1.5 text-[#6E6C69]">{b.note || "\u2014"}</td>
-                  <td className="px-3 py-1.5 text-[#6E6C69] font-mono">{b.updated_at?.split("T")[0] || ""}</td>
+                <tr key={b.id} className="border-b border-white/25/60">
+                  <td className="px-3 py-1.5 font-medium text-[color:var(--site-ink,#fff)]">{b.service}</td>
+                  <td className="px-3 py-1.5 text-right font-mono text-[color:var(--site-ink,#fff)]">${b.amount?.toFixed(2) || "0"}</td>
+                  <td className="px-3 py-1.5 text-[color:var(--site-ink,#fff)]">{b.note || "\u2014"}</td>
+                  <td className="px-3 py-1.5 text-[color:var(--site-ink,#fff)] font-mono">{b.updated_at?.split("T")[0] || ""}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="mt-3 border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3">
+        <div className="mt-3 border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3">
           <div className="flex justify-between items-center">
-            <span className="text-[10px] uppercase tracking-wider text-[#6E6C69] font-medium">Monthly Estimated Total</span>
-            <span className="text-[14px] font-light text-[#171717]">${stats?.totalCost?.toFixed(4) || "0.0000"}</span>
+            <span className="text-[10px] uppercase tracking-wider text-[color:var(--site-ink,#fff)] font-medium">Monthly Estimated Total</span>
+            <span className="text-[14px] font-light text-[color:var(--site-ink,#fff)]">${stats?.totalCost?.toFixed(4) || "0.0000"}</span>
           </div>
         </div>
       </div>
       <div>
         <h2 className="text-[12px] font-medium mb-3">Platform Links</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer" className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center text-[11px] text-[#171717] font-light hover:border-[#A6A6AB] transition-colors">DeepSeek Usage</a>
-          <a href="https://jina.ai/dashboard" target="_blank" rel="noopener noreferrer" className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center text-[11px] text-[#171717] font-light hover:border-[#A6A6AB] transition-colors">Jina AI Dashboard</a>
-          <a href="https://vercel.com/dashboard/usage" target="_blank" rel="noopener noreferrer" className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center text-[11px] text-[#171717] font-light hover:border-[#A6A6AB] transition-colors">Vercel Usage</a>
-          <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="border border-[rgba(23,23,23,0.08)] bg-[#EAE8E4] p-3 text-center text-[11px] text-[#171717] font-light hover:border-[#A6A6AB] transition-colors">Appwrite Overview</a>
+          <a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer" className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center text-[11px] text-[color:var(--site-ink,#fff)] font-light hover:border-white transition-colors">DeepSeek Usage</a>
+          <a href="https://jina.ai/dashboard" target="_blank" rel="noopener noreferrer" className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center text-[11px] text-[color:var(--site-ink,#fff)] font-light hover:border-white transition-colors">Jina AI Dashboard</a>
+          <a href="https://vercel.com/dashboard/usage" target="_blank" rel="noopener noreferrer" className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center text-[11px] text-[color:var(--site-ink,#fff)] font-light hover:border-white transition-colors">Vercel Usage</a>
+          <a href="https://cloud.appwrite.io" target="_blank" rel="noopener noreferrer" className="border border-white/25 bg-[color:color-mix(in_srgb,var(--site-surface,#0b2f26)_72%,transparent)] p-3 text-center text-[11px] text-[color:var(--site-ink,#fff)] font-light hover:border-white transition-colors">Appwrite Overview</a>
         </div>
       </div>
     </div>

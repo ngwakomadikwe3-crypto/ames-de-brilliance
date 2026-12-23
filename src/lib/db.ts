@@ -85,34 +85,6 @@ function normPrice(v: any): number | null {
   return v ? Number(v) : null;
 }
 
-/* ── Seed data ── */
-
-/** Explicit development utility only. Never run during normal module imports. */
-export async function seedDemoIfEmpty(): Promise<void> {
-  const db = getDbSvc();
-  const existing = await db.listDocuments({ databaseId: DB_ID, collectionId: "stones", queries: [Query.limit(1)] });
-  if (existing.total > 0) return;
-  const now = nowISO();
-  const t1 = await db.createDocument({ databaseId: DB_ID, collectionId: "traders", documentId: ID.unique(),
-    data: { name: "Kgosi Molefe", whatsapp: "+267 71 555 0101", licence: "BDMR-089", portal_code: genPortalCode(), status: "Active", email: "", company: "", country: "", licence_photo: "", created_at: now } });
-  const t2 = await db.createDocument({ databaseId: DB_ID, collectionId: "traders", documentId: ID.unique(),
-    data: { name: "Ravi Patel", whatsapp: "+91 98765 43210", licence: "GJEPC-4421", portal_code: genPortalCode(), status: "Active", email: "", company: "", country: "", licence_photo: "", created_at: now } });
-  const stones = [
-    { id: "1", ref: "ADB-001", stone_type: "rough", shape: "Octahedron", carat: 12.45, color: "Near colourless", clarity: "", cut: "", certification: "", category: "Sawable", crystal_form: "Octahedron", clarity_notes: "Clean octahedron, minimal inclusions visible under 10x", kp_status: true, price: 0, status: "Available", photo: "", source: "Own stock", trader_id: "", commission: 0, sale_price: 0, photo_path: "", listing_category: "Rough" },
-    { id: "2", ref: "ADB-002", stone_type: "rough", shape: "Macle", carat: 8.30, color: "Light brown", clarity: "", cut: "", certification: "", category: "Near-gem", crystal_form: "Macle", clarity_notes: "Twinned crystal", kp_status: true, price: 0, status: "Available", photo: "", source: "Consigned", trader_id: t1.$id, commission: 5, sale_price: 0, photo_path: "", listing_category: "Rough" },
-    { id: "3", ref: "ADB-003", stone_type: "rough", shape: "Irregular", carat: 3.20, color: "Greyish", clarity: "", cut: "", certification: "", category: "Industrial", crystal_form: "Irregular", clarity_notes: "Fractured surface", kp_status: false, price: 0, status: "Available", photo: "", source: "Own stock", trader_id: "", commission: 0, sale_price: 0, photo_path: "", listing_category: "Rough" },
-    { id: "4", ref: "ADB-004", stone_type: "polished", shape: "Round Brilliant", carat: 1.05, color: "G", clarity: "VS1", cut: "Excellent", certification: "GIA", category: "", crystal_form: "", clarity_notes: "", kp_status: false, price: 8900, status: "Available", photo: "", source: "Own stock", trader_id: "", commission: 0, sale_price: 0, photo_path: "", listing_category: "Polished" },
-    { id: "5", ref: "ADB-005", stone_type: "polished", shape: "Oval", carat: 1.72, color: "D", clarity: "IF", cut: "Excellent", certification: "GIA", category: "", crystal_form: "", clarity_notes: "", kp_status: false, price: 24500, status: "Available", photo: "", source: "Consigned", trader_id: t2.$id, commission: 8, sale_price: 0, photo_path: "", listing_category: "Polished" },
-  ];
-  for (const s of stones) await db.createDocument({ databaseId: DB_ID, collectionId: "stones", documentId: s.id, data: { ...s, created_at: now } });
-  const requests = [
-    { id: "SR-2026-0001", date: "2026-08-22", buyer_name: "James Mokgosi", company: "Kalahari Diamonds Pty", country: "Botswana", contact: "+267 71 234 567", type: "Polished", shape: "Round Brilliant", carat_min: "1.00", carat_max: "3.00", color: "G", clarity: "VS1", certification: "GIA", notes: "Need by end of Q3.", status: "New", mandate: "SOURCING REQUEST" },
-    { id: "SR-2026-0002", date: "2026-08-21", buyer_name: "Priya Sharma", company: "Surat Diamonds Ltd", country: "India", contact: "+91 98765 43210", type: "Polished", shape: "Oval", carat_min: "0.50", carat_max: "1.00", color: "D", clarity: "IF", certification: "GIA", notes: "Certified stones only.", status: "Sourcing", mandate: "SOURCING REQUEST" },
-    { id: "SR-2026-0003", date: "2026-08-20", buyer_name: "David Van Houten", company: "Antwerp Rough Trading NV", country: "Belgium", contact: "+32 471 234 567", type: "Rough", shape: "", carat_min: "5.00", carat_max: "15.00", color: "Near colourless", clarity: "", certification: "None", notes: "Sawable to Near-gem.", kp_licence: "KP-BE-2026-0142", kp_country: "Belgium", status: "Quoted", mandate: "SOURCING REQUEST" },
-  ];
-  for (const r of requests) await db.createDocument({ databaseId: DB_ID, collectionId: "requests", documentId: r.id, data: { ...r, kp_licence: r.kp_licence || "", kp_country: r.kp_country || "", consent: true, declaration: false, consent_timestamp: now, offer_text: "", offer_timestamp: "", created_at: now } });
-}
-
 /* ── Request Queries ── */
 
 export async function getAllRequests(): Promise<DbRequest[]> {
@@ -290,7 +262,10 @@ export async function getStoneById(id: string) {
 export async function addStone(data: { stone_type: string; shape: string; carat: number; color: string; clarity: string; cut: string; certification: string; category: string; crystal_form: string; clarity_notes: string; kp_status: boolean; price: number | null; status: string; photo: string; source: string; trader_id: string | null; commission: number; photo_path: string | null; listing_category?: string; }) {
   await ensureReady(); const db = getDbSvc(); const now = nowISO();
   const count = (await db.listDocuments({ databaseId: DB_ID, collectionId: "stones", queries: [Query.limit(0)] })).total;
-  const id = String(count + 1); const ref = `ADB-${String(count + 1).padStart(3, "0")}`;
+  // the next free number: counting alone would reuse a number after a stone has been removed
+  let next = count + 1;
+  while (await db.getDocument({ databaseId: DB_ID, collectionId: "stones", documentId: String(next) }).then(() => true, (e: { code?: number }) => { if (e?.code === 404) return false; throw e; })) next++;
+  const id = String(next); const ref = `AMES-${id.padStart(3, "0")}`;
   await db.createDocument({ databaseId: DB_ID, collectionId: "stones", documentId: id, data: { ref, stone_type: data.stone_type, shape: data.shape, carat: data.carat, color: data.color, clarity: data.clarity, cut: data.cut, certification: data.certification, category: data.category, crystal_form: data.crystal_form, clarity_notes: data.clarity_notes, kp_status: data.kp_status, price: data.price || 0, status: data.status, photo: data.photo || "", source: data.source, trader_id: data.trader_id || "", commission: data.commission, sale_price: 0, photo_path: data.photo_path || "", listing_category: data.listing_category || "Polished", created_at: now } });
   return getStoneById(id);
 }
@@ -521,19 +496,25 @@ export async function incrementTapCount(id: string): Promise<void> {
 
 /* ── Portal Authentication ── */
 
+/** The same number, however it is written: +267 71 234 567, 0026771234567 or 71234567. A partner with no number on file cannot sign in. */
+export function samePhone(onFile: string | undefined, given: string): boolean {
+  const digits = (v: string) => v.replace(/\D/g, "").replace(/^00/, "");
+  const a = digits(onFile ?? ""), b = digits(given);
+  if (a.length < 7 || b.length < 7) return false;
+  return a === b || (b.length === 8 && a === "267" + b) || (a.length === 8 && b === "267" + a) || (b.startsWith("0") && a.endsWith(b.slice(1)) && b.length >= 9);
+}
+
 export async function authenticateTrader(code: string, phone: string): Promise<DbTrader | null> {
   const trader = await getTraderByPortalCode(code);
   if (!trader) return null;
-  const normalise = (s: string) => s.replace(/[^0-9+]/g, "");
-  if (normalise(trader.whatsapp) && normalise(phone) && normalise(trader.whatsapp) !== normalise(phone)) return null;
+  if (!samePhone(trader.whatsapp, phone)) return null;   // the code alone is not enough: it is printed in the partner's link
   return trader;
 }
 
 export async function authenticateModel(code: string, phone: string): Promise<DbModel | null> {
   const model = await getModelByPortalCode(code);
   if (!model) return null;
-  const normalise = (s: string) => s.replace(/[^0-9+]/g, "");
-  if (normalise(model.whatsapp) && normalise(phone) && normalise(model.whatsapp) !== normalise(phone)) return null;
+  if (!samePhone(model.whatsapp, phone)) return null;   // the code alone is not enough: it is printed in the partner's link
   return model;
 }
 

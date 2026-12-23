@@ -180,7 +180,7 @@ export default function Landing() {
           <h2 id="lp-final-title" className="lp-final-title" data-translate-block>Your piece is <span className={houseScript + ' lp-script'}>waiting</span>.</h2>
           <div className="lp-cta-row lp-cta-center">
             <Bubble href={LINKS.app} data-cta="final">Start your piece <Arrow /></Bubble>
-            <a href={WHATSAPP} className="lp-btn lp-btn-glass" target="_blank" rel="noopener noreferrer" data-cta="whatsapp">WhatsApp the desk</a>
+            <a href={WHATSAPP} className="lp-btn lp-btn-glass" target="_blank" rel="noopener noreferrer" data-cta="whatsapp">WhatsApp us</a>
           </div>
         </div>
       </section>

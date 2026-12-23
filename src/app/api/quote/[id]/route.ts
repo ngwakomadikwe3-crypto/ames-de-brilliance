@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!before && d.deposit?.estimate) {
       const line = depositLine(d.deposit.estimate);
       await sendDepositInstructions(d.buyerEmail, d.buyerName, d.ref, d.title, line, howToPay, quoteLink(siteOrigin(req.url), r.id, d.accessKey!)).catch(() => false);
-      await sendStoneRequestNotice(d.ref, d.title, d.buyerName, d.buyerEmail, 'Price accepted', `The customer accepted ${d.customerPrice!.currency} ${d.customerPrice!.amount.toFixed(2)}. Deposit due: ${line}. Record it on the Purchase desk when it arrives.`).catch(() => false);
+      await sendStoneRequestNotice(d.ref, d.title, d.buyerName, d.buyerEmail, 'Price accepted', `The customer accepted ${d.customerPrice!.currency} ${d.customerPrice!.amount.toFixed(2)}. Deposit due: ${line}. Record it on the Purchases page when it arrives.`).catch(() => false);
     }
     return NextResponse.json(customerQuoteView(r, howToPay), { headers: privateHeaders });
   } catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : 'Could not accept' }, { status: 409, headers: privateHeaders }); }

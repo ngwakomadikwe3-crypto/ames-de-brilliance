@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     const viewerAction = actionFromSameResponse(query, data.viewer_action ?? data.outputs?.viewer_action, supported);
     // SAME's draft, edited into the house voice and the visitor's language (the draft itself if the editor is unavailable)
     const draft = customerAnswer(data.answer);
-    const answer = draft ? await houseVoice(draft, lang) : 'Please rephrase your question, or contact the AMES desk.';
+    const answer = draft ? await houseVoice(draft, lang) : 'Please rephrase your question, or message us on WhatsApp.';
     const now = nowISO();
     const message = await getDb().createDocument({
       databaseId: DB_ID, collectionId: 'chat_messages', documentId: ID.unique(), permissions: [],

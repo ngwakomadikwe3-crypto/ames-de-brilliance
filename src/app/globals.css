@@ -225,41 +225,42 @@ button { font-family: inherit; }
    BACK OFFICE — Graphite register
    ═══════════════════════════════════════════ */
 .back-office {
-  background: #101214;
-  color: #EAE8E4;
+  background: color-mix(in srgb, var(--site-surface, #0b2f26) 78%, transparent);
+  color: var(--site-ink, #fff);
   font-family: var(--font-sans);
 }
 .back-office .field-input,
 .back-office .input-field {
-  background: #1A1D21;
-  color: #EAE8E4;
-  border-color: rgba(255,255,255,0.08);
+  background: color-mix(in srgb, var(--site-surface, #0b2f26) 78%, transparent);
+  color: var(--site-ink, #fff);
+  border-color: rgba(255,255,255,0.26);
 }
 .back-office .field-input::placeholder,
 .back-office .input-field::placeholder {
-  color: #A6A6AB;
+  color: var(--site-ink, #fff);
 }
 .back-office .field-input:focus,
 .back-office .input-field:focus {
-  border-color: #A6A6AB;
+  border-color: var(--site-ink, #fff);
 }
 .back-office select {
-  background: #1A1D21;
-  color: #EAE8E4;
-  border-color: rgba(255,255,255,0.08);
+  background: color-mix(in srgb, var(--site-surface, #0b2f26) 78%, transparent);
+  color: var(--site-ink, #fff);
+  border-color: rgba(255,255,255,0.26);
 }
-.back-office table { border-color: rgba(255,255,255,0.08); }
-.back-office th { color: #A6A6AB; background: #1A1D21; }
+.back-office table { border-color: rgba(255,255,255,0.26); }
+.back-office th { color: var(--site-ink, #fff); background: color-mix(in srgb, var(--site-surface, #0b2f26) 80%, transparent); }
 .back-office td { border-color: rgba(255,255,255,0.06); }
 .back-office tr:hover td { background: rgba(255,255,255,0.03); }
-.back-office .badge-pending { background: #A6A6AB; color: #101214; }
-.back-office .badge-active { background: #EAE8E4; color: #101214; }
+.back-office .badge-pending { background: rgba(255,255,255,.16); color: #ffffff; }
+.back-office .badge-active { background: #ffffff; color: #0c3b2e; }
 .back-office .badge-success { background: #34D399; color: #101214; }
 .back-office .badge-danger { background: #EF4444; color: #FCFCFB; }
-.back-office .badge-muted { background: #6E6C69; color: #FCFCFB; }
-.back-office .btn-primary { background: #A6A6AB; color: #101214; }
-.back-office .btn-secondary { border-color: rgba(255,255,255,0.12); color: #EAE8E4; }
-.back-office .surface { background: #1A1D21; }
+.back-office .badge-muted { background: rgba(0,0,0,.28); color: #ffffff; }
+.back-office .btn-primary { background: #ffffff; color: #0c3b2e; border-radius: 9999px; }
+.back-office .btn-secondary { border-color: rgba(255,255,255,0.12); color: var(--site-ink, #fff); }
+html[data-silk] body:not(:has(.ames-app-shell)) .bg-surface { background: color-mix(in srgb, var(--site-surface, #0b2f26) 78%, transparent); }
+.back-office .surface { background: color-mix(in srgb, var(--site-surface, #0b2f26) 78%, transparent); }
 .back-office .card { background: #1A1D21; border-color: rgba(255,255,255,0.08); }
 
 /* AMES app environment: the product viewer and panels sit inside the living silk field. */
@@ -1349,7 +1350,7 @@ html[data-silk=white] .ames-account-back {
   border-color: rgba(20,20,20,.16) !important; box-shadow: 0 2px 8px rgba(0,0,0,.1) !important;
 }
 
-/* Pages outside the app (the trading desk's request and success pages, partner sign-up, dealer sign-in) wear the
+/* Pages outside the app (the stone request and success pages, partner sign-up, dealer sign-in) wear the
    chosen silk on every silk, Emerald included: Emerald, the default, left them grey with a white bar (Dec 2026 audit). */
 html[data-silk=emerald]{--site-silk:
     radial-gradient(ellipse 76% 150% at -13% -28%, transparent 58%, #001d1ace 64%, #073d36e8 67%, #3f9b83c4 69%, #164e46d9 71%, transparent 75%),
@@ -1365,8 +1366,8 @@ html[data-silk] body:not(:has(.ames-app-shell)){--color-border:color-mix(in srgb
 html[data-silk] body:not(:has(.ames-app-shell)) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
  background-color:color-mix(in srgb, var(--site-surface) 70%, transparent); color:var(--site-ink); border:1px solid color-mix(in srgb, var(--site-ink) 30%, transparent); border-radius:10px}
 html[data-silk] body:not(:has(.ames-app-shell)) ::placeholder{color:color-mix(in srgb, var(--site-ink) 55%, transparent)}
-/* muted text is the silk's ink, softened: the fixed grey (#6e6c69) read faint on every silk */
-html[data-silk] body:not(:has(.ames-app-shell)) :is(.text-muted, .text-muted\/50){color:color-mix(in srgb, var(--site-ink) 76%, transparent)!important}
+/* muted text is the silk's ink in full (house rule: all text is white): the fixed grey (#6e6c69) read faint on every silk */
+html[data-silk] body:not(:has(.ames-app-shell)) :is(.text-muted, .text-muted\/50){color:var(--site-ink)!important}
 html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:color-mix(in srgb, var(--site-ink) 30%, transparent)!important}
 /* The accessory's stage (data-broad, the Watch Roll): a soft spotlight behind the piece, so every leather stands out
    from every silk: a light glow on the dark silks (a black roll on Dark), a gentle shade on White (a cream roll). */

@@ -17,7 +17,7 @@ export default function HouseNavigation({light=false,language=true,staff}:{light
  <nav aria-label="House menu" onClick={e=>{if((e.target as HTMLElement).closest('a')&&menu.current)menu.current.open=false}}>
  {Object.entries({'Boutique & SAME':'/app','My workspace':'/workspace','Profile & settings':'/app/account','My cart':'/cart','Purchases & invoices':'/app/billing'}).map(([name,href])=><Link key={href} href={href}>{name}</Link>)}
  {language&&<LanguageSetting menu/>}
- <label>Silk background <select value={silk} onChange={e=>chooseBackground(e.target.value as Background)}>{backgrounds.map(v=><option key={v}>{v}</option>)}</select></label>
+ <label>Silk background <select className="min-h-9" value={silk} onChange={e=>chooseBackground(e.target.value as Background)}>{backgrounds.map(v=><option key={v}>{v}</option>)}</select></label>
  {staff&&staff.length>0&&<div className="mt-1 grid border-t pt-1 text-[12px] opacity-80" style={{borderColor:'color-mix(in srgb, currentColor 18%, transparent)'}} aria-label="Staff">{staff.map(l=><Link key={l.href} href={l.href} aria-current={l.active?'page':undefined}>{l.label}</Link>)}</div>}
  </nav></details><Link href="/app" aria-label="HOUSEofAMES home"><HouseWordmark size={14} tone={silk==='White'||(silk==='Emerald'&&light)?'ink':'light'}/></Link></div>;
 }

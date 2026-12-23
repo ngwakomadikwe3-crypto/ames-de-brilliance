@@ -19,7 +19,7 @@ test('claws are drawn to fine tips, heads follow the band, signets are one form'
   assert.match(p, /def ring_head\(/); assert.match(p, /def signet_body\(/); assert.match(p, /the heads follow the band/);
 });
 test('a stone seen from above keeps its facets and its colour', () => {
-  assert.match(read('package.json'), /prepare-table-light\.mjs && node scripts\/iced-watch\/clear-dial\.mjs/);
+  assert.match(read('package.json'), /prepare-table-light\.mjs && [^\"]*node scripts\/iced-watch\/clear-dial\.mjs/);
   const f = 'node_modules/ames-engine/src/engine/materials/PhysicalStudioGem.ts';
   if (fs.existsSync(f)) for (const w of ['amesTableShade', 'amesKept', 'amesOverhead']) assert.ok(read(f).includes(w), w);
 });

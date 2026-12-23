@@ -3,6 +3,7 @@
 import { bringToLife, lifeOf, LIVES, type Living } from '../lib/living-piece';
 import { useDeviceLevel } from '../lib/device-level';
 import {hapticTap} from '../lib/customer-preferences';
+import { dialFaceOf, dressDial, tickDial, type DialFace } from '../lib/watch-dial';
 import { toneWhiteMetals } from '../lib/metal-tone';
 import {chain, clasp, crystal, jingle, kindOf, metalOf, readSoundsOn, saveSoundsOn, subscribeSounds, ticking, tink} from '../lib/jewellery-sound';
 import dynamic from "next/dynamic";
@@ -38,6 +39,8 @@ type ViewerProps = {
   turntableEnabled?: boolean;
   paused?: boolean;
   chatGestures?: boolean;
+  /** a watch's numerals, when they are not on its address; null: as designed */
+  dial?: DialFace | null;
   opticsProfile?: JewelryOpticsProfile;
   /** open the piece as large as its stage allows, whatever its shape (accessories) */ fit?: boolean;
   /** 'photo' or 'studio' finish; by default mounted pieces take the photographic finish (PHOTO_FINISH). */
@@ -76,7 +79,7 @@ function SelectedViewer({
   posterZoom,
   alt,
   style,
-  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, opticsProfile = "soft-studio", autoLoad = false, finish, staged, fit = false,
+  cameraPreset, zoom, turntableEnabled, resetToken, paused = false, opticsProfile = "soft-studio", autoLoad = false, finish, staged, fit = false, dial,
 }: ViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -115,12 +118,21 @@ function SelectedViewer({
   const shown = useRef(src); useEffect(() => { shown.current = src; }, [src]);
   const roots = useRef<typeof import('@react-three/fiber')['_roots'] | null>(null);
   useEffect(() => { void import('@react-three/fiber').then(m => { roots.current = m._roots; }); }, []);
+  // the watch's numerals (lib/watch-dial): from its address, or given beside it when the model was made in the browser
+  const face = dial !== undefined ? dial : dialFaceOf(src), faceNow = useRef(face); useEffect(() => { faceNow.current = face; }, [face]);
   const tone = useCallback(() => {
     const canvas = host.current?.querySelector('canvas'), st = canvas ? roots.current?.get(canvas)?.store.getState() : undefined;
-    if (st && toneWhiteMetals(st.scene, shown.current)) st.invalidate();
+    if (!st) return;
+    const metal = toneWhiteMetals(st.scene, shown.current), dressed = dressDial(st.scene, faceNow.current);
+    if (metal || dressed) st.invalidate();
   }, []);
   const handleReady = useCallback(() => { tone(); arrived.current = true; setState(current => current === 'loading' ? 'ready' : current); }, [tone]);
-  useEffect(() => { if (state !== 'ready') return; tone(); const again = setTimeout(tone, 250); return () => clearTimeout(again); }, [state, src, tone]);
+  useEffect(() => { if (state !== 'ready') return; tone(); const again = setTimeout(tone, 250); return () => clearTimeout(again); }, [state, src, tone, face]);
+  useEffect(() => {   // a digital face keeps the time; the viewer already redraws a watch eight times a second
+    if (state !== 'ready' || face !== 'digital') return;
+    const timer = setInterval(() => { const canvas = host.current?.querySelector('canvas'), st = canvas ? roots.current?.get(canvas)?.store.getState() : undefined; if (st) tickDial(st.scene); }, 125);
+    return () => clearInterval(timer);
+  }, [state, face, src]);
   const handleFailure = useCallback((error?: Error) => { if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('lab')) console.error('AMES viewer failure:', error?.message, error?.stack?.slice(0, 400)); setFailureReason(error?.message.includes('Studio lighting') ? 'Studio lighting could not load.' : 'The 3D model or renderer could not load.'); setState('fallback'); }, []);
   const load3D = useCallback(() => { setFailureReason(''); setPosterFailed(false); setState('loading'); }, []);
   useEffect(() => {

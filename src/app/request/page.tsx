@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+const LABELS: Record<string, string> = { name: "Your name", company: "Company", country: "Country", contact: "WhatsApp or email", type: "Type", shape: "Shape", caratMin: "Smallest carat weight", caratMax: "Largest carat weight", color: "Colour", clarity: "Clarity", certification: "Certification" };
+
 export default function RequestPage() {
   const [stoneType, setStoneType] = useState("Polished");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -12,14 +14,13 @@ export default function RequestPage() {
     const d = (n: string) => (form.elements.namedItem(n) as HTMLInputElement)?.value || "";
 
     if (!d("name").trim()) errs.name = "Required";
-    if (!d("company").trim()) errs.company = "Required";
     if (!d("country")) errs.country = "Required";
     if (!d("contact").trim()) errs.contact = "Required";
     if (!d("type")) errs.type = "Required";
     if (!d("shape")) errs.shape = "Required";
     if (!d("caratMin")) errs.caratMin = "Required";
     if (!d("caratMax")) errs.caratMax = "Required";
-    if (d("caratMin") && d("caratMax") && parseFloat(d("caratMin")) > parseFloat(d("caratMax"))) errs.caratMax = "Max must be >= Min";
+    if (d("caratMin") && d("caratMax") && parseFloat(d("caratMin")) > parseFloat(d("caratMax"))) errs.caratMax = "The largest carat weight must be more than the smallest";
     if (!d("color")) errs.color = "Required";
     if (!d("clarity")) errs.clarity = "Required";
     if (!d("certification")) errs.certification = "Required";
@@ -39,9 +40,12 @@ export default function RequestPage() {
       const res = await fetch("/api/sourcing", { method: "POST", body: new FormData(form) });
       if (res.ok) {
         window.location.href = "/success";
+        return;
       }
+      const why = await res.json().catch(() => null) as { error?: string } | null;
+      setErrors({ form: why?.error || "Your request did not reach us. Please try again, or message us on WhatsApp: +267 72 839 152." });
     } catch {
-      /* stay on page */
+      setErrors({ form: "Your request did not reach us. Please check your connection and try again, or message us on WhatsApp: +267 72 839 152." });
     } finally {
       setSubmitting(false);
     }
@@ -51,12 +55,13 @@ export default function RequestPage() {
 
   return (
     <div className="px-4 md:px-6 py-8 max-w-lg mx-auto w-full">
-      <h1 className="sr-only">Request stones from HOUSEofAMES</h1>
+      <h1 className="mb-2 text-[24px]">Request a gemstone</h1>
+      <p className="mb-6 text-[14px]">Tell us the stone you have in mind and we will look for it.</p>
       {hasErrors && (
         <div className="border border-red-300 bg-red-50 p-3 mb-4 text-[11px] text-red-700">
           <p className="font-bold mb-1">Please fix the following:</p>
           <ul className="list-disc ml-4">
-            {Object.entries(errors).map(([k, v]) => <li key={k}>{v}</li>)}
+            {Object.entries(errors).map(([k, v]) => <li key={k}>{v === 'Required' ? `${LABELS[k] ?? k} is needed` : v}</li>)}
           </ul>
         </div>
       )}

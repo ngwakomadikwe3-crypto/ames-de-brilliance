@@ -31,7 +31,7 @@ const patches = [
 ];
 for (const [file, from, to] of patches) {
   const source = await readFile(file, 'utf8');
-  if (source.includes(to)) continue;
+  if (source.includes(to) || (file.endsWith('AdaptiveSharpness.tsx') && source.includes('amesMotion'))) continue;   // already taken further by prepare-steady-quality
   if (!source.includes(from)) throw Error('Engine changed, cannot patch ' + file);
   await writeFile(file, source.replace(from, to));
 }

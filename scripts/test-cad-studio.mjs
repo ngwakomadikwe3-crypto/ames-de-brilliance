@@ -69,7 +69,7 @@ test('existing owner code remains usable during database outages without accepti
   const exports = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, {
     exports, Buffer, process: { env: { SESSION_SECRET: 'test-signing-secret-that-is-long-enough', OWNER_CODE: 'test-owner-code' } },
-    require: name => name === '@/lib/staff-session' ? sessions : name === 'crypto' ? crypto : name === 'next/server' ? { NextResponse: { json: Response.json } } : { getStaffByCodeAndPassword: async () => { throw Error('offline'); } },
+    require: name => name === '@/lib/staff-session' ? sessions : name === '@/lib/sign-in-limit' ? { limitSignIn: async () => null } : name === 'crypto' ? crypto : name === 'next/server' ? { NextResponse: { json: Response.json } } : { getStaffByCodeAndPassword: async () => { throw Error('offline'); } },
   });
   const response = await exports.POST({ json: async () => ({ code: 'test-owner-code' }) });
   assert.equal(response.status, 200); assert.equal(sessions.getSessionRole(response.headers.get('set-cookie')), 'owner');

@@ -1,13 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { PARTNER_COOKIE, readPartner } from "@/lib/partner-session";
+import { getSessionRole } from "@/lib/staff-session";
 import { ensureReady, getDb as getDbSvc, getStorage, getMediaUrl, doc, DB_ID, MEDIA_BUCKET } from "@/lib/appwrite";
 import { InputFile } from "node-appwrite/file";
 import { ID } from "node-appwrite";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   await ensureReady();
   try {
     const formData = await req.formData();
     const modelId = formData.get("modelId") as string;
+    // a partner edits their own record and no other; staff may edit any
+    const partner = await readPartner(req.cookies.get(PARTNER_COOKIE)?.value);
+    if (!getSessionRole(req.headers.get("cookie") || undefined) && !(partner?.k === "model" && partner.i === modelId)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const name = formData.get("name") as string;
     const instagram = formData.get("instagram") as string;
     const bio = formData.get("bio") as string;

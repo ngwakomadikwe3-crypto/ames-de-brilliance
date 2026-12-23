@@ -15,6 +15,7 @@ import copy, itertools, json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import ames_order  # noqa: E402
+from part_normals import keep_part_normals  # noqa: E402
 
 CUTS = {'Round': 'ROUND', 'Oval': 'OVAL', 'Cushion': 'CUSHION', 'Princess': 'PRINCESS', 'Emerald': 'EMERALD', 'Pear': 'PEAR', 'Marquise': 'MARQUISE'}
 CUT_SIZE = {'ROUND': 6.5, 'OVAL': 8.0, 'CUSHION': 6.0, 'PRINCESS': 5.5, 'EMERALD': 7.0, 'PEAR': 8.0, 'MARQUISE': 10.0}   # ~1 ct each
@@ -43,7 +44,7 @@ DESIGNS = {
     'R3': ('pave_band', 'pave-band', 'The Pavé Band', {'pave': '15, across the top', 'width': '3 mm'}, {
         # the number of stones: 1.3 mm melee across 120 degrees, 180 degrees, or all round (an eternity)
         'pave': {'15, across the top': lambda s: s['pave'].update(arc_deg=120), '23, half way round': lambda s: s['pave'].update(arc_deg=180),
-                 '43, all the way round': lambda s: s['pave'].update(arc_deg=360)},
+                 '43, all the way round': lambda s: (s['pave'].update(arc_deg=360), s['shank'].update(thickness=[1.9, 1.9]))},
         'width': {w: (lambda s, v=float(w.split()[0]): s['shank'].update(width=[v, v])) for w in ('2.5 mm', '3 mm', '4 mm')},
     }),
     'R4': ('band', 'wedding-band', 'The Wedding Band', {'width': '4 mm', 'count': 'None'}, {
@@ -127,7 +128,10 @@ def export(code, title, spec, path):
     baked = bpy.data.meshes.new_from_object(b.metal.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     b.metal.modifiers.clear(); b.metal.data = baked
     # polished metal reads smooth: soft normals across curved surfaces, crisp edges where the design has them
-    baked.shade_smooth(); baked.set_sharp_from_angle(angle=math.radians(38))
+    if code in ('R1', 'R2', 'R6'):          # raised shoulders: their joints with the band are filed smooth
+        keep_part_normals(b, baked)
+    else:
+        baked.shade_smooth(); baked.set_sharp_from_angle(angle=math.radians(38))
     root = bpy.data.objects.new('AMES piece (authored in mm)', None)
     bpy.context.scene.collection.objects.link(root)
     keep = [b.metal] + [g for g in b.gems if g.name in bpy.data.objects]

@@ -7,7 +7,7 @@ export function customerAnswer(value: unknown): string {
   // Material-change markers are not supported by the current viewer contract.
   // Do not retain a surrounding promise that a material was actually changed.
   if (/\[\[ames-engine:/i.test(answer)) {
-    return 'I can help you explore gemstones, but I cannot change this piece’s material in the viewer. Ask the AMES desk about pieces with your preferred gemstone or metal.';
+    return 'I can help you explore gemstones, but I cannot change this piece’s material in the viewer. Ask us on WhatsApp about pieces with your preferred gemstone or metal.';
   }
   return answer.trim();
 }

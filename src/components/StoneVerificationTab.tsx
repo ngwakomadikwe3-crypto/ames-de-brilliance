@@ -19,9 +19,9 @@ export default function StoneVerificationTab(){
 
  useEffect(()=>{const controller=new AbortController();fetch('/api/stones',{signal:controller.signal}).then(responseJson).then(setStones).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[]);
 
- return <div className="max-w-4xl mx-auto p-5 text-[#EAE8E4] space-y-4">
+ return <div className="max-w-4xl mx-auto p-5 text-[color:var(--site-ink,#fff)] space-y-4">
 
-  <h1 className="text-lg">Stone catalogue verification</h1><p className="text-xs text-[#A6A6AB]">Review existing inventory for publication. Only reviewed rough gemstones appear in the Catalogue Room. Inventory availability alone does not approve publication.</p>
+  <h1 className="text-lg">Stone catalogue verification</h1><p className="text-xs text-[color:var(--site-ink,#fff)]">Review existing inventory for publication. Only reviewed rough gemstones appear in the Catalogue Room. Inventory availability alone does not approve publication.</p>
 
   {error&&<p role="alert">{error}</p>}
 
@@ -55,7 +55,7 @@ function ReviewEditor({id}:{id:string}){
 
   <p role="status" className="text-sm">{detail?.published?'Published in the catalogue':'Not published'}{dirty?' · unsaved edits':''}</p>
 
-  <p className="text-xs text-[#A6A6AB]">Evidence references are private document IDs or locations staff can retrieve. An upload or report number is not proof by itself. No grades are inferred from CAD or photographs.</p>
+  <p className="text-xs text-[color:var(--site-ink,#fff)]">Evidence references are private document IDs or locations staff can retrieve. An upload or report number is not proof by itself. No grades are inferred from CAD or photographs.</p>
 
   <fieldset disabled={busy||!detail} className="grid sm:grid-cols-2 gap-3">
 
@@ -78,7 +78,7 @@ function ReviewEditor({id}:{id:string}){
   </fieldset>
 
   <fieldset disabled={busy||!detail} className="space-y-4"><legend className="mb-3 text-sm">Botswana licensing · private review</legend>
-   <p className="text-xs text-[#A6A6AB]">Review the role of AMES and the seller separately, including own-stock sales. Record the authority or legal basis for any finding that no licence is required. This does not grant auction or export permission.</p>
+   <p className="text-xs text-[color:var(--site-ink,#fff)]">Review the role of AMES and the seller separately, including own-stock sales. Record the authority or legal basis for any finding that no licence is required. This does not grant auction or export permission.</p>
    {(['operator','seller'] as const).map(party => {
     const licence = review.botswanaLicensing[party];
     const update = (key: keyof LicenceReview, value: string | boolean) => change('botswanaLicensing', {...review.botswanaLicensing, [party]: {...licence, [key]: value}});
@@ -93,7 +93,7 @@ function ReviewEditor({id}:{id:string}){
 
   <fieldset disabled={busy||!detail} className="space-y-3"><legend className="mb-3 text-sm">Staff verification</legend>
 
-   {reviewChecks.map(key=><div key={key} className="space-y-1"><label className="text-xs flex gap-2"><input type="checkbox" checked={review.checks[key].checked} onChange={e=>change('checks',{...review.checks,[key]:{...review.checks[key],checked:e.target.checked}})}/>{labels[key]}</label><label className="block text-xs text-[#A6A6AB]">Evidence reference and check details<input className="field-input w-full mt-1" value={review.checks[key].evidence} onChange={e=>change('checks',{...review.checks,[key]:{...review.checks[key],evidence:e.target.value}})}/></label></div>)}
+   {reviewChecks.map(key=><div key={key} className="space-y-1"><label className="text-xs flex gap-2"><input type="checkbox" checked={review.checks[key].checked} onChange={e=>change('checks',{...review.checks,[key]:{...review.checks[key],checked:e.target.checked}})}/>{labels[key]}</label><label className="block text-xs text-[color:var(--site-ink,#fff)]">Evidence reference and check details<input className="field-input w-full mt-1" value={review.checks[key].evidence} onChange={e=>change('checks',{...review.checks,[key]:{...review.checks[key],evidence:e.target.value}})}/></label></div>)}
 
   </fieldset>
 
@@ -101,7 +101,7 @@ function ReviewEditor({id}:{id:string}){
 
   <button disabled={busy||!detail||reviewer.trim().length<3} onClick={()=>act('save')} className="border border-white/25 px-3 py-2 rounded text-xs disabled:opacity-40">Save new verification draft</button>
 
-  <p className="text-xs text-[#A6A6AB]">Saving a new draft withdraws any previous publication. Any subsequent inventory or seller change also makes the approval stale.</p>
+  <p className="text-xs text-[color:var(--site-ink,#fff)]">Saving a new draft withdraws any previous publication. Any subsequent inventory or seller change also makes the approval stale.</p>
 
   {!!detail?.blockers.length&&<div className="text-xs"><p>Publication blocked:</p><ul className="list-disc pl-5">{detail.blockers.map(item=><li key={item}>{item}</li>)}</ul></div>}
 
@@ -109,9 +109,9 @@ function ReviewEditor({id}:{id:string}){
 
   <div className="flex flex-wrap gap-3"><button disabled={busy||dirty||!confirmed||!detail?.draft||!!detail?.blockers.length||reviewer.trim().length<3} onClick={()=>act('publish')} className="border border-white/25 px-3 py-2 rounded text-xs disabled:opacity-40">Approve and publish catalogue record</button></div>
 
-  {detail?.draft&&<><label className="block text-xs">Withdrawal reason<input value={reason} onChange={e=>setReason(e.target.value)} className="field-input w-full mt-1"/></label><button disabled={busy||!reason.trim()||reviewer.trim().length<3} onClick={()=>act('withdraw')} className="border border-white/25 px-3 py-2 rounded text-xs disabled:opacity-40">Withdraw from catalogue</button><p className="text-xs text-[#A6A6AB]">Latest draft: {detail.draft.createdAt} · {detail.draft.actor} · {detail.draft.reason}</p></>}
+  {detail?.draft&&<><label className="block text-xs">Withdrawal reason<input value={reason} onChange={e=>setReason(e.target.value)} className="field-input w-full mt-1"/></label><button disabled={busy||!reason.trim()||reviewer.trim().length<3} onClick={()=>act('withdraw')} className="border border-white/25 px-3 py-2 rounded text-xs disabled:opacity-40">Withdraw from catalogue</button><p className="text-xs text-[color:var(--site-ink,#fff)]">Latest draft: {detail.draft.createdAt} · {detail.draft.actor} · {detail.draft.reason}</p></>}
 
-  {detail?.receipt&&<p className="text-xs text-[#A6A6AB]">Approval recorded: {detail.receipt.approvedAt} · {detail.receipt.actor}</p>}
+  {detail?.receipt&&<p className="text-xs text-[color:var(--site-ink,#fff)]">Approval recorded: {detail.receipt.approvedAt} · {detail.receipt.actor}</p>}
 
  </div>;
 

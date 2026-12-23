@@ -37,7 +37,7 @@ export async function GET(
 
     return NextResponse.json({
       trader: safeTrader,
-      stones: stoneRes.documents,
+      stones: stoneRes.documents.map((s: any) => ({ id: s.$id, ref: s.ref, shape: s.shape, carat: s.carat, color: s.color, clarity: s.clarity, cut: s.cut, certification: s.certification, stone_type: s.stone_type, listing_category: s.listing_category, jewelry_type: s.jewelry_type, price: s.price, photo: s.photo, photos: s.photos })),
     });
   } catch {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

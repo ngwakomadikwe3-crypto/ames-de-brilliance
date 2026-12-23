@@ -9,7 +9,8 @@ import Footer from "@/components/footer";
 
 export const metadata: Metadata = {
   title: "HOUSEofAMES",
-  description: "Jewelry, diamonds and precious stones — Botswana",
+  description: "AMES fine jewellery, made to order in Gaborone, Botswana. Turn every piece in live 3D and make it yours.",
+  openGraph: { title: "HOUSEofAMES", description: "AMES fine jewellery, made to order in Gaborone, Botswana.", siteName: "HOUSEofAMES", type: "website" },
   icons: {
     icon: "/favicon.svg",
     apple: "/favicon.svg",

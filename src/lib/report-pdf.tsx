@@ -91,7 +91,7 @@ export function ReportPDF({ data, prose }: { data: ReportData; prose: string }) 
           })}
         </View>
         <Text style={styles.footer} fixed>
-          Compiled from dealer data. Not investment advice.
+          Compiled from our own market data. Not investment advice.
         </Text>
       </Page>
     </Document>

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jewelryOwnerGuard } from "@/lib/jewelry-auth";
 import { checkChatOrigin } from "@/lib/chat-security";
+import { PARTNER_COOKIE, readPartner } from "@/lib/partner-session";
 import { getStorage, getMediaUrl, DB_ID, MEDIA_BUCKET } from "@/lib/appwrite";
 import { ID } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 
 export async function POST(req: NextRequest) {
-  const denied=jewelryOwnerGuard(req);if(denied)return denied;
+  const model = (await readPartner(req.cookies.get(PARTNER_COOKIE)?.value))?.k === "model";   // a signed-in model adds their own videos; each waits for approval
+  const denied = model ? null : jewelryOwnerGuard(req); if (denied) return denied;
   try {
     checkChatOrigin(req);
     const formData = await req.formData();

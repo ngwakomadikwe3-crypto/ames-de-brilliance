@@ -67,7 +67,7 @@ export default function PartnerPage() {
           </p>
           <div className="border border-border p-4 mt-4">
             <p className="text-[11px] text-muted">
-              Reference: Trader application — {form.company || form.name}
+              Reference: Partner application — {form.company || form.name}
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default function PartnerPage() {
             Sell through HOUSEofAMES
           </h1>
           <p className="text-[12px] text-muted leading-relaxed max-w-sm mx-auto">
-            Submit your details below to apply as a partner trader. Once
+            Submit your details below to apply as a partner. Once
             approved, you&apos;ll receive portal access to list and manage your
             items on our platform.
           </p>

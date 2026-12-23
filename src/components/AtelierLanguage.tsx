@@ -21,7 +21,7 @@ export function LanguageSetting({menu=false,drawer=false}:{menu?:boolean;drawer?
     <select value={lang} className="min-h-10 rounded px-2" onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>
       {Object.entries(names).map(([code,name])=><option lang={code} key={code} value={code}>{name}</option>)}</select></label>;
   // in the house (hamburger) menu: the same plain label + select as the silk background choice
-  if(menu)return <label dir={lang==='ar'?'rtl':undefined}>{t('Language')} <select value={lang} onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>
+  if(menu)return <label dir={lang==='ar'?'rtl':undefined}>{t('Language')} <select value={lang} className="min-h-9" onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>
       {Object.entries(names).map(([code,name])=><option lang={code} key={code} value={code}>{name}</option>)}</select></label>;
   return <label dir={lang==='ar'?'rtl':undefined} className="flex items-center justify-between gap-4 py-3">{t('Language')}
     <select value={lang} className="min-h-11 rounded-xl bg-[#10372f] px-3 text-base" onChange={e=>{localStorage.setItem(key,e.target.value);window.dispatchEvent(new Event(key));}}>

@@ -21,7 +21,7 @@ export async function POST(req:NextRequest){
     const id=randomUUID(),ref='AMES-'+id.slice(0,8).toUpperCase();
     await createStoneRequest({$id:'guest-'+id,name:q.name,email:q.contact},{enquiryType:'jewelry',stoneId:id,ref,title,carats:0,configuration:q.configuration},
       {stoneId:id,setting:q.shape,metal:q.metal,phone:'',message:q.notes+photoLine+'\nDelivery country: '+q.country});
-    await sendStoneRequestNotice(ref,title,q.name,q.contact,'Jewelry enquiry',`Configuration: ${q.configuration||'as shown'}\n\n${q.notes}${photoLine}\nDelivery country: ${q.country}\n\nPrice it on the Purchase desk: the customer is emailed their personal price and a link to accept it.`).catch(()=>false);   // stored first: a failed email never loses the request
+    await sendStoneRequestNotice(ref,title,q.name,q.contact,'Jewelry enquiry',`Configuration: ${q.configuration||'as shown'}\n\n${q.notes}${photoLine}\nDelivery country: ${q.country}\n\nPrice it on the Purchases page: the customer is emailed their personal price and a link to accept it.`).catch(()=>false);   // stored first: a failed email never loses the request
     return NextResponse.json({id:ref},{status:201});
   }catch(e){return listingFailure(e)}
 }

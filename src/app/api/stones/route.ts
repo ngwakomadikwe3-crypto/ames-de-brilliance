@@ -2,9 +2,13 @@ import { currentName } from '@/lib/house-name';
 import { NextRequest, NextResponse } from "next/server";
 import { addStone, updateStone, getAllStones, getOrCreateTrader, savePhoto } from "@/lib/db";
 import { stoneWriteGuard } from '@/lib/stone-auth';
+import { getSessionRole } from '@/lib/staff-session';
 
-export async function GET() {
-  return NextResponse.json(currentName(await getAllStones()));
+export async function GET(request: NextRequest) {
+  const stones = currentName(await getAllStones());
+  if (getSessionRole(request.headers.get('cookie') || undefined)) return NextResponse.json(stones);
+  // a model choosing the piece in a video sees what it is, never who sells it or for how much commission
+  return NextResponse.json((stones as Record<string, unknown>[]).filter(s => s.status === 'Available').map(({ id, ref, shape, carat, color, clarity, stone_type, status }) => ({ id, ref, shape, carat, color, clarity, stone_type, status })));
 }
 
 export async function POST(request: NextRequest) {

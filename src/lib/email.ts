@@ -93,7 +93,7 @@ export async function sendStoneRequestNotice(ref: string, title: string, buyer: 
   const mail = transport(); if (!mail) return false;
   try {
     await mail.sendMail({ from: `"HOUSEofAMES" <${NOTIFY_FROM}>`, to: NOTIFY_TO, replyTo: email, subject: `[HOUSEofAMES] ${label} ${ref}`,
-      text: `${label}: ${buyer} (${email}) — ${ref} — ${title}.${details ? `\n\n${details}` : ''}\n\nReply from the Purchase desk: https://houseofames.com/dashboard/purchases` });
+      text: `${label}: ${buyer} (${email}) — ${ref} — ${title}.${details ? `\n\n${details}` : ''}\n\nReply from the Purchases page: https://houseofames.com/dashboard/purchases` });
     return true;
   } catch (err: any) { console.error('[email] Stone request notice failed:', err.message); return false; }
 }

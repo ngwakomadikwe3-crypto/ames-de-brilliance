@@ -60,7 +60,7 @@ test('the view stays on the piece: no zooming through a necklace', () => {
 
 test('W1, W2 and The Oval (W3): copy matches the white dial', () => {
   const d = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  assert.ok(d.includes("'White lacquer, Roman numerals'") && (d.match(/white lacquer dial with black Roman numerals/g) ?? []).length === 3);
+  assert.ok(d.includes("choices: ['White lacquer', 'Pavé']") && (d.match(/white lacquer dial with black Roman numerals/g) ?? []).length === 3);
 });
 
 // The owner, 20 Dec 2026: "why des white gold look like that": a pale, even room left polished white metal nothing dark to mirror

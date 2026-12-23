@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PASS_COOKIE, isOpenPath, readSiteInvite } from "./lib/site-invite";
+import { PARTNER_COOKIE, readPartner, routeAccess } from "./lib/partner-session";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
-const PIECES = "2026-12-23";   // the last rebuild of published pieces (the ring audit)
+const PIECES = "2026-12-23b";   // the last rebuild of published pieces (the ring audit)
 
 async function verifySession(token: string): Promise<boolean> {
   if (!SESSION_SECRET || SESSION_SECRET.length < 32) return false;
@@ -93,11 +94,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // Protect dashboard and dashboard APIs
-  const needsAuth =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/api/site-invites") ||
-    pathname.startsWith("/api/requests") ||
-    pathname.startsWith("/api/traders");
+  // one table says who may call what (src/lib/partner-session.ts): invited guests, staff, or a partner for their own records
+  const access = routeAccess(pathname, request.method, request.nextUrl.searchParams, await readPartner(request.cookies.get(PARTNER_COOKIE)?.value));
+  const needsAuth = access === "staff";
 
   if (!needsAuth) {
     const res = NextResponse.next();

@@ -34,7 +34,11 @@
    "Star 22: flush set, table 0.08 mm under the surface",
    "Star 23: flush set, table 0.08 mm under the surface",
    "Star 24: flush set, table 0.08 mm under the surface",
-   "273 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+   "Star 25: flush set, table 0.08 mm under the surface",
+   "Star 26: flush set, table 0.08 mm under the surface",
+   "Star 27: flush set, table 0.08 mm under the surface",
+   "Star 28: flush set, table 0.08 mm under the surface",
+   "305 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
   ]
  },
  "R13": {
@@ -42,7 +46,7 @@
   "weight_g": 10.22,
   "stones": 7,
   "notes": [
-   "23 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+   "18 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
   ]
  },
  "B3": {
