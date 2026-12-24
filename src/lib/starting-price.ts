@@ -2,7 +2,7 @@
 // market prices and our cut"). Worked out by scripts/value-catalogue.py from metal, stones, making and the house's cut;
 // a guide: the quote gives the price that counts. A page's "from" is always a piece the customer can really choose.
 import { FROM } from './starting-prices';
-export const pula = (n: number) => `P${n.toLocaleString('en-US').replace(/,/g, ' ')}`;   // a thin space, as the house's quotes write it
+export const pula = (n: number) => `P\u00a0${n.toLocaleString('en-US')}`;   // as the engraving fee and the quotes write it
 /** The cheapest way to own the piece. */
 export function startsFrom(code: string): { price: string; metal: string } | null {
   const r = FROM[code]; if (!r) return null;

@@ -1,7 +1,7 @@
 """What every made-to-order design could be worth, made in every combination its options allow (Dec 2026).
 
 Each combination is priced the way a jeweller prices custom work:
-  retail = MARKUP x (metal + making + setting [+ watch parts]) + the stones at retail
+  retail = MARKUP x metal + MAKING_MARKUP x (making + setting [+ watch parts]) + STONE_MARKUP x the stones
   metal   = the piece's metal volume x the chosen metal's density x its price per gram (+ casting loss)
   stones  = carats x a retail price per carat for that stone, colour and size (natural diamond, moissanite,
             fancy-colour diamonds, coloured stones)
@@ -27,7 +27,12 @@ METALS = {   # name: (price per gram of the alloy, density g/cm3, finishing extr
     'Platinum': (PLATINUM_G * 0.95, 21.4, 0),
 }
 CASTING_LOSS = 1.10
-MARKUP = 2.2               # on metal and making (the trade works from keystone, 2x, upward)
+# The house's cut (the owner, 25 Dec 2026: "our profit margin and inflate the customized prices because your prices are way below market
+# price"). It was 2.2 on metal and making alike, and nothing on the stones. Set by what comparable pieces sell for: a plain 18k band and a
+# signet were already at Cartier's and Tiffany's own prices, so gold rises little; the craft and the stones carry the margin.
+MARKUP = 2.4               # on metal: 58% gross margin
+MAKING_MARKUP = 3.5        # on making, setting and watch parts: 71%
+STONE_MARKUP = 1.6         # on the stones: 37%
 
 # natural colourless diamond, retail $ per carat by size (G-H, VS2, excellent cut; ~$4,500/ct at 1 ct, ~$11,000 at 2 ct)
 DIAMOND_PPC = [(0.005, 1300), (0.1, 1600), (0.25, 2000), (0.5, 2900), (0.75, 3500), (1.0, 4500), (1.5, 8000), (2.0, 11000), (3.0, 18000)]
@@ -77,7 +82,7 @@ def metal(name, cm3):
 
 
 def retail(metal_name, cm3, making, setting, stones_retail, parts=0.0):
-    return MARKUP * (metal(metal_name, cm3) + making + setting + parts) + stones_retail
+    return MARKUP * metal(metal_name, cm3) + MAKING_MARKUP * (making + setting + parts) + STONE_MARKUP * stones_retail
 
 
 # ---- the designs: their options and a price for each combination ---------------------------------------------
@@ -228,7 +233,7 @@ for code, name, grams, make, centre, sides, free in (
 
 # the Watch Roll: leather goods, priced as such
 design('A1', 'The Watch Roll', [('Leather', ['Cognac', 'Black', 'Burgundy', 'Navy', 'Emerald', 'Cream']), ('Watches it holds', ['One watch', 'Two watches', 'Three watches', 'Four watches'])],
-       lambda o: 180 + 45 * ['One watch', 'Two watches', 'Three watches', 'Four watches'].index(o['Watches it holds']))
+       lambda o: 320 + 80 * ['One watch', 'Two watches', 'Three watches', 'Four watches'].index(o['Watches it holds']))
 
 # children's and older wearers' pieces: weights from the build report (grams of 18k -> cm3), stones as built
 G18 = lambda g: g / 15.5
@@ -244,12 +249,12 @@ design('K1', 'The Little Star Studs', [('Metal', M), ('Stone size', ['3 mm', '2.
        small(G18(.49) * 2, 60, 2, lambda o: {'3 mm': .1, '2.5 mm': .06, '3.5 mm': .16}[o['Stone size']], 'Stone', 'Stones'), free=2)
 design('K2', 'The First Bangle', [('Metal', M), ('Stone', STONES)], small(G18(12.78), 90, 1, .06, 'Stone'), free=4)
 design('K3', 'The Little Heart', [('Metal', M), ('Heart stone', STONES)], small(G18(2.93), 70, 1, .6, 'Heart stone', extra_cm3=.12), free=3)
-design('K4', 'The Growing Ring', [('Metal', M)] + STN + [('Stones', STONES)], small(G18(2.97), 70, 2, .05, 'Stones'), free=9)
+design('K4', 'The Growing Ring', [('Metal', M)] + STN + [('Colour', STONES)], small(G18(2.97), 70, 2, .05, 'Colour', 'Stones'), free=9)
 design('K5', 'The First Signet', [('Metal', M)] + STN + [('Stone', STONES)], small(G18(9.05), 90, 1, .06, 'Stone', 'Stones'), free=9)
 design('K6', 'The Explorer Bangle', [('Metal', M), ('Stone', STONES)], small(G18(15.76), 90, 1, .06, 'Stone'), free=3)
 design('K7', 'The Little Shield', [('Metal', M), ('Stone', STONES)], small(G18(3.2), 70, 1, .06, 'Stone', extra_cm3=.12), free=3)
 design('K8', 'The Little Dome Studs', [('Metal', M)] + STN + [('Stone', STONES)], small(G18(.36) * 2, 60, 2, .04, 'Stone', 'Stones'), free=2)
-design('S1', 'The Comfort Band', [('Metal', M)] + STN + [('Stones', STONES)], small(G18(9.65), 90, 3, .04, 'Stones'), free=20)
+design('S1', 'The Comfort Band', [('Metal', M)] + STN + [('Colour', STONES)], small(G18(9.65), 90, 3, .04, 'Colour', 'Stones'), free=20)
 design('S2', 'The Easy Cuff', [('Metal', M), ('Stones', STONES)], small(G18(32.51), 160, 5, .03, 'Stones'), free=8)
 design('S3', 'The Lever-back Drop', [('Metal', M), ('Stone size', ['5.5 mm', '4.5 mm', '6.5 mm'])] + STN + [('Stone', STONES)],
        small(G18(2.32) * 2, 90, 2, lambda o: {'5.5 mm': .6, '4.5 mm': .33, '6.5 mm': 1.0}[o['Stone size']], 'Stone', 'Stones'))
@@ -270,7 +275,7 @@ for code, name, grams, make, n, mm, colour, extra in (
         ('K13', 'The Star Bangle', 16.82, 110, 1, 2.5, 'Stone', 0), ('K14', 'The Lightning Bolt', 2.41, 70, 1, 2.2, 'Stone', .12), ('K15', 'The Star Studs', .58 * 2, 60, 2, 1.8, 'Stone', 0), ('K16', 'The Hexagon Ring', 6.89, 90, 1, 2.5, 'Stone', 0),
         ('S10', 'The Marula Drops', 4.21 * 2, 160, 12, 2.6, 'Stones', 0), ('S11', 'The Family Tree', 18.84, 170, 5, 2.4, 'Stones', .3), ('S12', 'The Marula Blossom Brooch', 23.94, 200, 6, 3.0, 'Stones', 0), ('S13', 'The Jubilee Ring', 8.47, 120, 7, 2.6, 'Stones', 0),
         ('S14', 'The Cross', 7.28, 90, 1, 3.0, 'Stone', .3), ('S15', 'The Crest Lapel Pin', 7.32, 110, 3, 2.3, 'Stones', 0), ('S16', 'The Milestone Band', 13.31, 120, 3, 2.0, 'Stones', 0), ('S17', 'The Initial Cufflinks', 9.58 * 2, 150, 2, 2.4, 'Stone', 0)):
-    design(code, name, [('Metal', M)] + STN + [(colour, STONES)], small(G18(grams), make, n, CTMM(mm), colour, 'Stones' if colour != 'Stones' else None, extra))
+    design(code, name, [('Metal', M)] + STN + [('Colour', STONES)], small(G18(grams), make, n, CTMM(mm), 'Colour', 'Stones', extra))
 design('A6', 'The Monogram Cufflinks', [('Metal', M)] + STN + TWO, lambda o: ring(9.72 * 2 / 15.5, 200, None, [(CTMM(1.8), 4), (CTMM(1.5), 4)])(o) + stone(o['Centre stone'], CTMM(2.1), 2, stone_or(o['Centre stone'], o['Stones'])))
 for code, name, metal_cm3, small_ in (('K17', 'The First Watch', 22.0, 0), ('S18', 'The Easy-Read Watch', 22.5, 0)):
     design(code, name, [('Metal', M), ('Case', ['36 mm']), STRAP] + STN, lambda o, v=metal_cm3: retail(o['Metal'], v if o['Strap'] == 'Iced bracelet' else 10, 400, SET_MELEE * (60 if o['Strap'] == 'Iced bracelet' else 1), stone('Diamond', .06, 60 if o['Strap'] == 'Iced bracelet' else 1, o['Stones']), 650 + (0 if o['Strap'] == 'Iced bracelet' else 120)))
@@ -287,17 +292,36 @@ CHILD = {'R3': 27 / 20, 'R4': 27 / 20, 'R6': 27 / 20, 'R12': 27 / 20, 'S1': 27 /
          'B1': 8 / 5, 'B4': 8 / 5, 'B7': 8 / 5, 'S2': 11 / 8, 'S6': 11 / 8, **{f'W{i}': 11 / 8 for i in range(1, 7)}}
 for c, k in CHILD.items(): D[c] = (*D[c][:3], D[c][3] * k)
 
-# ---- the shop's "from" prices: the least each piece can cost in each metal (the owner, 24 Dec 2026: "starting prices for now
-# according to market prices and our cut"). MARKUP above is the house's cut: change it, or a market price, and run
-#   python3 scripts/value-catalogue.py --starting src/lib/starting-prices.ts
+# ---- the shop's prices (the owner, 24 Dec 2026: "starting prices for now according to market prices and our cut"). MARKUP and
+# STONE_MARKUP above are the house's cut: change them, or a market price, and run
+#   node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/price-options.mjs > /tmp/opts.json
+#   python3 scripts/value-catalogue.py --starting src/lib/starting-prices.ts --options /tmp/opts.json --grids public/atelier/prices
+# It writes the least each piece can cost in each metal, and for the piece's own page a table of every choice that changes the
+# price, so the price follows what the customer chooses. Only prices are written: the cut stays in this file.
 if '--starting' in sys.argv:
+    import os
+    arg = lambda k: sys.argv[sys.argv.index(k) + 1]
     def tidy(p): step = 50 if p < 5000 else 100 if p < 20000 else 500; return int(math.ceil(p / step) * step)
-    out = {}
+    options, out = json.load(open(arg('--options'))), {}; os.makedirs(arg('--grids'), exist_ok=True)
     for code, (name, axes, price, free) in D.items():
         rest = [(a, c) for a, c in axes if a != 'Metal']; least = lambda m: tidy(USD_BWP * min(price({**({'Metal': m} if m else {}), **dict(zip([a for a, _ in rest], q))}) for q in itertools.product(*[c for _, c in rest])))
         out[code] = {'silver': least(M[0]), 'gold': max(least(m) for m in M[1:4]), 'platinum': least('Platinum')} if any(a == 'Metal' for a, _ in axes) else {'only': least(None)}
+        if code not in options: continue                          # a ready-made piece: its page says the least only
+        plain, colours, first = [], [], {}; free_keys = {o['key'] for o in options[code]}
+        for label, choices in axes:
+            colour = len(choices) > 30; own = max((o for o in options[code] if o['key'] in free_keys and (len(o['choices']) > 30) == colour), key=lambda o: len(set(choices) & set(o['choices'])), default=None); hit = len(set(choices) & set(own['choices'])) if own else 0
+            first[label] = 'None' if 'None' in choices else 'Diamond' if colour else choices[0]
+            if not hit: continue
+            free_keys.discard(own['key']); (colours if colour else plain).append((own['key'], label, choices))
+        P = lambda o: USD_BWP * price({**first, **o}); grid = lambda ax: [dict(zip([a[1] for a in ax], q)) for q in itertools.product(*[a[2] for a in ax])]
+        moving = [a for a in plain if a[1] != 'Metal']; table = {'axes': [[k, c] for k, _, c in plain], 'base': [round(P(o)) for o in grid(plain)]}
+        for i, (k, label, choices) in enumerate(colours): 
+            o0 = lambda o, c: round(P({**o, label: c}) - P(o)); probe = [c for c in choices if c in ('Pink diamond', 'Ruby', 'Emerald', 'Citrine')]      # only the choices that move a stone's price are kept
+            some = [a for a in moving if any(abs(o0({a[1]: v, **({'Stones': m} if a[1] != 'Stones' and 'Moissanite' in dict(axes).get('Stones', []) else {})}, c) - o0({a[1]: a[2][0], **({'Stones': m} if a[1] != 'Stones' and 'Moissanite' in dict(axes).get('Stones', []) else {})}, c)) > 1 for v in a[2] for c in probe for m in ('Moissanite', 'Natural diamond'))]
+            table.setdefault('stones', []).append({'key': k, 'choices': choices, 'axes': [a[0] for a in some], 'add': [o0(o, c) for o in grid(some) for c in choices]})
+        json.dump(table, open(os.path.join(arg('--grids'), code + '.json'), 'w'), separators=(',', ':'))
     rows = ''.join(f"  {json.dumps(k)}: {json.dumps(v)},\n" for k, v in out.items())
-    open(sys.argv[sys.argv.index('--starting') + 1], 'w').write(f"// Made by scripts/value-catalogue.py --starting: do not edit by hand. Pula, before any engraving. (The house's cut stays in that script: this file reaches the customer's browser.)\nexport const CURRENCY = 'BWP', AS_OF = '2026-12-24';\nexport const FROM: Record<string, {{ silver?: number; gold?: number; platinum?: number; only?: number }}> = {{\n{rows}}};\n"); print({k: list(v.values()) for k, v in out.items()}); sys.exit()
+    open(arg('--starting'), 'w').write(f"// Made by scripts/value-catalogue.py --starting: do not edit by hand. Pula, before any engraving. (The house's cut stays in that script: this file reaches the customer's browser.)\nexport const CURRENCY = 'BWP', AS_OF = '2026-12-25';\nexport const FROM: Record<string, {{ silver?: number; gold?: number; platinum?: number; only?: number }}> = {{\n{rows}}};\n"); print({k: list(v.values()) for k, v in out.items()}); sys.exit()
 
 # ---- every combination --------------------------------------------------------------------------------------
 rows, grand_n, grand_v = [], 0, 0.0

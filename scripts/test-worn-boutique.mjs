@@ -19,10 +19,10 @@ test('no line claims sales, scarcity or popularity: only real hearts may say a p
   assert.doesNotMatch(Object.values(STORIES).map(s => s.hook).join(' | '), /best.?sell|selling|only \d|hurry|last chance|trending|viral|everyone|most loved|\d+ (people|customers)|limited|%/i);
 });
 test('a starting price for every piece, the cheapest metal first, worked out with one house cut', () => {
-  assert.equal(prices.currency, 'BWP'); assert.match(read('scripts/value-catalogue.py'), /^MARKUP = [1-9]/m); assert.doesNotMatch(read('src/lib/starting-prices.ts') + read('src/lib/starting-price.ts'), /MARKUP|\b2\.2\b/, 'the cut never reaches the browser');
+  assert.equal(prices.currency, 'BWP'); for (const k of ['MARKUP', 'MAKING_MARKUP', 'STONE_MARKUP']) assert.match(read('scripts/value-catalogue.py'), new RegExp(`^${k} = [1-9]`, 'm')); assert.doesNotMatch(['starting-prices', 'starting-price', 'live-price'].map(f => read(`src/lib/${f}.ts`)).join() + read('src/components/PiecePrice.tsx'), /markup|margin/i, 'the cut never reaches the browser');
   for (const code of Object.keys(STORIES)) { const r = prices.from[code]; assert.ok(r, code); if (r.only) continue; assert.ok(r.silver > 500 && r.silver < r.platinum && r.platinum < r.gold, code); assert.ok(startsFrom(code).price); }
   assert.equal(startsIn('R1', '18k yellow gold'), pula(prices.from.R1.gold)); assert.equal(startsIn('R1', '925 silver, rhodium plated'), pula(prices.from.R1.silver)); assert.equal(startsIn('R1', ''), null); assert.match(startsFrom('R1').metal, /silver/);
-  assert.match(read('src/components/CustomDesigns.tsx'), /A guide\. AMES confirms your price before you pay anything\./);
+  assert.match(read('src/components/PiecePrice.tsx'), /A guide\. AMES confirms your price before you pay anything\./);
 });
 test('the hero is the most hearted piece, and only once enough people have hearted it', () => {
   const codes = ['R1', 'R2', 'R3'];
@@ -39,4 +39,15 @@ test('hearts are kept one record a device, changed in place and taken off', asyn
   const s = await import('../src/lib/account-activity-store.ts'), put = (who, codes) => { const id = s.activityId('hearts', who); return codes.length ? s.writeActivity({ id, kind: 'hearts', owner: id, subject: 'device', status: 'active', createdAt: new Date().toISOString(), data: { codes: cleanHearts(codes) } }) : s.deleteActivity(id); };
   const count = async () => countHearts((await s.listActivity('hearts', {}, 100)).records.map(r => cleanHearts(r.data.codes)));
   await put('a', ['R1', 'R2']); await put('b', ['R1']); await put('a', ['R1', 'stone-ruby']); assert.deepEqual(await count(), { R1: 2, 'stone-ruby': 1 }); await put('b', []); assert.deepEqual(await count(), { R1: 1, 'stone-ruby': 1 });
+});
+test('the price follows every choice, and is never under what the tile promised', async () => {
+  const { priceOf } = await import('../src/lib/live-price.ts'), table = c => JSON.parse(read(`public/atelier/prices/${c}.json`));
+  for (const d of CUSTOM_DESIGNS) {
+    const t = table(d.code), least = prices.from[d.code], open = defaultChoice(d), p = priceOf(t, open); assert.ok(p >= (least.only ?? least.silver), `${d.code} opens at or over its least`);
+    for (const [key] of t.axes) assert.ok(d.options.some(o => o.key === key), `${d.code}: ${key} is a real choice`);
+    for (const s of t.stones ?? []) assert.ok(d.options.find(o => o.key === s.key).choices.every(c => c === 'None' || s.choices.includes(c)), `${d.code}: every ${s.key} has a price`);
+    if (d.options.some(o => o.key === 'metal')) assert.ok(priceOf(t, { ...open, metal: '18k yellow gold' }) > priceOf(t, { ...open, metal: '925 silver, rhodium plated' }), d.code);
+  }
+  const ring = c => priceOf(table('R1'), { metal: '18k yellow gold', cut: 'Round', centre: '1 ct', count: 'One stone', stones: 'Natural diamond', accent: 'Diamond', side: 'Diamond', ...c });
+  assert.ok(ring({}) > 3 * ring({ stones: 'Moissanite' })); assert.ok(ring({ centre: '2 ct' }) > 2 * ring({})); assert.ok(ring({ accent: 'Pink diamond' }) > ring({})); assert.ok(ring({ metal: 'Platinum' }) < ring({}));
 });

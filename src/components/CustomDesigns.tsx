@@ -9,7 +9,7 @@ import { TRY_ON_ENABLED } from '@/lib/try-on';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, cleanEngraving, engravingKind, withEngraving, type Engraving } from '../lib/engraving';
 import AccessoryExtras, { useLiveEngraving } from './AccessoryExtras';
-import { FromPrice } from './AccessoryFeed';
+import PiecePrice from './PiecePrice';
 import { STORIES } from '../lib/accessory-story';
 import { WishHeart } from './Wishlist';
 import ShareLook from './ShareLook';
@@ -233,6 +233,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
         <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [kind === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+          <div className="pt-1"><PiecePrice code={design.code} choice={choice} note={false} /></div>
           {wornFirst && engravingBox}
           <div className="space-y-4 pt-4">
             {activeOptions(design, choice).map(o => (
@@ -254,7 +255,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         <PieceVoice code={design.code} choice={choice} speakRef={describeRef} />
-        <p className="mt-4 text-white" data-piece-price><FromPrice code={design.code} metal={choice.metal} className="text-[17px]" /><span className="mt-0.5 block text-[13px]">{t('A guide. AMES confirms your price before you pay anything.')}</span></p>
+        <div className="mt-4"><PiecePrice code={design.code} choice={choice} /></div>
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
             <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 19, color: '#ffffff' }}>{t('One pair, two looks')}</h3>

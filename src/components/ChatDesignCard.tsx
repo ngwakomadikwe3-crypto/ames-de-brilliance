@@ -3,6 +3,7 @@
 // designs with those choices; "See it in 3D" opens it in the Boutique exactly so, and the heart saves this version.
 // Each card can be customised further on the spot, engraved where the piece takes it, and sent for a price. A photo
 // of any piece (from the internet, or their own) becomes a made-to-order request the same way.
+import PiecePrice from './PiecePrice';
 import { useState } from 'react';
 import { WishHeart } from './Wishlist';
 import { useAtelierLanguage } from './AtelierLanguage';
@@ -128,6 +129,7 @@ function DesignCard({ custom: start, onOpen, onChange }: { custom: ChatCustomisa
         </div>
       </div>
       {start.changed.length > 0 && <p className="text-[11px] opacity-80">{t('From your message')}: {start.changed.map(l => t(l)).join(', ')}</p>}
+      <PiecePrice code={custom.code} choice={custom.choice} size={18} />
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => onOpen(custom)} data-chat-design-open className="min-h-11 flex-1 rounded-full px-5 text-[13px] font-medium shadow-lg" style={bubble}>
           {t('See it in 3D')}
@@ -138,7 +140,7 @@ function DesignCard({ custom: start, onOpen, onChange }: { custom: ChatCustomisa
         customise={design?.options.map(o => <Chips key={o.key} label={o.label} choices={o.choices} value={choice[o.key] ?? o.choices[0]} onPick={v => pick(o.key, v)} />)}
         quote={<SampleQuote stone={choice.accent ?? choice.stones ?? 'Diamond'} setting={settingFor(custom.category)} cut={choice.cut ?? ''} metal={choice.metal ?? ''}
           configuration={withEngraving(custom.configuration, engraving, engravingKind(custom))} subject={t(custom.name)} />} />
-      <p className="text-[11px] opacity-80">{t('Or tell me what to change: metal, stone, cut, size. Price on request: the house confirms every quote.')}</p>
+      <p className="text-[11px] opacity-80">{t('Or tell me what to change: metal, stone, cut, size.')}</p>
     </div>
   );
 }
