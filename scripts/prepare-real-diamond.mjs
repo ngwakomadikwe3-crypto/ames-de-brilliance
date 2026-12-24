@@ -86,6 +86,7 @@ await patch('materials/PhysicalStudioGem.ts', [
   ['amesRoomGain: { value: photo && !diamond ? photo.gemLight : /diamond/.test(id) ? amesDiamondLight : 1 }', 'amesRoomGain: { value: amesReal ? AMES_REAL_LIGHT * (amesWhite ? 1 : AMES_COLOUR_LIGHT) : photo && !diamond ? photo.gemLight : 1 }'],
   ['const qualityUpdates = new WeakMap', '/** How brightly the dark room is lit for a diamond. */\nconst AMES_REAL_LIGHT = 2.2, AMES_COLOUR_LIGHT = 1.5\n/** Coloured stones cut in facets: they are traced and lit as a diamond is, each with its own colour, bend and fire. (Domes, opals, pearls and the opaque stones keep their own look.) */\nconst AMES_FACETED = /^(watch-)?stone-(emerald|alexandrite|amethyst|ametrine|aquamarine|citrine|garnet|iolite|kunzite|morganite|peridot|ruby|sapphire|spinel|tanzanite|topaz|tourmaline|zircon|pink-sapphire|yellow-sapphire|white-sapphire|padparadscha|white-topaz|london-blue-topaz|tsavorite|rubellite|paraiba|smoky-quartz|rose-quartz|imperial-topaz|paraiba-tourmaline|chrysoberyl)$/\n/** Does this stone take the dark room of a gem photograph (createStripStudioEnvironment)? */\nexport const isRealGem = (id: string) => /diamond/.test(id) || AMES_FACETED.test(id)\nconst qualityUpdates = new WeakMap'],
   ['material.specularIntensity = photo.gemSpecular', 'material.specularIntensity = amesReal ? .28 : photo.gemSpecular'],
+  ['smallTraces: phone || amesMotion.step > 2 ? 1 : 3', 'smallTraces: amesMotion.step > 2 ? 1 : phone ? 2 : 3'], ['smallTraces: phone ? 1 : 3', 'smallTraces: phone ? 2 : 3'],   // 2: one path, its colours parted
   ['ames-physical-bvh-v17-${smooth', 'ames-physical-bvh-v18-${amesReal ? \'r\' : smooth'],
   ["-${id.startsWith('watch-')?'watch':'studio'}`", "-${id.startsWith('watch-') && !amesReal ?'watch':'studio'}`"],
   ["${id.startsWith('watch-') ? `float strip", "${id.startsWith('watch-') && !amesReal ? `float strip"],
@@ -93,7 +94,7 @@ await patch('materials/PhysicalStudioGem.ts', [
       vec3 amesLeaving(vec3 ray, vec3 normal, float eta, float bounce) {
         float spread = amesSpread * (1. + .35 * bounce), soft = .02 * bounce; vec3 seen = vec3(0.);
         vec3 toEye = normalize(cameraPosition - (amesLocalToWorld * vec4(0., 0., 0., 1.)).xyz), straight = refract(ray, normal, eta);
-        if (amesTraces < 3) {   // the tiny stones of a pavé, and a device that needs the rest: one look, no parting of colours
+        if (amesTraces < 2) {   // a device that needs the rest: one look, no parting of colours
           vec3 d = normalize(mat3(amesLocalToWorld) * straight);
           seen = textureLod(envMap, envMapRotation * d, roughnessToMip(min(.4, amesSoftness + soft))).rgb * (1. - smoothstep(.87, .975, dot(d, toEye)) * amesHeadShadow);
         } else for (int c = 0; c < 3; c++) {
@@ -126,7 +127,7 @@ await patch('materials/PhysicalStudioGem.ts', [
         float kept = 0.; for (int s = 0; s < (amesTraces >= 3 ? 3 : 1); s++) { vec3 t = amesTrace(points[s], amesBend, attenuationColor, attenuationDistance); if (t.r >= 0.) { transmitted += min(t, 12.); kept += 1.; } }
         if (kept > 0.) transmitted /= kept; else transmitted = vec3(.3);
       }
-      int amesColours = amesReal > .5 ? 0 : amesTraces`],
+      int amesColours = amesReal > .5 ? 0 : amesTraces == 2 ? 1 : amesTraces`],
   ['vec3 t = amesTrace(amesColours == 3', 'vec3 t = amesTrace(vec2(0.), amesColours == 3'],
   ['totalDiffuse = (transmitted + 0.055 * amesTint)', 'totalDiffuse = (transmitted + (amesReal > .5 ? .004 : .055) * amesTint)'],
 ]);

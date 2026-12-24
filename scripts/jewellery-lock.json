@@ -446,13 +446,15 @@
   "scripts/prepare-graded-room.mjs": "373cb034004c784ae941",
   "scripts/prepare-house-gemstones.mjs": "c4650f4fdd69719c49af",
   "scripts/prepare-ivory-studio.mjs": "30d0d1235f8139c8f3d4",
+  "scripts/prepare-living-metal.mjs": "681d05e8df7610ed8027",
   "scripts/prepare-look-redraw.mjs": "13983105a0602d84864f",
   "scripts/prepare-metal-polish.mjs": "a1078440f2a079f0d863",
   "scripts/prepare-metal-sides.mjs": "aadffdb32a5bcd29310b",
+  "scripts/prepare-necklace-stage.mjs": "57b3492ef704286e8db8",
   "scripts/prepare-open-floor.mjs": "0e66933e27c357bcdf13",
   "scripts/prepare-ostrich-leather.mjs": "3220f652e5b08bd79698",
   "scripts/prepare-pave-colour.mjs": "1d8ee589285bab02b6f1",
-  "scripts/prepare-real-diamond.mjs": "69e02f28ae5174a8d797",
+  "scripts/prepare-real-diamond.mjs": "3ad25f7c1d8f93a0a7e8",
   "scripts/prepare-sharp-spin.mjs": "ddfe5b7018093fbaaf83",
   "scripts/prepare-shine.mjs": "cba05c63e7bbe9b7952f",
   "scripts/prepare-steady-quality.mjs": "f8f9b9e46bf8445e18a6",
@@ -471,6 +473,7 @@
   "src/lib/dial-faces.ts": "d22f4bae959e33e5b305",
   "src/lib/dial-glyphs.json": "5360bc5e18e2fa60fa53",
   "src/lib/metal-tone.ts": "8bf5f9fd3e32ef737e9a",
+  "src/lib/necklace-stage.ts": "f3bef2eef4aef21e9602",
   "src/lib/watch-dial.ts": "c612f2085ff60c689198"
  }
 }

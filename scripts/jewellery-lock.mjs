@@ -16,7 +16,7 @@ export function modelPrint(file) {
   return hash(Buffer.concat([Buffer.from(bare), b.subarray(20 + n)]));
 }
 // the patches that set the look of the live 3D, and the shop's own tones and light
-const LOOK = /^scripts\/prepare-[\w-]+\.mjs$|^src\/lib\/(metal-tone|watch-dial|dial-faces)\.ts$|^src\/lib\/dial-glyphs\.json$/;
+const LOOK = /^scripts\/prepare-[\w-]+\.mjs$|^src\/lib\/(metal-tone|watch-dial|dial-faces|necklace-stage)\.ts$|^src\/lib\/dial-glyphs\.json$/;
 export function current() {
   const files = [...new Set(execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'public', 'scripts', 'src/lib'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n'))].filter(f => f && existsSync(f));
   const tracked = new Set(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n'));

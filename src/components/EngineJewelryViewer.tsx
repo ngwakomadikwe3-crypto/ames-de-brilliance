@@ -1,5 +1,6 @@
 "use client";
 
+import { stageNecklace } from '../lib/necklace-stage';
 import { bringToLife, lifeOf, LIVES, type Living } from '../lib/living-piece';
 import { useDeviceLevel } from '../lib/device-level';
 import {hapticTap} from '../lib/customer-preferences';
@@ -28,6 +29,9 @@ class ViewerBoundary extends Component<{ children: ReactNode; onFailure: (error?
 
 /** One live scene per viewer: choosing another metal, cut, colour or case swaps the model inside it, keeping the
  *  studio lighting and compiled materials instead of building a new 3D scene for every choice. */
+// the engine stages every necklace on its velvet neck form as it builds it (scripts/prepare-necklace-stage.mjs)
+(globalThis as unknown as { amesStageNecklace?: typeof stageNecklace }).amesStageNecklace = stageNecklace;
+
 export default function EngineJewelryViewer(props: ViewerProps) {
   // A different framing or light (a ring sample to a loose stone) still starts a fresh scene, exactly as before.
   return <SelectedViewer key={`${props.opticsProfile ?? ''}|${props.cameraPreset ?? ''}|${props.finish ?? ''}`} {...props} />;
@@ -331,7 +335,7 @@ function SelectedViewer({
       {state==='ready' && bracelet && flat && measured && <span role="status" className="absolute left-1/2 top-3 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/70 px-3 py-1 text-center text-[11px] text-white backdrop-blur-md">
         {(bracelet.length_mm / 10).toFixed(1)} cm · {bracelet.kind === 'necklace' ? necklaceLength(bracelet.length_mm) : `fits a wrist up to ${Math.floor(bracelet.length_mm / 10 - 1.5)} cm`}
       </span>}
-      {state==='ready' && hint && bracelet && <span className="absolute left-1/2 top-12 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/60 px-3 py-1 text-[10px] text-white backdrop-blur-md">{bracelet.kind==='watch'?'Drag to rotate · pinch to zoom':'Drag a link to fold · pinch to zoom'}</span>}
+      {state==='ready' && hint && bracelet && <span className="absolute left-1/2 top-12 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#031815]/60 px-3 py-1 text-[10px] text-white backdrop-blur-md">{bracelet.kind==='watch'||bracelet.kind==='necklace'?'Drag to turn · pinch to zoom':'Drag a link to fold · pinch to zoom'}</span>}
       {state==='ready' && level==='full' && <button type="button" aria-label={photo ? 'Back to live 3D' : 'Photograph this piece'} aria-pressed={photo} onClick={()=>{if(!photo)setDeveloped(0);setPhoto(!photo)}} data-viewer-photograph
         className="absolute right-[60px] top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full shadow-lg" style={{background:'#ffffff',color:'#0c3b2e'}}>
         {photo && developed !== null && developed < 1 && <svg className="pointer-events-none absolute inset-0" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#0c3b2e" strokeOpacity="0.25" strokeWidth="2.5"/><circle cx="22" cy="22" r="20" fill="none" stroke="#0c3b2e" strokeWidth="2.5" strokeDasharray={`${(developed*125.7).toFixed(1)} 125.7`} transform="rotate(-90 22 22)" strokeLinecap="round"/></svg>}

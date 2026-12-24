@@ -422,6 +422,14 @@ const least = (pts: Vector3[], axis: 'y' | 'z', sign: 1 | -1, q?: Quaternion): n
   for (const p of pts) { v.copy(p); if (q) v.applyQuaternion(q); m = Math.min(m, sign * v[axis]); }
   return pts.length ? m : 0;
 };
+/** A link's size measured along its own sides, so a link lying askew counts no larger than the same link lying straight. */
+export const linkSize = (link: Object3D) => { link.updateMatrixWorld(true); const own = link.matrixWorld.clone().invert(), box = new Box3();
+  link.traverse(o => { const m = o as Mesh; if (!m.isMesh || !m.geometry?.getAttribute('position')) return; m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox!.clone().applyMatrix4(own.clone().multiply(m.matrixWorld))); });
+  return box.isEmpty() ? 0 : box.getSize(new Vector3()).length(); };
+/** The link that is the necklace's front: the largest in the middle half (the clasp is never the front), and of several as
+ *  large, such as stations round a chain, the one nearest the middle. */
+export const frontLink = (sizes: number[], middle: number) => { const near = (i: number) => Math.abs(i - middle) < sizes.length / 4, top = Math.max(...sizes.filter((_, i) => near(i))) * 0.94;
+  return sizes.reduce((a, v, i) => (near(i) && v >= top && (a < 0 || Math.abs(i - middle) < Math.abs(a - middle)) ? i : a), -1); };
 /** A necklace unclasped and laid down on the tray's velvet, as a jeweller lays one out: an open U on the flat, every
  *  link face up on the cloth, the pendant at the front of the curve lying flat beside it, the two clasp ends at the back.
  *  false: the piece has no links. */
@@ -429,8 +437,7 @@ export function layChainFlat(piece: Object3D): boolean {
   const L = linksOf(piece); if (!L) return false;
   const n = L.links.length, open = L.gaps.slice(0, n - 1), length = open.reduce((a, g) => a + g, 0);
   // the front link: a pendant's link stands out by its size; else the middle of the chain
-  const sizes = L.links.map(l => new Box3().setFromObject(l).getSize(new Vector3()).length()), med = [...sizes].sort((a, b) => a - b)[n >> 1];
-  const big = sizes.indexOf(Math.max(...sizes)), front = sizes[big] > med * 1.6 ? big : Math.floor((n - 1) / 2);
+  const front = frontLink(L.links.map(linkSize), n / 2);
   // an open U, wider than deep so it lies clear of the watch in front, its arc as long as the chain
   const PHI = Math.PI * 0.86, aspect = 0.68, seg = 480;
   const arc = (r: number) => Array.from({ length: seg + 1 }, (_, i) => { const f = -PHI + (2 * PHI * i) / seg; return new Vector3(r * Math.sin(f), 0, aspect * r * Math.cos(f)); });
@@ -704,4 +711,6 @@ export function standFor(category: string, piece: Object3D, velvet: MeshPhysical
 }
 
 /** For the tests: the bust and the chain's settling, on their own. */
+/** For the viewer's own stand (lib/necklace-stage): laying links on any bust. */
+export const __links = { linksOf, layOnLoop, clearOfBust, onBust, bustNormal };
 export const __bust = { displayBust, restingLoop, settleChain, onBust, insideBust };
