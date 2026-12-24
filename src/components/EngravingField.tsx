@@ -36,13 +36,13 @@ export default function EngravingField({ category, value, onChange, metal, leath
     <fieldset className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(255,255,255,0.22)' }} data-engraving={category}>
       <legend className="px-1 text-xs" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Personalise' : 'Engraving')}</legend>
       <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="text-[13px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Add your initials or name in padded leather' : category === 'watch' ? 'Engrave the case back' : category === 'bracelet' ? 'Engrave inside the bangle' : category === 'necklace' ? 'Engrave the back of the pendant' : category === 'cufflinks' ? 'Engrave initials on the back' : 'Engrave inside the band')} <span className="opacity-80">· +{feeText(category)}</span></span>
+        <span className="text-[13px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Add your initials or name in padded leather' : category === 'watch' ? 'Engrave the case back' : category === 'bracelet' ? 'Engrave inside the bangle' : category === 'necklace' ? 'Engrave the back of the pendant' : category === 'cufflinks' ? 'Engrave initials on the back' : category === 'initial-cufflinks' ? 'Engrave initials on the face' : category === 'pin' ? 'Engrave the back' : category === 'tiebar' ? 'Engrave the front of the bar' : category === 'charm' ? 'Engrave the back of the disc' : 'Engrave inside the band')} <span className="opacity-80">· +{feeText(category)}</span></span>
         <input type="checkbox" role="switch" checked={on} onChange={e => onChange(e.target.checked ? { text: '', style: 'Classic' } : null)} className="h-5 w-5 accent-white" data-engraving-toggle />
       </label>
       {on && <div className="mt-3 space-y-3">
         <div>
-          <label htmlFor={id} className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Initials or a name' : category === 'cufflinks' ? 'Initials' : 'Initials, a name or a date')}</label>
-          <input id={id} value={text} maxLength={max} autoComplete="off" placeholder={category === 'accessory' ? 'T.M. or Thabo' : category === 'watch' ? 'T. Mokoena · 12.12.2026' : category === 'cufflinks' ? 'T.M.' : category === 'necklace' ? 'Lerato · 2026' : 'T & N · 2026'} data-engraving-text
+          <label htmlFor={id} className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Initials or a name' : ['cufflinks', 'initial-cufflinks', 'tiebar'].includes(category) ? 'Initials' : 'Initials, a name or a date')}</label>
+          <input id={id} value={text} maxLength={max} autoComplete="off" placeholder={category === 'accessory' ? 'T.M. or Thabo' : category === 'watch' ? 'T. Mokoena · 12.12.2026' : ['cufflinks', 'tiebar'].includes(category) ? 'T.M.' : category === 'initial-cufflinks' ? 'TM' : ['necklace', 'pin', 'charm'].includes(category) ? 'Lerato · 2026' : 'T & N · 2026'} data-engraving-text
             onChange={e => onChange({ style: value!.style, text: cleanEngraving(e.target.value, category) })}
             className="mt-1 min-h-11 w-full rounded-full bg-black/25 px-4 text-sm text-white placeholder:text-white/50" style={{ border: '1px solid rgba(255,255,255,0.3)' }} />
           <p className="mt-1 text-right text-[10px]" style={{ color: '#ffffff' }} aria-live="polite">{text.length}/{max}</p>
@@ -57,7 +57,7 @@ export default function EngravingField({ category, value, onChange, metal, leath
           style={{ background: shineFor(metal), boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)' }}>
           <span style={{ fontFamily: ENGRAVING_FONT[value!.style], fontSize: value!.style === 'Script' ? 24 : 19, letterSpacing: value!.style === 'Block capitals' ? '0.18em' : '0.04em',
             textTransform: value!.style === 'Block capitals' ? 'uppercase' : 'none', color: 'rgba(40,30,20,.72)', textShadow: '0 1px 0 rgba(255,255,255,.55), 0 -1px 0 rgba(0,0,0,.25)' }}>
-            {text || (category === 'watch' ? 'T. Mokoena' : category === 'cufflinks' ? 'T.M.' : category === 'necklace' ? 'Lerato' : 'T & N')}
+            {text || (category === 'watch' ? 'T. Mokoena' : ['cufflinks', 'tiebar'].includes(category) ? 'T.M.' : category === 'initial-cufflinks' ? 'TM' : ['necklace', 'pin', 'charm'].includes(category) ? 'Lerato' : 'T & N')}
           </span>
         </div></>}
         <p className="text-[11px]" style={{ color: '#ffffff' }}>{t(category === 'accessory' ? 'Cut from leather and padded by hand, like the AMES on the flap, on the end of the roll.' : `Engraved by hand ${ENGRAVING_PLACE[category]}.`)}</p>

@@ -7,10 +7,15 @@ export const ENGRAVING_FEE = { currency: 'BWP', amount: 350 };
 /** Initials or a name in padded leather on an accessory (the Watch Roll): its own fee, also the house's to set. */
 export const LEATHER_INITIALS_FEE = { currency: 'BWP', amount: 450 };
 const feeFor = (category: string) => category === 'accessory' ? LEATHER_INITIALS_FEE : ENGRAVING_FEE;
+/** What is engraved, and where, for one design. Most follow their category; 'accessory' means the Watch Roll's leather,
+ *  so a metal accessory is named for what it is (24 Dec 2026: the brooch and the lapel pin offered padded leather). */
+const KIND: Record<string, string> = { A2: 'pin', S12: 'pin', S15: 'pin', A3: 'tiebar', A5: 'charm', S17: 'initial-cufflinks' };
+export const engravingKind = (design: { code: string; category: string }) => KIND[design.code] ?? design.category;
 export const ENGRAVABLE = new Set(['ring', 'watch']);
-export const ENGRAVING_MAX: Record<string, number> = { ring: 18, watch: 28, bracelet: 24, accessory: 10, necklace: 22, cufflinks: 5 };
+export const ENGRAVING_MAX: Record<string, number> = { ring: 18, watch: 28, bracelet: 24, accessory: 10, necklace: 22, cufflinks: 5, pin: 12, tiebar: 5, charm: 14, 'initial-cufflinks': 3 };
 export const ENGRAVING_PLACE: Record<string, string> = { ring: 'inside the band', watch: 'on the case back', bracelet: 'inside the bangle', accessory: 'on the end of the roll, in padded leather',
-  necklace: 'on the back of the pendant', cufflinks: 'on the back of each face' };   // necklace and cufflinks: designs marked engravable (pendants, medallions; initials on cufflinks), Dec 2026   // bracelet: only designs marked engravable (a bangle, a cuff)
+  necklace: 'on the back of the pendant', cufflinks: 'on the back of each face',
+  pin: 'on the back', tiebar: 'on the front of the bar, beside the stones', charm: 'on the back of the disc', 'initial-cufflinks': 'on the face of each' };   // necklace and cufflinks: designs marked engravable (pendants, medallions; initials on cufflinks), Dec 2026   // bracelet: only designs marked engravable (a bangle, a cuff)
 export const ENGRAVING_STYLES = ['Classic', 'Script', 'Block capitals'] as const;
 export type EngravingStyle = typeof ENGRAVING_STYLES[number];
 export interface Engraving { text: string; style: EngravingStyle }

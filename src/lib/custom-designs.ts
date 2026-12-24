@@ -575,13 +575,13 @@ const DESIGNS: CustomDesign[] = [
     options: [METAL, { key: 'length', label: 'Length', choices: ['45 cm', '42 cm', '50 cm', '60 cm'] }, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
-    code: 'A2', name: 'The Starburst Brooch', category: 'accessory', fresh: true, ...kids('A2', 'starburst-brooch'),
+    code: 'A2', name: 'The Starburst Brooch', category: 'accessory', fresh: true, engravable: true, ...kids('A2', 'starburst-brooch'),
     summary: 'A star of eight long rays set with graduated stones round a large centre stone. For a lapel, a dress, a hat or a headwrap.',
     alt: { front: 'The Starburst Brooch: an eight-rayed star set with stones', back: 'The Starburst Brooch: the pin and its safety catch' },
     options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
-    code: 'A3', name: 'The Tie Bar', category: 'accessory', fresh: true, ...kids('A3', 'tie-bar'),
+    code: 'A3', name: 'The Tie Bar', category: 'accessory', fresh: true, engravable: true, ...kids('A3', 'tie-bar'),
     summary: 'A slim polished bar with an emerald cut between four rounds, held by a sprung clip.',
     alt: { front: 'The Tie Bar: a polished bar with an emerald cut and four rounds', back: 'The Tie Bar: the sprung clip' },
     options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
@@ -593,7 +593,7 @@ const DESIGNS: CustomDesign[] = [
     options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
   },
   {
-    code: 'A5', name: 'The Night Sky Charm', category: 'accessory', fresh: true, ...kids('A5', 'night-sky-charm'),
+    code: 'A5', name: 'The Night Sky Charm', category: 'accessory', fresh: true, engravable: true, ...kids('A5', 'night-sky-charm'),
     summary: 'A domed disc scattered with stones like stars, hung from a ring that opens. For a handbag or a set of keys.',
     alt: { front: 'The Night Sky Charm: a domed disc scattered with stones on a ring', back: 'The Night Sky Charm: the smooth back of the disc' },
     options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
@@ -766,13 +766,17 @@ export const EDIT: Record<string, { all: string[] } & Record<Gender, string[]>> 
   earrings: { all: ['E3', 'E2', 'E4', 'E1', 'E5'], women: ['E3', 'E2', 'E4', 'E1', 'E5'], men: ['E3', 'E2', 'E4'] },
   bracelet: { all: ['B1', 'B4', 'B2', 'B6', 'B3', 'B5', 'B7'], women: ['B1', 'B2', 'B6', 'B3', 'B5'], men: ['B4', 'B7', 'B1'] },
   watch: { all: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'], women: ['W1', 'W2', 'W3', 'W4'], men: ['W5', 'W6', 'W1', 'W2'] },
-  accessory: { all: ['A2', 'A4', 'A3', 'S8', 'A5', 'A1'], women: ['A2', 'A4', 'A5', 'A1'], men: ['A3', 'S8', 'A5', 'A1'] },
+  accessory: { all: ['A5', 'A2', 'A3', 'S8', 'A4', 'A1'], women: ['A5', 'A2', 'A4', 'A1'], men: ['A3', 'S8', 'A2', 'A5', 'A1'] },
 };
 
-/** The Accessories tab's shelves, in order: what is worn, what goes with a suit, what hangs on a bag, what keeps watches. */
-export const ACCESSORY_SHELVES: { label: string; codes: string[] }[] = [
-  { label: 'Brooches and hair', codes: ['A2', 'A4'] }, { label: 'For a suit', codes: ['A3', 'S8'] },
-  { label: 'For bags and keys', codes: ['A5'] }, { label: 'For your watches', codes: ['A1'] },
+/** The Accessories tab's shelves, by the reason someone wants one (24 Dec 2026), the most giftable first. Seniors keep
+ *  their own pin, brooch and cufflinks: that range lends nothing (the owner, 21 Dec 2026). */
+export const ACCESSORY_SHELVES: { label: string; note: string; codes: string[] }[] = [
+  { label: 'Hang it on your bag', note: 'One small thing that makes any bag yours.', codes: ['A5'] },
+  { label: 'Pin it where a tie would go', note: 'On a lapel, a coat or a shawl. For him or for her.', codes: ['A2'] },
+  { label: 'Suited', note: 'For weddings, first days and big rooms.', codes: ['A3', 'S8'] },
+  { label: 'Crowned', note: 'For a headwrap, a bun or braids.', codes: ['A4'] },
+  { label: 'Kept safe', note: 'For the watches you travel with.', codes: ['A1'] },
 ];
 
 /** A Boutique tab's designs: Kids and Seniors gather their own; the other tabs show the general designs. */

@@ -31,6 +31,7 @@ test('every accessory stands on one shelf', () => {
   const shelved = ACCESSORY_SHELVES.flatMap(s => s.codes);
   assert.equal(new Set(shelved).size, shelved.length);
   assert.deepEqual([...shelved].sort(), CUSTOM_DESIGNS.filter(d => ['accessory', 'cufflinks'].includes(d.category) && !d.audience).map(d => d.code).sort());
+  assert.deepEqual([...shelved].sort(), [...EDIT.accessory.all].sort());
 });
 test('SAME suggests a piece usually made for the person named', () => {
   const code = q => customiseFromChat(q)?.design?.code ?? customiseFromChat(q)?.code;

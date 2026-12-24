@@ -472,6 +472,7 @@
   "scripts/prepare-white-metal-depth.mjs": "a78104ba707937890baa",
   "src/lib/dial-faces.ts": "d22f4bae959e33e5b305",
   "src/lib/dial-glyphs.json": "5360bc5e18e2fa60fa53",
+  "src/lib/engrave-live.ts": "bab8c87af28bd7ae8b23",
   "src/lib/metal-tone.ts": "8bf5f9fd3e32ef737e9a",
   "src/lib/necklace-stage.ts": "f3bef2eef4aef21e9602",
   "src/lib/watch-dial.ts": "c612f2085ff60c689198"

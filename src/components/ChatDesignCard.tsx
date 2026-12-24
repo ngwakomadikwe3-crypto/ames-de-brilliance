@@ -13,7 +13,7 @@ import { bespokeLine, type BespokeRing } from '../lib/bespoke-ring';
 import type { ChatCustomisation } from '../lib/chat-customise';
 import { CUSTOM_DESIGNS, METAL, designConfiguration, type CustomDesign } from '../lib/custom-designs';
 import { RING_STONES, designLiveUrl } from '../lib/design-live';
-import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
+import { ENGRAVABLE, engravingKind, withEngraving, type Engraving } from '../lib/engraving';
 import { DesignStage } from './CustomDesigns';
 
 const card = { background: 'rgba(3,24,21,0.62)', border: '1px solid rgba(235,247,243,0.22)', color: '#ffffff' } as const;
@@ -132,12 +132,12 @@ function DesignCard({ custom: start, onOpen, onChange }: { custom: ChatCustomisa
         <button type="button" onClick={() => onOpen(custom)} data-chat-design-open className="min-h-11 flex-1 rounded-full px-5 text-[13px] font-medium shadow-lg" style={bubble}>
           {t('See it in 3D')}
         </button>
-        <WishHeart kind="design" code={custom.code} name={custom.name} image={`/atelier/designs/${custom.code}/tile-v5.webp`} setting={custom.category} options={withEngraving(custom.configuration, engraving, custom.category)} choice={custom.choice} />
+        <WishHeart kind="design" code={custom.code} name={custom.name} image={`/atelier/designs/${custom.code}/tile-v5.webp`} setting={custom.category} options={withEngraving(custom.configuration, engraving, engravingKind(custom))} choice={custom.choice} />
       </div>
-      <Finish category={custom.category} design={design} engraving={engraving} setEngraving={setEngraving}
+      <Finish category={engravingKind(custom)} design={design} engraving={engraving} setEngraving={setEngraving}
         customise={design?.options.map(o => <Chips key={o.key} label={o.label} choices={o.choices} value={choice[o.key] ?? o.choices[0]} onPick={v => pick(o.key, v)} />)}
         quote={<SampleQuote stone={choice.accent ?? choice.stones ?? 'Diamond'} setting={settingFor(custom.category)} cut={choice.cut ?? ''} metal={choice.metal ?? ''}
-          configuration={withEngraving(custom.configuration, engraving, custom.category)} subject={t(custom.name)} />} />
+          configuration={withEngraving(custom.configuration, engraving, engravingKind(custom))} subject={t(custom.name)} />} />
       <p className="text-[11px] opacity-80">{t('Or tell me what to change: metal, stone, cut, size. Price on request: the house confirms every quote.')}</p>
     </div>
   );

@@ -28,7 +28,9 @@ import { DropHint } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
-import { ACCESSORY_SHELVES, CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
+import AccessoryFeed from './AccessoryFeed';
+import { TASTE_KEY, readTaste } from '../lib/taste';
+import { CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
 import CreationCarousel, { type Creation } from './CreationCarousel';
@@ -174,6 +176,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   // Kids and Seniors each split in two (girls and boys, women and men): the half being browsed, per tab
   const [wearer, setWearer] = useState<Record<'kids' | 'seniors', Wearer>>({ kids: 'girls', seniors: 'women' });
   const [designChoice, setDesignChoice] = useState<Record<string, string> | undefined>();   // a design opened from a wishlist or shared link, in its choices
+  const [designInitials, setDesignInitials] = useState<string | undefined>();   // from the Accessories tab
   const wishlist = useWishlist();
   useWishlistPriceWatch();
   const wishNews = wishlist.some(w => w.news);
@@ -286,7 +289,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
         onShare={collection.id === 'my-creation' ? c => { setCreation(c); return shareCreation(c); } : c => shareCreation(c)}
         onSave={collection.id === 'my-creation' ? c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); setCreation(c); return r.saved.name; }
           // a house collection, changed or not, is kept as the customer's own; the collection being built stays as it was
-          : c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); return r.saved.name; }} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} onClose={() => { setDesign(null); setDesignChoice(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
+          : c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); return r.saved.name; }} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} initials={designInitials} onClose={() => { setDesign(null); setDesignChoice(undefined); setDesignInitials(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
           {category === 'wishlist' && <WishlistView onOpen={openWish} />}
           {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-20 pb-6" style={{ maxWidth: 980 }}>
@@ -328,13 +331,13 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
             </div>)}
           </section>}
           {shown.length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
-            {(category === 'accessory' ? ACCESSORY_SHELVES.map(x => ({ label: x.label, designs: x.codes.flatMap(c => shown.filter(d => d.code === c)) })) : [{ label: 'Made to order', designs: shown }])
-              .filter(shelf => shelf.designs.length > 0).map(shelf => <div key={shelf.label} data-shelf={shelf.label} className="mb-8">
-                <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t(shelf.label)}</h3>
+            {category === 'accessory' ? <AccessoryFeed designs={shown} onOpen={(d, c) => { setDesignChoice(c); setDesignInitials(readTaste(localStorage.getItem(TASTE_KEY)).initials); setDesign(d); }} />
+              : <div data-shelf="Made to order" className="mb-8">
+                <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Made to order')}</h3>
                 <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-                  {shelf.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
+                  {shown.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
                 </div>
-              </div>)}
+              </div>}
           </section>}
         </div>
       </>}

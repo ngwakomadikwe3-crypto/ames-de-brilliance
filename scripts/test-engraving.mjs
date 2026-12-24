@@ -25,7 +25,7 @@ test('the quote carries the words, the place, the lettering and the fee; nothing
 });
 test('rings and watches offer it, on design pages and the Boutique ring and watch; the old two-word choices are gone', () => {
   const designs = readFileSync('src/components/CustomDesigns.tsx', 'utf8'), panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8'), data = readFileSync('src/lib/custom-designs.ts', 'utf8');
-  assert.ok(designs.includes('<EngravingField category={design.category}') && designs.includes('configuration={withEngraving(configuration, engraving, design.category)}'));
+  assert.ok(designs.includes('<EngravingField category={kind}') && designs.includes('kind = engravingKind(design)') && designs.includes('configuration={withEngraving(configuration, engraving, kind)}'));
   assert.ok(panel.includes('<EngravingField category={piece.category!}') && panel.includes("configuration={withEngraving(options, engraving, piece.category ?? '')}"));
   assert.ok(!data.includes("label: 'Inside engraving'"));
   assert.deepEqual([...E.ENGRAVABLE].sort(), ['ring', 'watch']);
@@ -85,7 +85,8 @@ test('every piece whose words promise engraving offers it, in the right place (D
   for (const d of CUSTOM_DESIGNS) {
     const offered = E.ENGRAVABLE.has(d.category) || !!d.engravable;
     if (/engrave/i.test(d.summary)) assert.ok(offered, `${d.code} ${d.name} says it can be engraved but offers no engraving`);
-    if (offered) assert.ok(E.ENGRAVING_PLACE[d.category], `${d.code}: no place to engrave a ${d.category}`);
+    if (offered) assert.ok(E.ENGRAVING_PLACE[E.engravingKind(d)], `${d.code}: no place to engrave a ${d.category}`);
+    if (offered && d.category === 'accessory' && d.code !== 'A1') assert.notEqual(E.engravingKind(d), 'accessory', `${d.code} is metal: never padded leather`);
   }
   for (const c of ['K3', 'K7', 'S7', 'S9', 'S8']) assert.ok(CUSTOM_DESIGNS.find(d => d.code === c).engravable, c);
   assert.match(E.engravingLine({ text: 'Lerato 2026', style: 'Script' }, 'necklace'), /^Engraving on the back of the pendant: “Lerato 2026” \(Script, \+P\s?350\)$/);

@@ -7,7 +7,9 @@ import { configurationWords } from '../lib/choice-words';
 import PieceVoice from './PieceVoice';
 import { TRY_ON_ENABLED } from '@/lib/try-on';
 import EngravingField from './EngravingField';
-import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
+import { ENGRAVABLE, cleanEngraving, engravingKind, withEngraving, type Engraving } from '../lib/engraving';
+import AccessoryExtras, { useLiveEngraving } from './AccessoryExtras';
+import { STORIES } from '../lib/accessory-story';
 import { WishHeart } from './Wishlist';
 import ShareLook from './ShareLook';
 import { DropHint } from './HouseMoments';
@@ -193,14 +195,18 @@ const NOT_A_LOOK = new Set(['size', 'wrist', 'chain', 'length', 'back', 'stones'
 const TRY_ON_CATEGORIES = new Set(['watch', 'bracelet', 'earrings', 'necklace']);   // hand twin, portrait twin
 
 /** The design detail and custom-order configuration. */
-export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { design: CustomDesign; onClose?: () => void; onAskSame?: () => void;
-  /** the choices it opens with (a wishlist or shared link), checked against the design's options */ initialChoice?: Record<string, string> }) {
+export function DesignDetail({ design, onClose, onAskSame, initialChoice, initials }: { design: CustomDesign; onClose?: () => void; onAskSame?: () => void;
+  /** the choices it opens with (a wishlist or shared link), checked against the design's options */ initialChoice?: Record<string, string>;
+  /** the customer's initials, asked for on the Accessories tab: the engraving opens with them, its fee shown */ initials?: string }) {
   const { t } = useAtelierLanguage();
   const [wear, setWear] = useState<WearState>('full');
   const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(design.options.map(o => [o.key, initialChoice?.[o.key] && o.choices.includes(initialChoice[o.key]) ? initialChoice[o.key] : o.choices[0]])));
   const configuration = useMemo(() => designConfiguration(design, choice), [design, choice]);
-  const [engraving, setEngraving] = useState<Engraving | null>(null);   // rings and watches: the buyer's words, for the engraving fee
+  const [engraving, setEngraving] = useState<Engraving | null>(() => (initials && (design.engravable || ENGRAVABLE.has(design.category)) ? { text: cleanEngraving(initials, engravingKind(design)), style: 'Classic' } : null));   // rings and watches: the buyer's words, for the engraving fee
   const stage = useRef<HTMLDivElement>(null);
+  const kind = engravingKind(design), sharedLink = () => wishLink(location.origin, { kind: 'design', code: design.code, choice });
+  useLiveEngraving(stage, design.code, engraving, choice.metal);   // an accessory's words are cut into the live piece
+  const engravingBox = (design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={kind} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />;   // first for an accessory, where it is the point
   const describeRef = useRef<(() => void) | null>(null);   // the voice reads the finished piece once, when Done is tapped
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
@@ -224,8 +230,9 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [design.category === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
-          <div className="space-y-4 pt-2">
+        <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [kind === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
+          {STORIES[design.code] && engravingBox}
+          <div className="space-y-4 pt-4">
             {activeOptions(design, choice).map(o => (
               <fieldset key={o.key}>
                 <legend className="text-xs" style={{ color: '#ffffff' }}>{t(o.label)}</legend>
@@ -237,10 +244,11 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
               </fieldset>
             ))}
           </div>
-          {(design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={design.category} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />}
+          {!STORIES[design.code] && engravingBox}
           {unseen.length > 0 && <p className="mt-4 text-xs leading-5" style={{ color: '#ffffff' }} data-unseen-choices>{t('The 3D piece does not change for')}: {unseen.map(o => t(o.label)).join(', ')}. {t('Yours is made as you choose.')}</p>}
           <HouseStonesNote />
         </MakeItYours>
+        {STORIES[design.code] && <AccessoryExtras stage={stage} design={design} metal={choice.metal} stone={choice.accent ?? choice.colour} engraving={engraving} configuration={configuration} link={sharedLink} />}
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         <PieceVoice code={design.code} choice={choice} speakRef={describeRef} />
@@ -267,10 +275,10 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice }: { de
             </div>}
 
 
-        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, design.category)} stone={design.name} subject={design.category === 'accessory' || design.category === 'cufflinks' ? design.name.replace(/^The /, '') : undefined} setting={design.category} cut="" metal={choice.metal ?? ''} />
+        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, kind)} stone={design.name} subject={design.category === 'accessory' || design.category === 'cufflinks' ? design.name.replace(/^The /, '') : undefined} setting={design.category} cut="" metal={choice.metal ?? ''} />
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <ShareLook stage={stage} name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
-          <DropHint name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
+          {!STORIES[design.code] && <DropHint name={t(design.name)} configuration={configuration} link={sharedLink} />}
           {onAskSame && <button type="button" onClick={onAskSame} className="ames-pill inline-flex min-h-11 items-center rounded-full px-5 text-[12px]">Ask SAME</button>}
         </div>
         </PieceDetails>

@@ -34,7 +34,7 @@ test('every leather and size the Watch Roll offers has its model', () => {
 });
 
 test('leather initials are never called engraving', () => {
-  assert.match(read('src/components/CustomDesigns.tsx'), /design\.category === 'accessory' \? `\$\{t\('Padded leather'\)\}/);
+  assert.match(read('src/components/CustomDesigns.tsx'), /kind === 'accessory' \? `\$\{t\('Padded leather'\)\}/);
 });
 
 test('the shadow floor sits under an opening piece however it is framed, in dev and in the build', () => {
