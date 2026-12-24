@@ -38,7 +38,7 @@ const ALIASES: Record<string, string[]> = {
   K1: ['little star studs'], K2: ['first bangle', 'baby bangle'], K3: ['little heart', 'heart necklace', 'heart pendant'], K4: ['growing ring'],
   K5: ['first signet'], K6: ['explorer bangle'], K7: ['little shield', 'shield pendant'], K8: ['little dome studs', 'dome studs'],
   S1: ['comfort band'], S2: ['easy cuff'], S3: ['lever back drop', 'lever back earrings', 'leverback'], S4: ['family ring', "mother's ring", 'mothers ring'],
-  S5: ["gentleman's signet", 'gentlemans signet', 'mens signet', "men's signet"], S6: ["gentleman's cuff", 'gentlemans cuff', 'mens cuff', "men's cuff"], S7: ['medallion'], S8: ['cufflinks', 'cuff links'], S9: ['family pendant'],
+  S5: ["gentleman's signet", 'gentlemans signet', 'mens signet', "men's signet"], S6: ["gentleman's cuff", 'gentlemans cuff', 'mens cuff', "men's cuff"], S7: ['medallion'], S8: ['cufflinks', 'cuff links'], A6: ['monogram cufflinks', 'initial cufflinks for a man', 'octagon cufflinks'], S9: ['family pendant'],
   K9: ['daisy bangle', 'flower bangle'], K10: ['daisy studs', 'daisy earrings', 'flower studs'], K11: ['butterfly', 'butterfly necklace', 'butterfly pendant'], K12: ['flower ring', 'daisy ring'],
   K13: ['star bangle'], K14: ['lightning bolt', 'bolt necklace', 'lightning necklace'], K15: ['star studs', 'star earrings'], K16: ['hexagon ring'], K17: ['first watch', 'kids watch', 'childrens watch', "children's watch"],
   S10: ['marula drops', 'marula earrings'], S11: ['family tree', 'family tree necklace', 'tree of life'], S12: ['marula brooch', 'marula blossom brooch', 'flower brooch'], S13: ['jubilee ring', 'anniversary ring'],

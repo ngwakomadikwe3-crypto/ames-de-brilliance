@@ -211,13 +211,14 @@ def desk(code, metal, gem):
     return holder, ms
 
 # how far each piece stands off the cloth (its own back, in mm) so that it touches and does not sink
-SEAT = dict(A2=1.6, S15=1.4, S12=1.6, A3=.9, S8=-.4, S17=-.2); RING_TOP = 0.0
+SEAT = dict(A2=1.6, S15=1.4, S12=1.6, A3=.9, S8=-.4, S17=-.2, A6=-.2); RING_TOP = 0.0
 BONE = (.62, .60, .55)
 SETS = {
     'A2': dict(gem='stone-diamond', w=72, make=lambda c, m, g: lapel(c, m, g, cloth('navy flannel', (.016, .024, .050), ('twill', .50), .92, .55, (.7, .8, 1), .11), 92)),
     'S15': dict(gem='stone-ruby', w=50, make=lambda c, m, g: lapel(c, m, g, cloth('charcoal', (.030, .031, .034), ('twill', .46), .92, .5, depth=.10), 74, up=0)),
     'S12': dict(gem='stone-diamond', w=70, make=lambda c, m, g: lapel(c, m, g, cloth('camel coat', (.42, .265, .145), ('twill', .42), .95, .9, (1, .9, .75), .10, .9), 92)),
     'A3': dict(gem='stone-sapphire', w=80, make=tie), 'S17': dict(gem='stone-sapphire', w=46, make=lambda c, m, g: cuff(c, m, g, (.80, .82, .85))), 'S8': dict(gem='stone-diamond', w=46, make=lambda c, m, g: cuff(c, m, g, (.44, .58, .78))),
+    'A6': dict(gem='stone-emerald', w=46, make=lambda c, m, g: cuff(c, m, g, (.80, .72, .60))),
     'A1': dict(gem='stone-diamond', w=190, high=26, make=desk, key=2.7), 'A5': dict(gem='stone-sapphire', w=80, make=lambda c, m, g: bag(c, m, g, (.235, .075, .026))), 'A4': dict(gem='stone-diamond', lift=27, w=62, make=lambda c, m, g: headwrap(c, m, g, (.20, .006, .028))),
 }
 
@@ -249,5 +250,6 @@ def shoot(code, metal):
         o, u, v = P(c), P(c + right * 10) - P(c), P(c + Vector((0, 0, 10))) - P(c); print('END centre', round(float(o[0]), 4), round(1 - float(o[1]) / 1.25, 4), 'per 10 mm right', u.round(4), 'up', v.round(4), flush=True)
     bpy.ops.render.render(write_still=True); print(code, metal, f'{time.time() - t0:.0f}s', flush=True)
 
-os.makedirs(OUT, exist_ok=True)
-for it in ITEMS: shoot(*it.split(':'))
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for it in ITEMS: shoot(*it.split(':'))

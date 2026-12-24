@@ -20,7 +20,8 @@ const stepFor = (n: number) => Math.min(48, Math.max(24, 360 / n));   // degrees
 const PX_PER_CARD = 118;      // drag distance that turns the ring by one card
 const bubble = { background: '#ffffff', color: '#0c3b2e' };
 const KIND_LABEL: Record<string, string> = { all: 'All', necklace: 'Necklaces', earrings: 'Earrings', ring: 'Rings', bracelet: 'Bracelets', watch: 'Watches', accessory: 'Accessories' };
-const ONE: Record<string, string> = { necklace: 'necklace', earrings: 'pair of earrings', ring: 'ring', bracelet: 'bracelet', watch: 'watch', accessory: 'accessory' };
+/** A word that can be tapped: full white, and underlined when it is the one showing. */
+const word = (on: boolean, size = 15) => `min-h-10 shrink-0 whitespace-nowrap text-[${size}px] disabled:invisible ${on ? 'font-medium underline decoration-1 underline-offset-8' : ''}`;   // sizes used: text-[15px] text-[13px]
 const wrap = (d: number, n: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
 
 export default function CreationCarousel({ catalogue, creation, onChange, onCreate, onShare, onBrowse }: {
@@ -79,13 +80,14 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
   }, []);
   const wheelAt = useRef(0);
   const stage = useRef<HTMLDivElement>(null);
-  // the ring's size follows the screen: phone size up to 1.7× on a desktop
+  // The ring's size follows the screen in both directions, so its front card, name and button are always in view together
+  // (the owner, 24 Dec 2026: "the distance between the display of collection and the view is too much").
   const [k, setK] = useState(1);
   useEffect(() => {
     const el = stage.current; if (!el) return;
-    const fit = () => setK(Math.min(1.7, Math.max(0.9, el.clientWidth / 390)));
+    const fit = () => setK(Math.min(1.35, Math.max(0.78, Math.min((el.parentElement?.clientWidth ?? 390) / 390, (innerHeight - 370) / 236))));
     fit(); const watch = new ResizeObserver(fit); watch.observe(el);
-    return () => watch.disconnect();
+    addEventListener('resize', fit); return () => { watch.disconnect(); removeEventListener('resize', fit); };
   }, []);
   useEffect(() => {
     const el = stage.current; if (!el) return;
@@ -127,29 +129,23 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
   const gem = CREATION_GEMS.find(g => g.name === creation.gem) ?? CREATION_GEMS[0];
 
   return (
-    <section className="mx-auto w-full pb-2 pt-6" style={{ maxWidth: 980, color: '#ffffff' }} aria-label={t('Create your own collection')} data-creation>
+    <section className="mx-auto w-full pb-2 pt-2" style={{ maxWidth: 980, color: '#ffffff' }} aria-label={t('Create your own collection')} data-creation>
+      {/* Quiet words, one line each: only the arrows and the one thing to do next are buttons (the owner, 24 Dec 2026: "the wording, the buttons and everything is … too loud") */}
       <div className="px-4 text-center">
-        {/* the two steps, each saying how far it has got */}
-        <div className="inline-flex gap-1 rounded-full p-1" style={{ background: 'rgba(255,255,255,0.08)' }} role="tablist" aria-label={t('Build your own collection')}>
-          {([['pieces', `1 · ${t('Pieces')}${creation.picks.length ? ` (${creation.picks.length})` : ''}`], ['gems', `2 · ${t('Stone')}`]] as const).map(([key, label]) =>
-            <button key={key} type="button" role="tab" aria-selected={source === key} onClick={() => turnTo(key)} data-creation-source={key}
-              className="min-h-10 whitespace-nowrap rounded-full px-3.5 text-[13px]" style={source === key ? bubble : { color: '#ffffff' }}>{label}</button>)}
-          <button type="button" role="tab" aria-selected={false} disabled={!creation.picks.length} onClick={onCreate} data-creation-review
-            className="min-h-10 whitespace-nowrap rounded-full px-3.5 text-[13px] disabled:opacity-45" style={{ color: '#ffffff' }}>3 · {t('Review')}</button>
+        <div className="flex justify-center gap-6" role="tablist" aria-label={t('Build your own collection')}>
+          {([['pieces', t('Pieces')], ['gems', t('Stone')]] as const).map(([key, label]) =>
+            <button key={key} type="button" role="tab" aria-selected={source === key} onClick={() => turnTo(key)} data-creation-source={key} className={word(source === key)}>{label}</button>)}
+          <button type="button" role="tab" aria-selected={false} disabled={!creation.picks.length} onClick={onCreate} data-creation-review className={word(false)}>{t('Review')}{creation.picks.length ? ` (${creation.picks.length})` : ''}</button>
         </div>
-        <p className="mx-auto mt-2 max-w-md text-xs text-white/85" data-creation-help>{source === 'gems' ? <><span className="font-medium">{t('Your stone')}: {t(creation.gem)}.</span> </> : null}{source === 'pieces'
-          ? t('Turn the ring and tap Add. One of each kind: a necklace, earrings, a ring, a bracelet, a watch and an accessory.')
-          : t('Every piece in your collection is set with this stone. Diamond keeps each piece as it is designed.')}</p>
-        {source === 'pieces' && <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:justify-center" role="group" aria-label={t('Show')} data-creation-kinds>
+        {source === 'pieces' ? <div className="-mx-4 flex gap-5 overflow-x-auto px-4 sm:justify-center" style={{ scrollbarWidth: 'none' }} role="group" aria-label={t('Show')} data-creation-kinds>
           {['all', ...kinds].map(k => { const has = k !== 'all' && picked.some(d => d.category === k);
-            return <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)} data-creation-kind={k}
-              className="min-h-9 shrink-0 rounded-full px-3.5 text-[12px]" style={kind === k ? bubble : { color: '#ffffff', border: '1px solid rgba(255,255,255,0.3)' }}>
-              {t(KIND_LABEL[k] ?? k)}{has ? ' ✓' : ''}</button>; })}
-        </div>}
+            return <button key={k} type="button" aria-pressed={kind === k} aria-label={has ? `${t(KIND_LABEL[k] ?? k)}, ${t('in your collection')}` : undefined} onClick={() => pickKind(k)} data-creation-kind={k} className={`${word(kind === k, 13)} relative`}>
+              {t(KIND_LABEL[k] ?? k)}{has && <span aria-hidden className="absolute -right-2 top-3 h-1.5 w-1.5 rounded-full bg-white" />}</button>; })}
+        </div> : <p className="mx-auto max-w-md py-2.5 text-[13px]" data-creation-help>{t('One stone for the whole collection.')}</p>}
       </div>
 
       {/* the ring of cards */}
-      <div ref={stage} className="relative mx-auto mt-2 select-none overflow-hidden outline-none" style={{ height: 330 * k, perspective: 800, perspectiveOrigin: '50% 30%', touchAction: 'pan-y' }}
+      <div ref={stage} className="relative mx-auto select-none overflow-hidden outline-none" style={{ height: 236 * k, maxWidth: 500 * k, perspective: 800, perspectiveOrigin: '50% 30%', touchAction: 'pan-y' }}
         tabIndex={0} onKeyDown={keys} onPointerDown={down} role="listbox" aria-label={source === 'pieces' ? t('Jewellery') : t('Gemstones')}
         aria-activedescendant={`creation-card-${front}`} data-creation-ring>
         <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
@@ -157,7 +153,7 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
             const d = wrap(i - pos, n), a = d * stepFor(n), rad = a * Math.PI / 180;
             if (Math.abs(a) > 180) return null;
             const back = (1 - Math.cos(rad)) / 2;                     // 0 at the front, 1 straight behind
-            const R = 205 * k, x = R * Math.sin(rad), z = -R * 2.4 * back, lift = -150 * k * back, turn = -Math.asin(Math.sin(rad)) * 180 / Math.PI * 0.8;
+            const R = 205 * k, x = R * Math.sin(rad), z = -R * 2.4 * back, lift = -62 * k * back, turn = -Math.asin(Math.sin(rad)) * 180 / Math.PI * 0.8;
             const near = Math.abs(d) < 0.5, on = chosen(card.id);
             return (
               <button key={card.id} id={`creation-card-${i}`} type="button" role="option" aria-selected={on} tabIndex={-1}
@@ -166,18 +162,17 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
                 className="absolute left-1/2 top-1/2 overflow-hidden rounded-[22px]"
                 style={{
                   width: 124 * k, height: 172 * k, marginLeft: -62 * k, marginTop: -86 * k,
-                  transform: `translate3d(${x}px, ${lift + 38 * k}px, ${z}px) rotateY(${turn}deg) scale(${near ? 1.06 : 1})`,
+                  transform: `translate3d(${x}px, ${lift + 16 * k}px, ${z}px) rotateY(${turn}deg) scale(${near ? 1.06 : 1})`,
                   zIndex: 100 - Math.round(back * 90), opacity: back < 0.5 ? 1 : 1 - (back - 0.5) * 0.6, filter: back > 0.5 ? `brightness(${1.15 - back * 0.4})` : undefined,
                   // each card its own lit backdrop in the chosen background's colour, solid so the ring reads card by card
                   background: 'radial-gradient(120% 90% at 50% 30%, color-mix(in srgb, var(--silk-surface, #0b2f26) 70%, #ffffff 16%), var(--silk-surface, #0b2f26) 75%)',
-                  border: on ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.22)',
+                  border: on ? '1px solid #ffffff' : '1px solid rgba(255,255,255,0.14)',
                   boxShadow: near ? '0 18px 40px rgba(0,0,0,0.38)' : '0 8px 20px rgba(0,0,0,0.25)',
                 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={card.image} alt="" draggable={false} loading={Math.abs(d) < 4 ? 'eager' : 'lazy'} className="pointer-events-none h-full w-full object-contain p-2" />
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-2 pt-6 text-left text-[11px] leading-tight" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.55))' }}>{t(card.name)}</span>
-                {on && <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full" style={bubble} aria-hidden>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>}
+                {on && <span className="absolute right-2.5 top-2.5" aria-hidden>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>}
               </button>
             );
           })}
@@ -190,50 +185,40 @@ export default function CreationCarousel({ catalogue, creation, onChange, onCrea
       </div>
 
       {/* the card in front, and the one action on it */}
-      {focus && <div className="px-4 text-center" data-creation-focus>
-        <p className="text-sm">{t(focus.name)}</p>
-        <p className="text-[11px] text-white/75">{t(focus.label)}</p>
-        <button type="button" onClick={() => choose(focus.id)} className="mt-2 min-h-11 rounded-full px-5 text-[13px] font-medium" style={chosen(focus.id) ? { border: '1px solid rgba(255,255,255,0.4)', color: '#ffffff' } : bubble} data-creation-choose>
-          {source === 'gems' ? (chosen(focus.id) ? `✓ ${t('Your stone')}` : t('Choose this stone'))
-            : chosen(focus.id) ? t('Remove from my collection') : replaces ? `${t('Use this')} ${t(ONE[replaces.category] ?? 'piece')} ${t('instead')}` : t('Add to my collection')}
+      {focus && <div className="flex flex-col items-center gap-2 px-4 pt-1 text-center" data-creation-focus>
+        <p className="text-[17px] leading-tight">{t(focus.name)}</p>
+        <button type="button" onClick={() => choose(focus.id)} className="min-h-11 rounded-full px-6 text-[14px] font-medium" style={chosen(focus.id) ? { color: '#ffffff' } : bubble} data-creation-choose>
+          {source === 'gems' ? (chosen(focus.id) ? t('Your stone') : t('Choose'))
+            : chosen(focus.id) ? t('Remove') : replaces ? t('Use this instead') : t('Add')}
         </button>
-        {replaces && <p className="mt-1 text-[11px] text-white/75" data-creation-replaces>{t('Replaces')} {t(replaces.name)}</p>}
+        {replaces && <p className="text-[13px]" data-creation-replaces>{t('Replaces')} {t(replaces.name)}</p>}
       </div>}
 
       {/* the creation so far */}
-      <div className="mx-4 mt-4 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }} data-creation-tray>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs">{t('My collection')}{picked.length ? ` · ${picked.length} ${t(picked.length === 1 ? 'piece' : 'pieces')}` : ''}</p>
-          {picked.length > 0 && <span className="flex gap-3">
-            {onShare && <button type="button" className="text-[11px] underline" data-creation-share onClick={async () => { const r = await onShare(); setStatus(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r ? r : ''); }}>{t('Share')}</button>}
-            <button type="button" className="text-[11px] underline" onClick={() => { onChange({ picks: [], gem: creation.gem }); setStatus(t('Your collection is empty again')); }}>{t('Start again')}</button></span>}
-        </div>
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="list" aria-label={t('My collection')}>
+      {!picked.length ? <p className="mx-auto mt-4 max-w-sm px-4 text-center text-[13px] leading-5" data-creation-tray>{t('One of each kind makes a set.')}{onBrowse && <> <button type="button" className="underline underline-offset-4" onClick={onBrowse} data-creation-browse>{t('Or start from an AMES collection')}</button></>}</p>
+      : <div className="mx-auto mt-5 px-4" style={{ maxWidth: 560 }} data-creation-tray>
+        <div className="flex justify-center gap-4 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }} role="list" aria-label={t('My collection')}>
           {picked.map(d => (
-            <div key={d.code} role="listitem" className="relative w-16 shrink-0 text-center" data-creation-pick={d.code}>
+            <button key={d.code} type="button" role="listitem" onClick={() => choose(d.code)} aria-label={`${t('Take out')} ${t(d.name)}`} className="relative w-14 shrink-0" data-creation-pick={d.code}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={d.poster ?? `/atelier/designs/${d.code}/tile-v5.webp`} alt="" className="h-16 w-16 rounded-xl object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
-              <span className="mt-1 block text-[10px] leading-tight">{t(placeName(d.category))}</span>
-              <button type="button" onClick={() => choose(d.code)} aria-label={`${t('Take out')} ${t(d.name)}`}
-                className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full text-[13px]" style={bubble}>×</button>
-            </div>
+              <img src={d.poster ?? `/atelier/designs/${d.code}/tile-v5.webp`} alt="" className="h-14 w-14 object-contain" />
+              <span aria-hidden className="absolute -right-2.5 -top-1.5 text-[16px] leading-none">×</span>
+            </button>
           ))}
           {/* the stone shows once there is a piece to set it in (an empty collection showed a diamond, as if one had been added) */}
-          {picked.length > 0 && <button type="button" role="listitem" onClick={() => turnTo('gems')} className="w-16 shrink-0 text-center" data-creation-gem={gem.name} aria-label={`${t('Stone')}: ${t(gem.name)}. ${t('Change')}`}>
+          <button type="button" role="listitem" onClick={() => turnTo('gems')} className="w-14 shrink-0" data-creation-gem={gem.name} aria-label={`${t('Stone')}: ${t(gem.name)}. ${t('Change')}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {gem.card ? <img src={gemPoster(gem.id)} alt="" className="h-16 w-16 rounded-full object-cover" style={{ border: '1px solid rgba(255,255,255,0.2)' }} />
-              : <span aria-hidden className="block h-16 w-16 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #ffffff, ${STONE_TINT[gem.name] ?? '#ffffff'} 55%)`, border: '1px solid rgba(255,255,255,0.2)' }} />}
-            <span className="mt-1 block text-[10px] leading-tight">{t(gem.name)}</span>
-            <span className="block text-[10px] leading-tight underline">{t('Change')}</span>
-          </button>}
-          {!picked.length && <p className="self-center text-[11px] text-white/75">{t('Nothing chosen yet. Turn the ring above and tap Add.')}
-            {onBrowse && <> {t('Not sure where to start?')} <button type="button" className="underline" onClick={onBrowse} data-creation-browse>{t('See the AMES collections')}</button></>}</p>}
+            {gem.card ? <img src={gemPoster(gem.id)} alt="" className="h-14 w-14 object-contain" />
+              : <span aria-hidden className="block h-14 w-14 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #ffffff, ${STONE_TINT[gem.name] ?? '#ffffff'} 55%)` }} />}
+          </button>
         </div>
-        <button type="button" disabled={!picked.length} onClick={onCreate} className="mt-3 min-h-12 w-full rounded-full text-sm font-medium disabled:opacity-40" style={bubble} data-creation-create>
-          {picked.length ? `3 · ${t('Review my collection')}` : t('Add a piece to continue')}
-        </button>
-        <p className="mt-2 min-h-4 text-center text-[11px] text-white/80" role="status" aria-live="polite">{status}</p>
-      </div>
+        <div className="mt-3 flex items-center justify-center gap-6">
+          <button type="button" className={word(false, 13)} onClick={() => { onChange({ picks: [], gem: creation.gem }); setStatus(t('Your collection is empty again')); }}>{t('Start again')}</button>
+          <button type="button" onClick={onCreate} className="min-h-11 rounded-full px-6 text-[14px] font-medium" style={bubble} data-creation-create>{t('Review my collection')}</button>
+          {onShare && <button type="button" className={word(false, 13)} data-creation-share onClick={async () => { const r = await onShare(); setStatus(r === 'copied' ? t('Link copied: send it to anyone') : r === 'shared' ? t('Shared') : r ? r : ''); }}>{t('Share')}</button>}
+        </div>
+      </div>}
+      <p className="mt-2 min-h-5 px-4 text-center text-[13px]" role="status" aria-live="polite">{status}</p>
     </section>
   );
 }

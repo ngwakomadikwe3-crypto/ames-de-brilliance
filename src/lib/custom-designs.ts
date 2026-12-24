@@ -10,7 +10,7 @@ import { STONE_NAMES } from './house-stones';
 import manifest from './custom-design-images.json' with { type: 'json' };
 
 export type DesignCode = 'W1' | 'W2' | 'B1' | 'B2' | 'N1' | 'N2' | 'E1' | 'E2' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'E3' | 'A1' | 'R11' | 'R12' | 'R13' | 'N3' | 'B3' | 'E4' | 'E5' | 'W3' | 'W4' | 'W5' | 'W6' | 'B4' | 'B5' | 'B6' | 'B7' | 'N4' | 'N5' | 'N6' | 'N7' | 'A2' | 'A3' | 'A4' | 'A5'
-  | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18';
+  | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12' | 'K13' | 'K14' | 'K15' | 'K16' | 'K17' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'A6';
 export type DesignImage = { src: string; base: string; width: number; height: number; widths: number[] };
 /** when: the option is offered only while another choice has that value (a leather colour, once leather is chosen). */
 export type DesignOption = { key: string; label: string; choices: string[]; when?: { key: string; value: string } };
@@ -598,6 +598,13 @@ const DESIGNS: CustomDesign[] = [
     alt: { front: 'The Night Sky Charm: a domed disc scattered with stones on a ring', back: 'The Night Sky Charm: the smooth back of the disc' },
     options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
   },
+  {
+    // the adults' own initial cufflinks (the owner, 24 Dec 2026: "yes separate"): the round ones belong to Seniors
+    code: 'A6', name: 'The Monogram Cufflinks', category: 'cufflinks', fresh: true, engravable: true, ...kids('A6', 'monogram-cufflinks'),
+    summary: 'A pair of eight-sided cufflinks with a raised face for your initials above a row of five stones, on whale-back toggles.',
+    alt: { front: 'The Monogram Cufflinks: an eight-sided face over a row of five stones', back: 'The Monogram Cufflinks: the whale-back toggle' },
+    options: [METAL, STONES, CENTRE_STONE, SIDE_STONES],
+  },
 ];
 
 /** The look each design opens in (the owner, 19 Dec 2026: "too outdated all of it", "shiny fake silver"; every piece had
@@ -681,6 +688,7 @@ const SIGNATURE: Partial<Record<DesignCode, Record<string, string>>> = {
   S15: { metal: '18k yellow gold', accent: 'Ruby' },
   S16: { metal: '18k yellow gold' },
   S17: { metal: '18k white gold', accent: 'Sapphire' },
+  A6: { metal: '18k yellow gold', accent: 'Emerald' },
   S18: { metal: '18k yellow gold', leather: 'Black' },
 };
 /** A choice's number, where it has one: '2.5 mm' 2.5, '1 ct' 1, 'Five' 5. */
@@ -736,7 +744,7 @@ export const designsForWearer = (wearer: Wearer) => SHELVES[wearer].map(shelf =>
  *  not listed here suits women and men alike. A guide for browsing only: anyone may order any piece. The house's to change. */
 const FOR_WOMEN = new Set(['W3', 'W4', 'B2', 'B3', 'B5', 'B6', 'N1', 'N2', 'N3', 'N5', 'N6', 'E1', 'E2', 'E4', 'E5', 'R1', 'R2', 'R7', 'R8', 'R9', 'R10', 'R13', 'A4',
   'demo-pave-solitaire', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace']);
-const FOR_MEN = new Set(['W5', 'R5', 'A3', 'S8']);
+const FOR_MEN = new Set(['W5', 'R5', 'A3', 'S8', 'A6']);
 export type Age = 'adults' | 'kids' | 'seniors';
 export type Gender = 'women' | 'men';
 export const AGES: { key: Age; label: string }[] = [{ key: 'adults', label: 'Adults' }, { key: 'kids', label: 'Kids' }, { key: 'seniors', label: 'Seniors' }];
@@ -766,7 +774,7 @@ export const EDIT: Record<string, { all: string[] } & Record<Gender, string[]>> 
   earrings: { all: ['E3', 'E2', 'E4', 'E1', 'E5'], women: ['E3', 'E2', 'E4', 'E1', 'E5'], men: ['E3', 'E2', 'E4'] },
   bracelet: { all: ['B1', 'B4', 'B2', 'B6', 'B3', 'B5', 'B7'], women: ['B1', 'B2', 'B6', 'B3', 'B5'], men: ['B4', 'B7', 'B1'] },
   watch: { all: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'], women: ['W1', 'W2', 'W3', 'W4'], men: ['W5', 'W6', 'W1', 'W2'] },
-  accessory: { all: ['A5', 'A2', 'A3', 'S8', 'A4', 'A1'], women: ['A5', 'A2', 'A4', 'A1'], men: ['A3', 'S8', 'A2', 'A5', 'A1'] },
+  accessory: { all: ['A5', 'A2', 'A6', 'A3', 'S8', 'A4', 'A1'], women: ['A5', 'A2', 'A4', 'A1'], men: ['A6', 'A3', 'S8', 'A2', 'A5', 'A1'] },
 };
 
 /** The Accessories tab's shelves, by the reason someone wants one (24 Dec 2026), the most giftable first. Seniors keep
@@ -774,7 +782,7 @@ export const EDIT: Record<string, { all: string[] } & Record<Gender, string[]>> 
 export const ACCESSORY_SHELVES: { label: string; note: string; codes: string[] }[] = [
   { label: 'Hang it on your bag', note: 'One small thing that makes any bag yours.', codes: ['A5'] },
   { label: 'Pin it where a tie would go', note: 'On a lapel, a coat or a shawl. For him or for her.', codes: ['A2'] },
-  { label: 'Suited', note: 'For weddings, first days and big rooms.', codes: ['A3', 'S8'] },
+  { label: 'Suited', note: 'For weddings, first days and big rooms.', codes: ['A6', 'A3', 'S8'] },
   { label: 'Crowned', note: 'For a headwrap, a bun or braids.', codes: ['A4'] },
   { label: 'Kept safe', note: 'For the watches you travel with.', codes: ['A1'] },
 ];

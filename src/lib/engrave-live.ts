@@ -8,7 +8,7 @@ import { toneOf } from './accessory-story';
 /** In the piece's own upright frame, in millimetres: the metal's width (x) finds its scale; the letters' middle, height, and side. */
 interface Place { width: number; x: number; y: number; high: number; long: number; back?: boolean }
 export const ENGRAVE_PLACES: Record<string, Place> = {
-  A5: { width: 27.7, x: 0, y: 0, high: 8.4, long: 21, back: true }, A3: { width: 54.8, x: 18.6, y: 0, high: 3.7, long: 11.5 }, S17: { width: 16.4, x: 0, y: 1.1, high: 6.2, long: 11 },
+  A5: { width: 27.7, x: 0, y: 0, high: 8.4, long: 21, back: true }, A3: { width: 54.8, x: 18.6, y: 0, high: 3.7, long: 11.5 }, S17: { width: 16.4, x: 0, y: 1.1, high: 6.2, long: 11 }, A6: { width: 16.8, x: 0, y: 1.4, high: 5.6, long: 11.5 },
 };
 const INK = { gold: ['#4a2d06', '#fff0c0'], 'rose-gold': ['#4b2012', '#ffe6dc'], 'white-gold': ['#2a2e35', '#ffffff'] } as const;
 

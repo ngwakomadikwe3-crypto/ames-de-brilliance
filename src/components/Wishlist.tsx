@@ -25,7 +25,7 @@ export function saveWishlist(list: WishItem[]) {
 /** The wishlist, shared live by every heart and the Wishlist page. */
 export function useWishlist(): WishItem[] { return useSyncExternalStore(subscribe, snapshot, () => EMPTY); }
 
-const heart = (filled: boolean, size: number) => (
+export const heart = (filled: boolean, size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
     <path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 3 1.3-1.9 2.9-3 4.9-3 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" />
   </svg>

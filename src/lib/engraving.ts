@@ -9,7 +9,7 @@ export const LEATHER_INITIALS_FEE = { currency: 'BWP', amount: 450 };
 const feeFor = (category: string) => category === 'accessory' ? LEATHER_INITIALS_FEE : ENGRAVING_FEE;
 /** What is engraved, and where, for one design. Most follow their category; 'accessory' means the Watch Roll's leather,
  *  so a metal accessory is named for what it is (24 Dec 2026: the brooch and the lapel pin offered padded leather). */
-const KIND: Record<string, string> = { A2: 'pin', S12: 'pin', S15: 'pin', A3: 'tiebar', A5: 'charm', S17: 'initial-cufflinks' };
+const KIND: Record<string, string> = { A2: 'pin', S12: 'pin', S15: 'pin', A3: 'tiebar', A5: 'charm', S17: 'initial-cufflinks', A6: 'initial-cufflinks' };
 export const engravingKind = (design: { code: string; category: string }) => KIND[design.code] ?? design.category;
 export const ENGRAVABLE = new Set(['ring', 'watch']);
 export const ENGRAVING_MAX: Record<string, number> = { ring: 18, watch: 28, bracelet: 24, accessory: 10, necklace: 22, cufflinks: 5, pin: 12, tiebar: 5, charm: 14, 'initial-cufflinks': 3 };

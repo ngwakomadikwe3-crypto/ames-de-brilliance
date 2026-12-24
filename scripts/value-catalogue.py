@@ -13,11 +13,11 @@ own supplier quotes would replace them.
 """
 import itertools, json, math, statistics, sys
 
-# ---- market prices (USD), early-mid Dec 2026 ------------------------------------------------------------------
-GOLD_24K_G = 121.4          # spot gold ~$3,781/oz (7 Dec 2026)
-PLATINUM_G = 43.5           # ~$1,354/oz (10 Dec 2026)
-SILVER_G = 1.47             # ~$45.6/oz (10 Dec 2026)
-USD_BWP = 13.74             # mid-market
+# ---- market prices (USD), 24 Dec 2026 ------------------------------------------------------------------
+GOLD_24K_G = 117.4          # spot gold (BullionVault, 24 Dec 2026)
+PLATINUM_G = 44.3           # $1,379/oz (Kitco, 24 Dec 2026)
+SILVER_G = 1.38             # $43.0/oz (SD Bullion, 24 Dec 2026)
+USD_BWP = 14.51             # mid-market, 23 Dec 2026
 
 METALS = {   # name: (price per gram of the alloy, density g/cm3, finishing extra $)
     '925 silver, rhodium plated': (SILVER_G * 0.925, 10.36, 15),
@@ -263,10 +263,41 @@ design('S8', 'The Cufflinks', [('Metal', M)] + STN + [('Stone', STONES)], small(
 design('S9', 'The Family Pendant', [('Metal', M), ('Colours', ['One colour', 'A birthstone for each (tell the house)']), ('Stone colour', STONES)],
        lambda o: small(G18(7.19), 100, 3, .07, 'Colours' if o['Colours'] != 'One colour' else 'Stone colour', extra_cm3=.25)(o), free=3)
 
+# the Kids and Seniors ranges' own designs, and the adults' monogram cufflinks: weights from generations-report.json and moderns-report.json, stones as built
+CTMM = lambda mm: .0037 * mm ** 3                 # a round brilliant's carats
+for code, name, grams, make, n, mm, colour, extra in (
+        ('K9', 'The Daisy Bangle', 13.45, 110, 1, 2.5, 'Stone', 0), ('K10', 'The Daisy Studs', 1.1 * 2, 80, 2, 2.0, 'Stone', 0), ('K11', 'The Butterfly', 4.56, 90, 2, 2.0, 'Stones', .12), ('K12', 'The Flower Ring', 4.61, 90, 1, 2.5, 'Stone', 0),
+        ('K13', 'The Star Bangle', 16.82, 110, 1, 2.5, 'Stone', 0), ('K14', 'The Lightning Bolt', 2.41, 70, 1, 2.2, 'Stone', .12), ('K15', 'The Star Studs', .58 * 2, 60, 2, 1.8, 'Stone', 0), ('K16', 'The Hexagon Ring', 6.89, 90, 1, 2.5, 'Stone', 0),
+        ('S10', 'The Marula Drops', 4.21 * 2, 160, 12, 2.6, 'Stones', 0), ('S11', 'The Family Tree', 18.84, 170, 5, 2.4, 'Stones', .3), ('S12', 'The Marula Blossom Brooch', 23.94, 200, 6, 3.0, 'Stones', 0), ('S13', 'The Jubilee Ring', 8.47, 120, 7, 2.6, 'Stones', 0),
+        ('S14', 'The Cross', 7.28, 90, 1, 3.0, 'Stone', .3), ('S15', 'The Crest Lapel Pin', 7.32, 110, 3, 2.3, 'Stones', 0), ('S16', 'The Milestone Band', 13.31, 120, 3, 2.0, 'Stones', 0), ('S17', 'The Initial Cufflinks', 9.58 * 2, 150, 2, 2.4, 'Stone', 0)):
+    design(code, name, [('Metal', M)] + STN + [(colour, STONES)], small(G18(grams), make, n, CTMM(mm), colour, 'Stones' if colour != 'Stones' else None, extra))
+design('A6', 'The Monogram Cufflinks', [('Metal', M)] + STN + TWO, lambda o: ring(9.72 * 2 / 15.5, 200, None, [(CTMM(1.8), 4), (CTMM(1.5), 4)])(o) + stone(o['Centre stone'], CTMM(2.1), 2, stone_or(o['Centre stone'], o['Stones'])))
+for code, name, metal_cm3, small_ in (('K17', 'The First Watch', 22.0, 0), ('S18', 'The Easy-Read Watch', 22.5, 0)):
+    design(code, name, [('Metal', M), ('Case', ['36 mm']), STRAP] + STN, lambda o, v=metal_cm3: retail(o['Metal'], v if o['Strap'] == 'Iced bracelet' else 10, 400, SET_MELEE * (60 if o['Strap'] == 'Iced bracelet' else 1), stone('Diamond', .06, 60 if o['Strap'] == 'Iced bracelet' else 1, o['Stones']), 650 + (0 if o['Strap'] == 'Iced bracelet' else 120)))
+
+# the ready-made house pieces, weighed from their models
+for code, name, cm3, make, setting, centre, sides in (
+        ('demo-pave-solitaire', 'Pavé solitaire', .22, 130, 0, [(1.2, 1)], [(.005, 24)]), ('ames-pear-drop-earrings', 'Pear drop earrings', .26, 150, 0, [(5.2, 2), (.5, 2), (.25, 2)], []),
+        ('ames-pear-fringe-necklace', 'Pear-drop fringe necklace', .75, 380, 0, [(.3, 6), (.24, 18)], [(.06, 101)]), ('ames-tennis-bracelet', 'Diamond tennis bracelet', .85, 250, 0, [(.129, 49)], []),
+        ('ames-iced-watch', 'AMES iced watch', 20.5, 400, 0, [], [(.012, 740)])):
+    design(code, name, [('Metal', M)] + STN, lambda o, v=cm3, k=make, q=centre + sides, w=code: retail(o['Metal'], v, k, sum(n * (SET_CENTRE if c > .2 else SET_MELEE) for c, n in q), sum(stone('Diamond', c, n, o['Stones']) for c, n in q), 650 if 'watch' in w else 0))
+
 # Children's sizes added to the general designs the kids' lists share (src/lib/custom-designs.ts, CHILD_SIZES): new count / old count
 CHILD = {'R3': 27 / 20, 'R4': 27 / 20, 'R6': 27 / 20, 'R12': 27 / 20, 'S1': 27 / 20, 'S4': 27 / 20, 'N2': 7 / 5, 'N7': 6 / 4, 'S7': 5 / 3, 'S9': 5 / 3,
          'B1': 8 / 5, 'B4': 8 / 5, 'B7': 8 / 5, 'S2': 11 / 8, 'S6': 11 / 8, **{f'W{i}': 11 / 8 for i in range(1, 7)}}
 for c, k in CHILD.items(): D[c] = (*D[c][:3], D[c][3] * k)
+
+# ---- the shop's "from" prices: the least each piece can cost in each metal (the owner, 24 Dec 2026: "starting prices for now
+# according to market prices and our cut"). MARKUP above is the house's cut: change it, or a market price, and run
+#   python3 scripts/value-catalogue.py --starting src/lib/starting-prices.ts
+if '--starting' in sys.argv:
+    def tidy(p): step = 50 if p < 5000 else 100 if p < 20000 else 500; return int(math.ceil(p / step) * step)
+    out = {}
+    for code, (name, axes, price, free) in D.items():
+        rest = [(a, c) for a, c in axes if a != 'Metal']; least = lambda m: tidy(USD_BWP * min(price({**({'Metal': m} if m else {}), **dict(zip([a for a, _ in rest], q))}) for q in itertools.product(*[c for _, c in rest])))
+        out[code] = {'silver': least(M[0]), 'gold': max(least(m) for m in M[1:4]), 'platinum': least('Platinum')} if any(a == 'Metal' for a, _ in axes) else {'only': least(None)}
+    rows = ''.join(f"  {json.dumps(k)}: {json.dumps(v)},\n" for k, v in out.items())
+    open(sys.argv[sys.argv.index('--starting') + 1], 'w').write(f"// Made by scripts/value-catalogue.py --starting: do not edit by hand. Pula, before any engraving. (The house's cut stays in that script: this file reaches the customer's browser.)\nexport const CURRENCY = 'BWP', AS_OF = '2026-12-24';\nexport const FROM: Record<string, {{ silver?: number; gold?: number; platinum?: number; only?: number }}> = {{\n{rows}}};\n"); print({k: list(v.values()) for k, v in out.items()}); sys.exit()
 
 # ---- every combination --------------------------------------------------------------------------------------
 rows, grand_n, grand_v = [], 0, 0.0

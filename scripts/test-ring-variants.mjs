@@ -87,7 +87,8 @@ test('made-to-order tiles keep their size under a single featured piece', () => 
 
 test('one product per row: Boutique pieces, made-to-order designs and gemstones', () => {
   const boutique = read('src/components/EngineBoutiquePanel.tsx');
-  assert.equal((boutique.match(/grid grid-cols-1[^"]*" data-one-per-row/g) || []).length, 3, 'house pieces, made-to-order, and Kids and Seniors by wearer');
+  // house pieces of jewellers; and one worn feed for the house's own, Kids and Seniors (24 Dec 2026)
+  assert.equal((boutique.match(/grid grid-cols-1[^"]*" data-one-per-row/g) || []).length, 1); assert.equal((read('src/components/AccessoryFeed.tsx').match(/grid grid-cols-1[^"]*" data-one-per-row/g) || []).length, 1); assert.equal((boutique.match(/<AccessoryFeed /g) || []).length, 2);
   assert.ok(!/grid grid-cols-2 items-start/.test(boutique), 'no two-up product grid left');
   assert.match(read('src/components/EngineCataloguePanel.tsx'), /mx-auto grid max-w-\[480px\] grid-cols-1 gap-6" data-one-per-row/);
   assert.match(read('src/app/globals.css'), /\[data-featured-piece\] \[data-custom-designs\] > \.grid \{ flex:none; grid-template-rows:none; \}/);

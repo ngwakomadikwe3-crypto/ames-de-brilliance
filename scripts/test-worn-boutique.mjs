@@ -1,0 +1,36 @@
+// node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-worn-boutique.mjs
+// Every section of the Boutique, and the gemstones, photographed (24 Dec 2026), with starting prices and a hero chosen by hearts.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync, statSync } from 'node:fs';
+import { CUSTOM_DESIGNS, defaultChoice } from '../src/lib/custom-designs.ts';
+import { PHOTO_STONE, STORIES, TONES, gemPhoto, wornPhoto } from '../src/lib/accessory-story.ts';
+import { pula, startsFrom, startsIn } from '../src/lib/starting-price.ts';
+import { LOVED_AT, cleanHearts, countHearts, heroOf } from '../src/lib/hearts.ts';
+import { CURRENCY, FROM } from '../src/lib/starting-prices.ts';
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), prices = { from: FROM, currency: CURRENCY }, gems = [...JSON.parse(read('src/lib/house-gemstones.json')).map(g => g.id), ...[...read('src/lib/gem-gallery-list.ts').matchAll(/id: '(stone-[a-z-]+)'/g)].map(m => m[1])];
+test('every piece in the shop is photographed worn, in yellow, rose and white', () => {
+  for (const d of [...CUSTOM_DESIGNS, ...['demo-pave-solitaire', 'ames-iced-watch', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace', 'ames-tennis-bracelet'].map(code => ({ code, name: '' }))]) {
+    const s = STORIES[d.code]; assert.ok(s, d.code); assert.ok(s.hook.length <= 48, `${d.code}: one short line`); assert.ok(s.worn.includes(d.name.replace(/^The /, '')), d.code);
+    for (const t of TONES) { const f = 'public' + wornPhoto(d.code, t.metal); assert.ok(existsSync(f), f); assert.ok(statSync(f).size < 260_000, f + ' is light enough for a phone'); }
+  }
+});
+test('the photograph shows the stone the piece opens with', () => { for (const d of CUSTOM_DESIGNS) { const c = defaultChoice(d), stone = c.accent ?? c.colour; assert.equal(PHOTO_STONE[d.code] ?? 'Diamond', !stone || stone === 'None' ? 'Diamond' : stone, d.code); } });
+test('every gemstone is photographed', () => { for (const g of gems) { const f = 'public' + gemPhoto(g); assert.ok(existsSync(f), f); assert.ok(statSync(f).size < 260_000, f); } });
+test('no line claims sales, scarcity or popularity: only real hearts may say a piece is loved', () => {
+  assert.doesNotMatch(Object.values(STORIES).map(s => s.hook).join(' | '), /best.?sell|selling|only \d|hurry|last chance|trending|viral|everyone|most loved|\d+ (people|customers)|limited|%/i);
+});
+test('a starting price for every piece, the cheapest metal first, worked out with one house cut', () => {
+  assert.equal(prices.currency, 'BWP'); assert.match(read('scripts/value-catalogue.py'), /^MARKUP = [1-9]/m); assert.doesNotMatch(read('src/lib/starting-prices.ts') + read('src/lib/starting-price.ts'), /MARKUP|\b2\.2\b/, 'the cut never reaches the browser');
+  for (const code of Object.keys(STORIES)) { const r = prices.from[code]; assert.ok(r, code); if (r.only) continue; assert.ok(r.silver > 500 && r.silver < r.platinum && r.platinum < r.gold, code); assert.ok(startsFrom(code).price); }
+  assert.equal(startsIn('R1', '18k yellow gold'), pula(prices.from.R1.gold)); assert.equal(startsIn('R1', '925 silver, rhodium plated'), pula(prices.from.R1.silver)); assert.equal(startsIn('R1', ''), null); assert.match(startsFrom('R1').metal, /silver/);
+  assert.match(read('src/components/CustomDesigns.tsx'), /A guide\. AMES confirms your price before you pay anything\./);
+});
+test('the hero is the most hearted piece, and only once enough people have hearted it', () => {
+  const codes = ['R1', 'R2', 'R3'];
+  assert.deepEqual(heroOf(codes, {}), { code: 'R1', loved: 0 }); assert.deepEqual(heroOf(codes, { R3: LOVED_AT - 1 }), { code: 'R1', loved: 0 }, 'a few hearts are not a crowd');
+  assert.deepEqual(heroOf(codes, { R3: 9, R2: 7, B1: 40 }), { code: 'R3', loved: 9 }, 'another section does not count'); assert.deepEqual(heroOf(codes, { R2: 9, R3: 9 }), { code: 'R2', loved: 9 }, 'a tie keeps the house order'); assert.equal(heroOf([], { R1: 9 }), null);
+});
+test('one device counts once, and may send only piece codes', () => {
+  assert.deepEqual(countHearts([['R1', 'R1', 'B2'], ['R1']]), { R1: 2, B2: 1 }); assert.deepEqual(cleanHearts(['R1', 'R1', 'stone-ruby', 'demo-pave-solitaire', '<b>', 7, 'x'.repeat(90)]), ['R1', 'demo-pave-solitaire', 'stone-ruby']); assert.deepEqual(cleanHearts('R1'), []);
+  const route = read('src/app/api/hearts/route.ts'); assert.match(route, /visitorResponse/); assert.match(route, /consumeQuota\(`hearts:/); assert.doesNotMatch(route, /email|name:|ip\b/i); assert.match(read('src/app/privacy/page.tsx'), /Hearts: which pieces/);
+});
+test('Kids and Seniors keep their own range in the new feed', () => { const panel = read('src/components/EngineBoutiquePanel.tsx'); assert.match(panel, /section=\{wearer\[category\]\} designs=\{designsForWearer\(wearer\[category\]\)/); });

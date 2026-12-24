@@ -50,7 +50,7 @@ test('the creation opens as a collection: pieces in place order, set with the ch
   const set = L.resolveSet(L.pickedCodes(picks).map(c => cat.find(d => d.code === c)), { accent: 'Amethyst' }, {});
   assert.equal(set.find(p => p.code === 'demo-pave-solitaire').choice.accent, 'Amethyst');
   assert.ok(set.find(p => p.code === 'W1').unavailable.length > 0);
-  assert.equal(DESIGNS.length, 78);   // the eighteen of 22 Dec for Kids and Seniors (K9-K17, S10-S18), the sixteen of 19 Dec (W3-W6 B4-B7 N4-N7 A2-A5), the seven new designs (R11 R12 R13 N3 B3 E4 E5), the eight designs, the eleven order templates (R1-R10, E3), the watch roll A1, and the seventeen for children and older wearers (K1-K8, S1-S9)
+  assert.equal(DESIGNS.length, 79);   // the eighteen of 22 Dec for Kids and Seniors (K9-K17, S10-S18), the sixteen of 19 Dec (W3-W6 B4-B7 N4-N7 A2-A5), the seven new designs (R11 R12 R13 N3 B3 E4 E5), the eight designs, the eleven order templates (R1-R10, E3), the watch roll A1, and the seventeen for children and older wearers (K1-K8, S1-S9)
 });
 test('the app wires it: the carousel in Collections, the creation with its catalogue, rings tried on at the hand', () => {
   const panel = readFileSync('src/components/EngineBoutiquePanel.tsx', 'utf8');
@@ -111,10 +111,12 @@ test('Collections: one choice at a time, a guided builder on the curved ring, pi
   const view = readFileSync('src/components/CollectionView.tsx', 'utf8'), card = readFileSync('src/components/CollectionCard.tsx', 'utf8'), thumbs = readFileSync('src/lib/design-tiles.ts', 'utf8');
   // the tab opens on building your own; the house's and the saved ones are a tap away
   assert.match(panel, /useState<'build' \| 'house' \| 'saved'>\('build'\)/); assert.match(panel, /data-collections-tabs/);
-  // the builder keeps its curved ring, in two numbered steps, filtered by kind, and says what a choice replaces
-  assert.match(ring, /perspective: 800/); assert.match(ring, /`1 · \$\{t\('Pieces'\)\}/); assert.match(ring, /`2 · \$\{t\('Stone'\)\}/);
+  // the builder keeps its curved ring: pieces, then a stone, filtered by kind, and says what a choice replaces
+  assert.match(ring, /perspective: 800/); assert.match(ring, /\['pieces', t\('Pieces'\)\], \['gems', t\('Stone'\)\]/);
+  // (24 Dec 2026: "the distance … is too much … too loud … the font seems like its fading") the ring fits the height of the screen; the words are solid white
+  assert.match(ring, /innerHeight - 370/); assert.doesNotMatch(ring, /text-white\/\d/); assert.doesNotMatch(ring, /text-\[1[01]px\]/);
   assert.match(ring, /data-creation-kind=\{k\}/); assert.match(ring, /data-creation-replaces/);
-  assert.match(ring, /picked\.length > 0 && <button type="button" role="listitem" onClick=\{\(\) => turnTo\('gems'\)\}/, 'no stone shown in an empty collection');
+  assert.ok(ring.indexOf('{!picked.length ? <p') > 0 && ring.indexOf('data-creation-gem') > ring.indexOf('{!picked.length ? <p'), 'no stone shown in an empty collection');
   assert.doesNotMatch(ring, /'Create my collection'|in your creation/);
   // nothing floats over the ring (22 Dec 2026: a summary bar covered the pieces): the count and Review are in the steps above it
   assert.doesNotMatch(ring, /data-creation-summary|sticky/); assert.match(ring, /data-creation-review/);

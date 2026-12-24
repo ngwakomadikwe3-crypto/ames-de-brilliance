@@ -25,6 +25,7 @@ DESIGNS = {
     'A3': ('tie-bar', 'The Tie Bar', C(piece='tie_bar', stone={'cut': 'EMERALD', 'stone': 'DIAMOND', 'size': 7.0}), 'stud'),
     'A4': ('hair-pin', 'The Hair Pin', C(piece='hair_pin', stone=ROUND(5.6)), 'stud'),
     'A5': ('night-sky-charm', 'The Night Sky Charm', C(piece='bag_charm', stone=ROUND(5.0)), 'stud'),
+    'A6': ('monogram-cufflinks', 'The Monogram Cufflinks', C(piece='monogram_cufflink', stone=ROUND(2.1)), 'stud'),   # 24 Dec 2026: the adults' own initial cufflinks
 }
 
 if __name__ == '__main__':

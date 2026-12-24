@@ -31,8 +31,8 @@ test('what engraving costs is said before it is added, and a metal pin is never 
   assert.ok(!design('A4').engravable, 'the hair pin has no room for letters');
 });
 test('letters cut into the live piece stand where the order says they go', () => {
-  assert.deepEqual(Object.keys(ENGRAVE_PLACES).sort(), ['A3', 'A5', 'S17']); assert.ok(ENGRAVE_PLACES.A5.back && !ENGRAVE_PLACES.A3.back && !ENGRAVE_PLACES.S17.back);
-  for (const c of ['A3', 'S17']) assert.ok(STORIES[c].face, `${c}: seen in the photograph too`);
+  assert.deepEqual(Object.keys(ENGRAVE_PLACES).sort(), ['A3', 'A5', 'A6', 'S17']); assert.ok(ENGRAVE_PLACES.A5.back && !ENGRAVE_PLACES.A3.back && !ENGRAVE_PLACES.S17.back);
+  for (const c of ['A3', 'A6', 'S17']) assert.ok(STORIES[c].face, `${c}: seen in the photograph too`);
 });
 test('the film is upright for TikTok, Reels and Status, and is made on the phone', () => {
   const film = read('src/lib/story-film.ts'); assert.match(film, /w: 1080, h: 1920/); assert.match(film, /video\/mp4;codecs=avc1/); assert.doesNotMatch(film, /fetch\(|XMLHttpRequest|sendBeacon/);

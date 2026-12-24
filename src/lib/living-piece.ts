@@ -29,7 +29,7 @@ export const LIVES: Record<string, Life> = {
   A5: { width: 27.7, kind: 'swing', does: 'Give it a swing', joints: [{
     part: t => t[3].y < 24.5 && !(t[3].y > 20 && Math.hypot(t[3].x, t[3].y - 33.5) > 10.3 && t[3].z > -0.3 && t[3].z < 2.8), stones: () => true, pivot: [0, 21.5, 1.25], axis: [0, 0, 1], turn: 0 }] },
 };
-export const lifeOf = (src: string): string | null => /\/designs\/(S8|A[2-5])\//.exec(src)?.[1] ?? null;
+export const lifeOf = (src: string): string | null => /\/designs\/(S8|A[2-6])\//.exec(src)?.[1] ?? null;
 
 /** One index list as two: the triangles a joint takes, and the rest. */
 export function splitIndex(geometry: BufferGeometry, toMm: Matrix4, takes: Joint['part'][]): number[][] {

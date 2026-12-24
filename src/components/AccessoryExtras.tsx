@@ -64,7 +64,7 @@ function MyFilm({ stage, design, metal, words, link }: { stage: RefObject<HTMLEl
 }
 
 export default function AccessoryExtras({ stage, design, metal, stone, engraving, configuration, link }: { /** the centre stone chosen */ stone?: string; stage: RefObject<HTMLElement | null>; design: CustomDesign; metal?: string; engraving: Engraving | null; configuration: string; link: () => string }) {
-  const { t } = useAtelierLanguage(), words = engraving?.text.trim() ?? '', other = !!stone && stone !== (PHOTO_STONE[design.code] ?? 'Diamond');
+  const { t } = useAtelierLanguage(), words = engraving?.text.trim() ?? '', other = !!stone && (stone === 'None' ? 'Diamond' : stone) !== (PHOTO_STONE[design.code] ?? 'Diamond');
   if (!STORIES[design.code]) return null;
   return (
     <div className="mt-4" data-accessory-extras={design.code}>

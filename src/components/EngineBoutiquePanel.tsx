@@ -21,16 +21,18 @@ import { SavePiece } from './PieceAccountActions';
 import { loadPublishedBoutiqueContent, originLabel, stockLabel } from '@/lib/catalogue-content';
 import WatchMovement from './WatchMovement';
 import EngineJewelryViewer from './EngineJewelryViewer';
-import { DesignDetail, DesignTile, designTile } from './CustomDesigns';
+import { DesignDetail, designTile } from './CustomDesigns';
 import { WishHeart, WishlistNews, WishlistView, useWishlist, useWishlistPriceWatch } from './Wishlist';
 import ShareLook from './ShareLook';
 import { DropHint } from './HouseMoments';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, withEngraving, type Engraving } from '../lib/engraving';
 import { readChoice, readPieceChoice, wishLink, type WishItem } from '../lib/wishlist';
-import AccessoryFeed from './AccessoryFeed';
+import AccessoryFeed, { FromPrice, WornPicture } from './AccessoryFeed';
+import { useSendHearts } from './useHearts';
+import { STORIES } from '../lib/accessory-story';
 import { TASTE_KEY, readTaste } from '../lib/taste';
-import { CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
+import { ACCESSORY_SHELVES, CUSTOM_DESIGNS, WEARERS, designsFor, designsForWearer, designsInCategory, type CustomDesign, type Wearer } from '../lib/custom-designs';
 import CollectionView from './CollectionView';
 import CollectionCard from './CollectionCard';
 import CreationCarousel, { type Creation } from './CreationCarousel';
@@ -82,6 +84,7 @@ function PieceDetail({ piece, onClose, onAskSame, initialChoice }: { piece: Bout
   const design = useDiamondDesign(piece.interactiveGlb, ring, piece.assetId === "ames-pear-fringe-necklace", initialChoice);
   const {t}=useAtelierLanguage();
   const sizes = useSizes(piece.category ?? '', ring, initialChoice);
+  const metalName = ({ silver: '925 silver', gold: '18k yellow gold', 'rose-gold': '18k rose gold', 'white-gold': '18k white gold', palladium: 'Platinum' } as Record<string, string>)[design.metal] ?? '';
   const price = boutiquePrice(piece.price);
   const options=collection.active?collection.configuration:[design.metal,design.colour||'Original stones',(ring||piece.category==='necklace')&&design.cut,piece.category==='watch'&&design.shape,piece.category==='watch'&&design.strap,piece.category==='watch'&&design.strap==='leather'&&design.leather,piece.category==='watch'&&design.dial&&'Numerals: '+DIAL_FACES[design.dial],!collection.active&&design.colour&&design.mixed&&'Colour on feature stones, with diamonds',sizes.configuration].filter(Boolean).join(' · ');
   const hasOptions=!piece.listing&&(customizable||collection.active);
@@ -112,11 +115,14 @@ function PieceDetail({ piece, onClose, onAskSame, initialChoice }: { piece: Bout
           {["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
         </MakeItYours> : undefined} action={<WishHeart kind="piece" code={piece.assetId} name={collection.title||piece.name} image={piece.thumbnail || piece.heroImage || piece.poster} setting={piece.category ?? ''} options={hasOptions ? options : ''} choice={Object.keys(choice).length ? choice : undefined} />}>
         {piece.category==='watch' && <WatchMovement/>}
+        {STORIES[piece.assetId] && <p className="mt-4 text-white" data-piece-price><FromPrice code={piece.assetId} metal={metalName} className="text-[17px]" /><span className="mt-0.5 block text-[13px]">{t('A guide. AMES confirms your price before you pay anything.')}</span></p>}
         {/* The piece's choices live in one "Make it yours" sheet; the page keeps a one-line summary and the
             price/quote row. Staff review notes (approval pending, unverified scale) are not shown to customers. */}
         {!hasOptions && ["ring","bracelet","watch"].includes(piece.category) && <SizeGuide category={piece.category} model={collection.active?collection.src:design.src} wrist={piece.category !== "ring"}/>}
         {piece.assetId === 'dev-test-earring-001' && <p className="mt-2 text-xs text-white">Yellow-gold material preview · finish unverified</p>}
           {hasOptions && <ConfigurationPrice key={piece.assetId+options} piece={piece.assetId} setting={piece.category} options={options}>{line => <SampleQuote key={options + (engraving?.text ?? '')} heading={line} configuration={withEngraving(options, engraving, piece.category ?? '')} subject={collection.title||undefined} stone={piece.name} setting={piece.category} cut={collection.active?'':design.cut} metal={collection.active?collection.metal:design.metal}/>}</ConfigurationPrice>}
+        {STORIES[piece.assetId] && <figure className="mx-auto mt-6" style={{ maxWidth: 480 }}><WornPicture design={{ code: piece.assetId, category: piece.category ?? '' }} metal={metalName} />
+          <figcaption className="mt-2 text-center text-[13px] text-white">{t(STORIES[piece.assetId].hook)} {t('Shown at its true size.')}</figcaption></figure>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3" style={{ fontSize: 11, color: '#ffffff' }}>
           {/* Measurements only once the physical scale is confirmed. */}
           {piece.essentialSpecs.physicalScaleConfirmed !== false && knownSpecs.map(([key, value]) => <span key={key}>{key.replace(/([A-Z])/g, ' $1')}: {String(value)}</span>)}
@@ -260,7 +266,7 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
   const sorted = BOUTIQUE_CATEGORIES.some(c => c.key === category) && !['collections', 'kids', 'seniors'].includes(category);
   const shown = sorted ? designsFor(category, 'adults', 'all') : [];   // the whole range, in order; Kids and Seniors have tabs of their own
   const filtered = boutiqueByCategory(pieces, category);
-  const groups = boutiqueGroups(filtered);
+  const groups = boutiqueGroups(sorted ? filtered.filter(p => !STORIES[p.assetId]) : filtered);   // the house's ready-made pieces are in the worn feed with the rest
   const menuRef = useRef<HTMLElement>(null), menuButton = useRef<HTMLButtonElement>(null);
   // a tap anywhere outside the category list closes it
   useEffect(() => {
@@ -271,6 +277,9 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
     document.addEventListener('pointerdown', away); document.addEventListener('keydown', key, true);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key, true); };
   }, [menu]);
+  useSendHearts();
+  /** A piece opens in the metal it was shown in; an accessory with the customer's initials too. */
+  const openWorn = (d: CustomDesign, c: Record<string, string>) => { setDesignChoice(c); setDesignInitials(category === 'accessory' ? readTaste(localStorage.getItem(TASTE_KEY)).initials : undefined); setDesign(d); };
   function changeCategory(next: BoutiqueCategory) {
     setMenu(false);
     setCategory(next);
@@ -292,13 +301,12 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
           : c => { const r = saveCollection(saved, { ...c, id: openSaved ?? undefined }); keepSaved(r.list); setOpenSaved(r.saved.id); return r.saved.name; }} /> : design ? <DesignDetail key={design.code + JSON.stringify(designChoice)} design={design} initialChoice={designChoice} initials={designInitials} onClose={() => { setDesign(null); setDesignChoice(undefined); setDesignInitials(undefined); }} onAskSame={onAskDesign ? () => onAskDesign(design) : undefined} /> : selected && showCustomerJewelry(selected.assetId) ? <PieceDetail key={selected.assetId + JSON.stringify(pieceChoice ?? {})} piece={selected} initialChoice={pieceChoice} onClose={() => { setSelected(null); setPieceChoice(undefined); }} onAskSame={() => onAskSame(selected)} /> : <>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }} data-featured-piece={groups.length === 1 && groups[0].length === 1 || undefined} data-boutique-scroll>
           {category === 'wishlist' && <WishlistView onOpen={openWish} />}
-          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pt-20 pb-6" style={{ maxWidth: 980 }}>
-            <p className="mx-auto mt-6 max-w-md text-center text-[13px]" style={{ color: '#ffffff' }} data-collections-intro>{t('Matching AMES pieces, made to order for you. Build your own, or start from an AMES collection.')}</p>
-            <div className="mt-3 flex justify-center">
-              <div className="inline-flex gap-1 rounded-full p-1" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }} role="tablist" aria-label={t('Collections')} data-collections-tabs>
+          {category === 'collections' && <section data-collections className="ames-compact-collection px-4 sm:px-8 mx-auto pb-6" style={{ maxWidth: 980, paddingTop: 96 }}>
+            <div className="flex justify-center">
+              <div className="inline-flex gap-1" role="tablist" aria-label={t('Collections')} data-collections-tabs>
                 {([['build', t('Build your own')], ['house', t('AMES collections')], ...(saved.length ? [['saved', `${t('Saved')} (${saved.length})`]] : [])] as [typeof collectionsTab, string][]).map(([key, label]) =>
                   <button key={key} type="button" role="tab" aria-selected={collectionsTab === key} onClick={() => setCollectionsTab(key)} data-collections-tab={key}
-                    className="min-h-10 rounded-full px-4 text-[13px]" style={collectionsTab === key ? { background: '#ffffff', color: '#0c3b2e' } : { color: '#ffffff' }}>{label}</button>)}
+                    className="min-h-10 rounded-full px-4 text-[14px]" style={collectionsTab === key ? { background: '#ffffff', color: '#0c3b2e' } : { color: '#ffffff' }}>{label}</button>)}
               </div>
             </div>
             {collectionsTab === 'build' && <CreationCarousel catalogue={creationCatalogue(pieces, CUSTOM_DESIGNS)} creation={creation} onChange={setCreation} onShare={() => shareCreation(creation)}
@@ -322,22 +330,11 @@ export default function EngineBoutiquePanel({ highlightAssetId, openDesign, onAs
                   className="rounded-full px-5 py-1.5" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 14, minWidth: 96, background: on ? '#ffffff' : 'transparent', color: on ? '#0c3b2e' : '#ffffff' }}>{t(w.label)}</button>; })}
             </div>
             {/* shelved as its own shoppers shop: by the child's age, or by what the piece is for (SHELVES) */}
-            {designsForWearer(wearer[category]).map(shelf => <div key={shelf.key} data-wearer-shelf={shelf.key} className="mb-10">
-              <h3 className="text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 20, color: '#ffffff' }}>{t(shelf.label)}</h3>
-              <p className="mx-auto mb-3 mt-1 max-w-sm text-center text-[13px] leading-5 text-white">{t(shelf.note)}</p>
-              <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-                {shelf.designs.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
-              </div>
-            </div>)}
+            <AccessoryFeed key={wearer[category]} section={wearer[category]} designs={designsForWearer(wearer[category]).flatMap(x => x.designs)} shelves={designsForWearer(wearer[category])} onOpen={openWorn} />
           </section>}
           {shown.length > 0 && <section data-custom-designs={category} className="ames-compact-collection px-4 sm:px-8 mx-auto pt-4 pb-6" style={{ maxWidth: 760 }}>
-            {category === 'accessory' ? <AccessoryFeed designs={shown} onOpen={(d, c) => { setDesignChoice(c); setDesignInitials(readTaste(localStorage.getItem(TASTE_KEY)).initials); setDesign(d); }} />
-              : <div data-shelf="Made to order" className="mb-8">
-                <h3 className="mb-2 text-center" style={{ fontFamily: 'var(--font-satoshi)', fontSize: 15, color: '#ffffff' }}>{t('Made to order')}</h3>
-                <div className="grid grid-cols-1 justify-items-center items-start gap-y-6" data-one-per-row>
-                  {shown.map(d => <DesignTile key={d.code} design={d} onOpen={() => setDesign(d)} />)}
-                </div>
-              </div>}
+            <AccessoryFeed key={category} section={category} designs={shown} ready={filtered.filter(p => STORIES[p.assetId])} onOpen={openWorn} onOpenReady={(p, tone) => { setPieceChoice(tone ? { metal: tone } : undefined); setSelected(p); }}
+              shelves={category === 'accessory' ? ACCESSORY_SHELVES.map(x => ({ ...x, designs: x.codes.flatMap(c => shown.filter(d => d.code === c)) })) : undefined} />
           </section>}
         </div>
       </>}

@@ -28,6 +28,10 @@ import registry from '../lib/house-gemstones.json';
 import { LOOSE_LIBRARY } from '../lib/gem-gallery-list';
 import { houseScript } from '../lib/script-font';
 import { GEMSTONE_FACTS, mohsLabel } from '../lib/gemstone-facts';
+import { gemPhoto } from '../lib/accessory-story';
+import { heroOf } from '../lib/hearts';
+import { toggleGem, useGemHearts, useHearts } from './useHearts';
+import { heart } from './Wishlist';
 
 /** The AMES gemstone gallery: the house's own 3D stones (the same ones SAME shows in chat), diamonds aside. */
 type GalleryStone = { id: string; name: string; form: string; cut: string; category: string; defaultColors: string[]; aliases: string[] };
@@ -100,6 +104,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
       onClick={() => onAskSame(gem.id, `Tell me about ${gem.name} as a loose gemstone.`)}>
       Ask SAME
     </button>
+    <GemPicture stone={gem} />
   </section>;
   if (gem) return <GemDetail onAskSame={onAskSame} key={gem.id} stone={gem} list={gallery.length ? gallery : GALLERY} onGo={setGem} onClose={closeGem} />;
   return <div data-catalogue-panel className="h-full overflow-y-auto overscroll-contain text-white">
@@ -118,7 +123,7 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
       {!term && !species && <AvailableToSet stones={houseStones} onOpen={openGem} />}
       <section aria-label="Gemstone gallery" className="pt-4" data-gemstone-gallery>
         {gallery.length === 0 ? <p className="py-6 text-sm text-white">No gallery stones match your search.</p> :
-        <GemShowcase stones={gallery} onOpen={openGem} available={new Set(gemstonesAvailable(houseStones))}/>}
+        <GemShowcase stones={gallery} onOpen={openGem} available={new Set(gemstonesAvailable(houseStones))} lead={!term && !species}/>}
       </section>
       {!term && !species && <StoneStories />}
     </div>
@@ -134,15 +139,34 @@ export default function EngineCataloguePanel({onAskSame}:{onAskSame:(id:string,q
   </div>;
 }
 
-function GemShowcase({stones,onOpen,available}:{stones:GalleryStone[];onOpen:(stone:GalleryStone)=>void;available:Set<string>}){
-  const {t}=useAtelierLanguage();
-  return <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 lg:grid-cols-6" aria-label="Choose a gemstone">
-    {stones.map(stone=><button key={stone.id} type="button" className="ames-stone-option" onClick={()=>onOpen(stone)}>
-      <img src={`/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`} alt="" width={120} height={86} loading="lazy"/>
-      <span>{t(stone.name)}</span>
-      {available.has(stone.id) ? <small data-available-to-set>{t('Available to set')}</small> : looseOnly(stone) && <small>Loose gemstone only</small>}
-    </button>)}
+/** One stone in the tweezers, photographed (scripts/blender/worn_jewellery.py), with its name and a heart. */
+function GemTile({ stone, onOpen, available, hero }: { stone: GalleryStone; onOpen: (stone: GalleryStone) => void; available: boolean; hero?: { loved: number } }) {
+  const { t } = useAtelierLanguage(), on = useGemHearts().includes(stone.id);
+  return <div className="relative w-full" style={hero ? { maxWidth: 480, margin: '0 auto 2.5rem' } : undefined} data-hero={hero ? stone.id : undefined}>
+    <button type="button" className="ames-stone-option" data-gem-photo onClick={() => onOpen(stone)}>
+      <img src={gemPhoto(stone.id)} alt="" width={800} height={1000} loading={hero ? 'eager' : 'lazy'} decoding="async"
+        onError={e => { const own = `/ames-engine/${stone.id}/web/poster.webp?v=${GALLERY_VERSION}`, i = e.currentTarget; if (!i.src.endsWith(own)) { i.src = own; i.style.objectFit = 'contain'; } }} />
+      {hero && hero.loved > 0 && <small data-most-loved={hero.loved} style={{ paddingTop: 10 }}>{t('Most loved')} · {hero.loved} {t('hearts')}</small>}
+      <span style={hero ? { fontSize: 28, lineHeight: 1.25, paddingTop: hero.loved ? 0 : 10 } : undefined}>{t(stone.name)}</span>
+      {available ? <small data-available-to-set>{t('Available to set')}</small> : looseOnly(stone) && <small>{t('Loose gemstone only')}</small>}
+    </button>
+    <button type="button" aria-pressed={on} aria-label={`${on ? t('Remove heart') : t('Heart')}: ${t(stone.name)}`} data-gem-heart={stone.id} onClick={() => toggleGem(stone.id)}
+      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-transform active:scale-90" style={{ background: '#ffffff', color: '#0c3b2e' }}>{heart(on, 16)}</button>
   </div>;
+}
+/** The gallery: the most loved stone leads (the house's order until there are hearts enough), then every stone. */
+function GemShowcase({stones,onOpen,available,lead}:{stones:GalleryStone[];onOpen:(stone:GalleryStone)=>void;available:Set<string>;/** no hero while searching */lead:boolean}){
+  const {t}=useAtelierLanguage(), hearts=useHearts(), hero=lead?heroOf(stones.map(s=>s.id),hearts):null, first=hero&&stones.find(s=>s.id===hero.code);
+  return <>
+    {first&&<GemTile stone={first} onOpen={onOpen} available={available.has(first.id)} hero={hero}/>}
+    <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4" aria-label={t('Choose a gemstone')}>
+      {stones.filter(s=>s!==first).map(stone=><GemTile key={stone.id} stone={stone} onOpen={onOpen} available={available.has(stone.id)}/>)}
+    </div>
+  </>;
+}
+function GemPicture({ stone }: { stone: { id: string; name: string } }) {
+  const { t } = useAtelierLanguage();
+  return <figure className="mx-auto mt-6" style={{ maxWidth: 480 }} data-gem-picture={stone.id}><img src={gemPhoto(stone.id)} alt={`${stone.name} ${t('held in tweezers')}`} width={800} height={1000} loading="lazy" className="w-full rounded-[22px]" /></figure>;
 }
 
 /** The gemstones the house has posted as available to make jewellery with: floating, above the gallery. */
@@ -324,6 +348,7 @@ function GemDetail({ stone, list, onGo, onClose, onAskSame }: { onAskSame:(id:st
         onAskSame(stone.id, setting==='loose' ? 'Tell me about '+stone.name+' as a loose gemstone with the '+(cut||stone.cut)+' cut.' : 'Tell me about this '+stone.name+' '+setting+' in '+metal.replace('-', ' ')+(detail?', '+detail:'')+'.');
       }}>Ask SAME</button>}
       {facts && <details className="mt-3 text-sm"><summary className="cursor-pointer py-3">About this stone</summary><GemFacts id={stone.id} /></details>}
+      <GemPicture stone={stone} />
       </PieceDetails>
     </div>
   </div>;

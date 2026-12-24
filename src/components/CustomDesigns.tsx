@@ -9,6 +9,7 @@ import { TRY_ON_ENABLED } from '@/lib/try-on';
 import EngravingField from './EngravingField';
 import { ENGRAVABLE, cleanEngraving, engravingKind, withEngraving, type Engraving } from '../lib/engraving';
 import AccessoryExtras, { useLiveEngraving } from './AccessoryExtras';
+import { FromPrice } from './AccessoryFeed';
 import { STORIES } from '../lib/accessory-story';
 import { WishHeart } from './Wishlist';
 import ShareLook from './ShareLook';
@@ -207,6 +208,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
   const kind = engravingKind(design), sharedLink = () => wishLink(location.origin, { kind: 'design', code: design.code, choice });
   useLiveEngraving(stage, design.code, engraving, choice.metal);   // an accessory's words are cut into the live piece
   const engravingBox = (design.engravable || ENGRAVABLE.has(design.category)) && <EngravingField category={kind} value={engraving} onChange={setEngraving} metal={choice.metal} leather={choice.colour} />;   // first for an accessory, where it is the point
+  const wornFirst = design.category === 'accessory' || design.category === 'cufflinks';
   const describeRef = useRef<(() => void) | null>(null);   // the voice reads the finished piece once, when Done is tapped
   // a hearted piece keeps the choices it is being configured in, so its price watch follows them
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
@@ -231,7 +233,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
         <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [kind === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
-          {STORIES[design.code] && engravingBox}
+          {wornFirst && engravingBox}
           <div className="space-y-4 pt-4">
             {activeOptions(design, choice).map(o => (
               <fieldset key={o.key}>
@@ -244,7 +246,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
               </fieldset>
             ))}
           </div>
-          {!STORIES[design.code] && engravingBox}
+          {!wornFirst && engravingBox}
           {unseen.length > 0 && <p className="mt-4 text-xs leading-5" style={{ color: '#ffffff' }} data-unseen-choices>{t('The 3D piece does not change for')}: {unseen.map(o => t(o.label)).join(', ')}. {t('Yours is made as you choose.')}</p>}
           <HouseStonesNote />
         </MakeItYours>
@@ -252,6 +254,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         <PieceVoice code={design.code} choice={choice} speakRef={describeRef} />
+        <p className="mt-4 text-white" data-piece-price><FromPrice code={design.code} metal={choice.metal} className="text-[17px]" /><span className="mt-0.5 block text-[13px]">{t('A guide. AMES confirms your price before you pay anything.')}</span></p>
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
             <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 19, color: '#ffffff' }}>{t('One pair, two looks')}</h3>

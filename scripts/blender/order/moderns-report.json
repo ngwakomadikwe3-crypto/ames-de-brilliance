@@ -149,5 +149,19 @@
    "the links move and the ring opens on its hinge in production; shown closed and hanging",
    "320 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
   ]
+ },
+ "A6": {
+  "glb": "/atelier/designs/A6/A6-monogram-cufflinks.glb",
+  "weight_g": 9.72,
+  "stones": 5,
+  "notes": [
+   "Centre stone: flush set, table 0.08 mm under the surface",
+   "Side stone 1: flush set, table 0.08 mm under the surface",
+   "Side stone -1: flush set, table 0.08 mm under the surface",
+   "Side stone 2: flush set, table 0.08 mm under the surface",
+   "Side stone -2: flush set, table 0.08 mm under the surface",
+   "whale-back toggle: swivels on a pin in production; shown closed",
+   "87 sampled knife edges between melee seats (normal for bead setting; the setter cleans them)"
+  ]
  }
 }

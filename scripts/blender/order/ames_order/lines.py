@@ -7,6 +7,7 @@ necklaces and accessories"), every one built round its stones, on the helpers of
   starburst        The Starburst Brooch      a round stone, eight tapering rays set with graduated stones, a pin behind
   tie_bar          The Tie Bar               a slim polished bar, an emerald cut between two rounds, a sprung clip
   hair_pin         The Hair Pin              a two-tined pin, its crest a graduated row of stones
+  monogram_cufflink  The Monogram Cufflinks an eight-sided face for initials over a row of five stones
   bag_charm        The Night Sky Charm       a domed disc scattered with stones on a ring that opens
   link_stone       one stone of a chain      (scripts/blender/create_house_lines.py): any cut, joined by rings or close knuckles
   cluster_drop     the Cluster Pendant's seven stones, with its ring
@@ -221,5 +222,24 @@ def cluster_drop(b):
     return b.combine()
 
 
-TEMPLATES = {'duo_bangle': duo_bangle, 'horizon_bangle': horizon_bangle, 'starburst': starburst, 'tie_bar': tie_bar, 'hair_pin': hair_pin, 'bag_charm': bag_charm,
+def monogram_cufflink(b):
+    """The Monogram Cufflinks (24 Dec 2026): an eight-sided face, long like an emerald cut, its bevelled frame round a
+    raised plain field for initials, and five graduated stones sunk in a row along its lower edge."""
+    from shapely.geometry import Polygon
+    from .generations import puff
+    W, H, c = 8.4, 7.0, 2.7
+    face = Polygon([(-W + c, -H), (W - c, -H), (W, -H + c), (W, H - c), (W - c, H), (-W + c, H), (-W, H - c), (-W, -H + c)])
+    puff('Frame', b.c_parts, face, 1.9, 0, edge=.32)
+    top = puff('Field', b.c_parts, face.buffer(-1.0, join_style=2), 2.45, .10, edge=.24)
+    y = -4.0
+    for x, size, name in ((0, 2.1, 'Centre stone'), (2.55, 1.8, 'Side stone 1'), (-2.55, 1.8, 'Side stone -1'), (4.75, 1.5, 'Side stone 2'), (-4.75, 1.5, 'Side stone -2')):
+        st = _st('ROUND', size); flush_at(b, st, Matrix.Translation((x, y, top(x, y))), name, hole_depth=_probe(st)[1] + .4)
+    geom.cylinder('Post', b.c_parts, Vector((0, 0, .6)), Vector((0, 0, -9.0)), 2.6)
+    bar = smooth([Vector((x, 0, z)) for x, z in ((-6.5, -9.4), (-3, -9.9), (0, -10), (3, -9.9), (6.5, -9.4))], 10)
+    sweep_var('Whale-back toggle', b.c_parts, bar, lambda u: 1.5 * _ease(u, .12), lambda u: 1.2 * _ease(u, .12), lambda p: Vector((0, 0, 1)))
+    b.sprue_at = Vector((0, 0, -11.0)); b.notes.append('whale-back toggle: swivels on a pin in production; shown closed')
+    return b.combine()
+
+
+TEMPLATES = {'monogram_cufflink': monogram_cufflink, 'duo_bangle': duo_bangle, 'horizon_bangle': horizon_bangle, 'starburst': starburst, 'tie_bar': tie_bar, 'hair_pin': hair_pin, 'bag_charm': bag_charm,
              'link_stone': link_stone, 'cluster_drop': cluster_drop}
