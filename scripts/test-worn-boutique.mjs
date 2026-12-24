@@ -34,3 +34,9 @@ test('one device counts once, and may send only piece codes', () => {
   const route = read('src/app/api/hearts/route.ts'); assert.match(route, /visitorResponse/); assert.match(route, /consumeQuota\(`hearts:/); assert.doesNotMatch(route, /email|name:|ip\b/i); assert.match(read('src/app/privacy/page.tsx'), /Hearts: which pieces/);
 });
 test('Kids and Seniors keep their own range in the new feed', () => { const panel = read('src/components/EngineBoutiquePanel.tsx'); assert.match(panel, /section=\{wearer\[category\]\} designs=\{designsForWearer\(wearer\[category\]\)/); });
+test('hearts are kept one record a device, changed in place and taken off', async () => {
+  const { mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os'); process.env.AMES_ACTIVITY_ROOT = mkdtempSync(tmpdir() + '/hearts-'); delete process.env.VERCEL;
+  const s = await import('../src/lib/account-activity-store.ts'), put = (who, codes) => { const id = s.activityId('hearts', who); return codes.length ? s.writeActivity({ id, kind: 'hearts', owner: id, subject: 'device', status: 'active', createdAt: new Date().toISOString(), data: { codes: cleanHearts(codes) } }) : s.deleteActivity(id); };
+  const count = async () => countHearts((await s.listActivity('hearts', {}, 100)).records.map(r => cleanHearts(r.data.codes)));
+  await put('a', ['R1', 'R2']); await put('b', ['R1']); await put('a', ['R1', 'stone-ruby']); assert.deepEqual(await count(), { R1: 2, 'stone-ruby': 1 }); await put('b', []); assert.deepEqual(await count(), { R1: 1, 'stone-ruby': 1 });
+});

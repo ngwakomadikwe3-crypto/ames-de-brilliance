@@ -123,7 +123,7 @@ def model(code, turn=None, gem='stone-diamond', side='stone-diamond', src=None):
     """The design's own model in millimetres, turned (a 3x3 or 4x4 matrix) and baked, so every vertex is where it is seen."""
     folder = os.path.join(ROOT, 'public/atelier/designs', code); src = src or (os.path.join(ROOT, 'public/ames-engine', code, 'web', HOUSE[code] + '.glb') if code in HOUSE else None) or os.path.join(folder, code + '-' + PICK[code] + '.glb' if code in PICK else next(f for f in sorted(os.listdir(folder)) if f.endswith('.glb'))); flat = f'/tmp/cy/{code}.glb'; os.makedirs('/tmp/cy', exist_ok=True)
     subprocess.run(['node', os.path.join(ROOT, 'scripts/unpack-glb.mjs'), src, flat], check=True, capture_output=True, cwd=ROOT); before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=flat); bpy.context.view_layer.update()
-    new = [o for o in bpy.data.objects if o not in before]; ms = [o for o in new if o.type == 'MESH' and len(o.data.vertices)]; T = Matrix.Scale(1000, 4); T = (turn.to_4x4() if turn else Matrix.Identity(4)) @ T
+    new = [o for o in bpy.data.objects if o not in before]; ms = [o for o in new if o.type == 'MESH' and len(o.data.vertices)]; T = Matrix.Scale(1 if max(np.ptp(cloud(ms), 0)) > 2 else 1000, 4); T = (turn.to_4x4() if turn else Matrix.Identity(4)) @ T
     for o in ms: o.data = o.data.copy() if o.data.users > 1 else o.data; mw = T @ o.matrix_world; o['s'] = max(mw.to_scale()); o.parent = None; o.data.transform(mw); o.matrix_world = Matrix.Identity(4); o.data.update()
     if any(o.name.startswith('Dial diamond') for o in ms):
         for o in ms: o.visible_transmission = o.name != 'Dial'; o.hide_render = bool(o.get('ames_glass'))
@@ -176,15 +176,20 @@ def scarf(code, g, s, silk, lean=62, w=36):
         return R + fold * (.10 + 3.0 * smooth(0, 16, q)) * smooth(0, 1.6, q + .4) - 1.4 * smooth(0, 16, q) + .5 * np.sin(A * 3 + Z / 9 + ph[0]) * smooth(2, 20, q)
     tube('scarf', silk, z, radius, n=n); behind(silk if code[0] == 'S' else linen('table', (.60, .55, .48)), r + 9, seed=8, folds=2.2); pose(lean); return ms
 
-def sleeve(code, facing, g, s, mat, lean=16, w=78, folds=1.0, back=None, rib=0.0, src=None, strap=None):
+def sleeve(code, facing, g, s, mat, lean=16, w=78, folds=1.0, back=None, rib=0.0, src=None, strap=None, spin=0):
     """A bracelet or watch closed over a sleeve; the cloth is drawn in a little under it and gathers beside it."""
     watch = facing == 'watch'; T = Matrix.Rotation(rad(90), 3, 'Y') if watch else Matrix.Identity(3) if facing == 'flat' else UP @ FACING[facing]
+    if spin: T = Matrix.Rotation(rad(spin), 3, 'Z') @ T       # its stones brought round to the camera
     ms = model(code, T, g, s, src); P = cloud(ms); cy = 0.0
     if watch or facing == 'flat':
         near = P[np.abs(P[:, 0]) < 7]; mid = float((P[:, 1].min() + P[:, 1].max()) / 2); cy = float((near[near[:, 1] < mid][:, 1].max() + near[near[:, 1] > mid][:, 1].min()) / 2)
     Q = P - (0, cy, 0); front = Q[(np.abs(Q[:, 0]) < 7) & (Q[:, 1] < 0)]; b = float(np.abs(front[:, 1]).min()); ring = Q[np.abs(Q[:, 1]) < 5]; a = float(np.abs(ring[:, 0]).min()); n = 2.25 if watch else 2.0
     f = float(((np.abs(Q[:, 0]) / a) ** n + (np.abs(Q[:, 1]) / b) ** n).min() ** (1 / n)); a, b = a * min(1, f) - .25, b * min(1, f) - .15; hold = np.abs(Q[((np.abs(Q[:, 0]) / a) ** n + (np.abs(Q[:, 1]) / b) ** n) ** (1 / n) < 1.12][:, 2]).max(); print(code, f'wrist {2 * a:.1f} x {2 * b:.1f} mm, held {hold:.1f}', flush=True)
-    shift(ms, (0, -cy, 0)); shape = ellipse(a, b, n); z = np.arange(-95, 95, .35); rng = np.random.default_rng(ord(code[-1]) + 5 * len(code)); runs = [(rng.uniform(-92, 92), rng.uniform(.5, 1.5) * (1 if k < 20 else .35), rng.uniform(1.8, 4.6) if k < 20 else rng.uniform(.7, 1.3), rng.normal(0, .17), rng.uniform(0, 6)) for k in range(30)]
+    shift(ms, (0, -cy, 0)); shape = ellipse(a, b, n)
+    if spin:                                                    # an oval seen askew: the arm follows the inside of the band all the way round
+        ang, dist = np.arctan2(Q[:, 0], -Q[:, 1]), np.hypot(Q[:, 0], Q[:, 1]); at_ = np.linspace(-math.pi, math.pi, 73); low = np.array([dist[np.abs((ang - q + math.pi) % math.tau - math.pi) < .09].min() for q in at_]); low[-1] = low[0] = min(low[0], low[-1])
+        low = np.minimum(low, np.minimum(np.roll(low, 1), np.roll(low, -1))); low = np.convolve(np.concatenate([low[-4:-1], low, low[1:4]]), np.ones(7) / 7, 'valid') - .4; shape = lambda A: np.interp(A, at_, low)
+    z = np.arange(-95, 95, .35); rng = np.random.default_rng(ord(code[-1]) + 5 * len(code)); runs = [(rng.uniform(-92, 92), rng.uniform(.5, 1.5) * (1 if k < 20 else .35), rng.uniform(1.8, 4.6) if k < 20 else rng.uniform(.7, 1.3), rng.normal(0, .17), rng.uniform(0, 6)) for k in range(30)]
     def radius(A, Z):
         away = smooth(hold - .5, hold + 9, np.abs(Z)); R = shape(A) + 1.2 * smooth(hold - .5, hold + 5, np.abs(Z)) + 1.5 * smooth(10, 80, np.abs(Z)); h = 0 * Z
         for zc, d, wd, tilt, p in runs: e = Z - zc - tilt * A * 22 - 1.6 * np.sin(A * 2 + p); h = h + d * np.where(e > 0, np.exp(-(e / (wd * 1.5)) ** 2), np.exp(-(e / (wd * .55)) ** 2)) * np.sin(A * .9 + p) ** 2
@@ -251,6 +256,7 @@ def pendant(code, g, s, mat, rib=.45, link=2.5, spread=.42, place=None):
     f = lambda x, z_: float(H[np.abs(Z[:, 0] - z_).argmin(), np.abs(X[0] - x).argmin()])
     shift(ms, (0, -max(f(0, 0), f(0, float(P[:, 2].min()))) - float(P[:, 1].max()) - .1, 0)); sheet('front', X, Z, H, mat)
     if code != 'K3':
+        FRAME['whole'] = True                                    # the chain runs out of the piece's own box: every metal is taken whole
         P = cloud(ms); top = float(P[:, 2].max()) - link * .55; y = float(P[P[:, 2] > top - 1][:, 1].mean())
         for sd in (-1, 1): chain([(sd * (.25 + spread * k + .0022 * k * k), min(y + .02 * k, -f(sd * spread * k, top + k) - .75) if k > 4 else y - (y + f(0, top) + .75) * k / 4 * 0, top + k) for k in np.arange(0, 88, 1.0)], link, link * .17)
     return ms
@@ -263,7 +269,8 @@ def pinned(code, g, s, silk, sink, folds=5.0, w=40, seed=5, spread=None):
     for k in range(16): c, wd, d = r.uniform(-75, 75), r.uniform(2.5, 9) * w / 42, r.uniform(.4, 1.1) * w / 42; e = U - c - 5 * np.sin(Z / 33 + c) - r.normal(0, .12) * Z; H = H + d * folds * np.where(e > 0, np.exp(-(e / (wd * 1.6)) ** 2), np.exp(-(e / (wd * .6)) ** 2)) * (.35 + .65 * np.sin(Z / 40 + c) ** 2)
     P = cloud([o for o in ms if not o.hide_render]); H = H + waves(X, Z, 5, 40, 90, seed) * 1.5; f = lambda x, z_: float(H[np.abs(Z[:, 0] - z_).argmin(), np.abs(X[0] - x).argmin()])
     for sd in (-1, 1):                                          # each lies on the cloth under it
-        mine = [o for o in ms if world(o)[:, 0].mean() * sd > 0]; Q = cloud(mine); c = Q[Q[:, 1] < sink]; under = max(f(x, z_) for x, z_ in zip(c[::37, 0], c[::37, 2])); shift(mine, (0, -under - sink, 0))
+        mine = [o for o in ms if world(o)[:, 0].mean() * sd > 0]; Q = cloud([o for o in mine if not o.hide_render]); post = Q[Q[:, 1] > Q[:, 1].max() - 3][:, [0, 2]].mean(0)
+        body = Q[np.hypot(Q[:, 0] - post[0], Q[:, 2] - post[1]) > 1.3]; sink = float(np.percentile(body[:, 1], 99.7)); print(code, 'back of the setting', round(sink, 2), flush=True); c = Q[Q[:, 1] < sink]; under = max(f(x, z_) for x, z_ in zip(c[::37, 0], c[::37, 2])); shift(mine, (0, -under - sink, 0))
     sheet('silk', X, Z, H, silk); return ms
 
 def cord(code, g, s, silk, line, w=46, turn=0.0, hang=0.0):
@@ -362,7 +369,7 @@ def shoot(code):
             for k, mt in MADE.items():
                 if k[0] == 'metal': mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*studio.METALS[metal], 1)
             env[0][0].image = rooms[metal == 'white-gold']
-        part = bool(first is not None and (box[1] - box[0]) * (box[3] - box[2]) < .8); r.use_border = part; r.use_crop_to_border = False
+        part = bool(first is not None and not FRAME.get('whole') and (box[1] - box[0]) * (box[3] - box[2]) < .8); r.use_border = part; r.use_crop_to_border = False
         if part: r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = box
         r.filepath = name(metal); bpy.ops.render.render(write_still=True)
         if part: lay(first, name(metal), box)
