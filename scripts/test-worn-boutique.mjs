@@ -19,7 +19,7 @@ test('no line claims sales, scarcity or popularity: only real hearts may say a p
   assert.doesNotMatch(Object.values(STORIES).map(s => s.hook).join(' | '), /best.?sell|selling|only \d|hurry|last chance|trending|viral|everyone|most loved|\d+ (people|customers)|limited|%/i);
 });
 test('a starting price for every piece, the cheapest metal first, worked out with one house cut', () => {
-  assert.equal(prices.currency, 'BWP'); for (const k of ['MARKUP', 'MAKING_MARKUP', 'STONE_MARKUP']) assert.match(read('scripts/value-catalogue.py'), new RegExp(`^${k} = [1-9]`, 'm')); assert.doesNotMatch(['starting-prices', 'starting-price', 'live-price'].map(f => read(`src/lib/${f}.ts`)).join() + read('src/components/PiecePrice.tsx'), /markup|margin/i, 'the cut never reaches the browser');
+  assert.equal(prices.currency, 'BWP'); for (const k of ['MARKUP', 'MAKING_MARKUP', 'STONE_MARKUP']) assert.match(read('scripts/value-catalogue.py'), new RegExp(`^${k} = [1-9]`, 'm')); assert.doesNotMatch(['starting-prices', 'starting-price', 'live-price'].map(f => read(`src/lib/${f}.ts`)).join() + read('src/components/PiecePrice.tsx') + read('src/components/TodaysPrice.tsx'), /markup|margin\b/i, 'the cut never reaches the browser');
   for (const code of Object.keys(STORIES)) { const r = prices.from[code]; assert.ok(r, code); if (r.only) continue; assert.ok(r.silver > 500 && r.silver < r.platinum && r.platinum < r.gold, code); assert.ok(startsFrom(code).price); }
   assert.equal(startsIn('R1', '18k yellow gold'), pula(prices.from.R1.gold)); assert.equal(startsIn('R1', '925 silver, rhodium plated'), pula(prices.from.R1.silver)); assert.equal(startsIn('R1', ''), null); assert.match(startsFrom('R1').metal, /silver/);
   assert.match(read('src/components/PiecePrice.tsx'), /A guide\. AMES confirms your price before you pay anything\./);
@@ -50,4 +50,11 @@ test('the price follows every choice, and is never under what the tile promised'
   }
   const ring = c => priceOf(table('R1'), { metal: '18k yellow gold', cut: 'Round', centre: '1 ct', count: 'One stone', stones: 'Natural diamond', accent: 'Diamond', side: 'Diamond', ...c });
   assert.ok(ring({}) > 3 * ring({ stones: 'Moissanite' })); assert.ok(ring({ centre: '2 ct' }) > 2 * ring({})); assert.ok(ring({ accent: 'Pink diamond' }) > ring({})); assert.ok(ring({ metal: 'Platinum' }) < ring({}));
+});
+test('the price is a button on every tile and page, true to its market day, and never hurries anyone', async () => {
+  const { marketIsFresh } = await import('../src/lib/starting-price.ts'), { MARKET } = await import('../src/lib/starting-prices.ts'), sheet = read('src/components/TodaysPrice.tsx');
+  assert.match(MARKET.day, /^20\d\d-\d\d-\d\d$/); assert.ok(MARKET.gold > MARKET.platinum && MARKET.platinum > MARKET.silver && MARKET.silver > 0);
+  const on = n => new Date(Date.parse(MARKET.day + 'T12:00:00Z') + n * 864e5); assert.ok(marketIsFresh(on(0)) && marketIsFresh(on(5))); assert.ok(!marketIsFresh(on(8)), 'an old market is not called today');
+  assert.match(read('src/components/AccessoryFeed.tsx'), /<PriceBubble code=\{p\.code\}/); assert.match(read('src/components/CustomDesigns.tsx'), /<TodaysPrice code=\{design\.code\} choice=\{choice\} onChoose/); assert.match(read('src/components/EngineBoutiquePanel.tsx'), /<TodaysPrice code=\{piece\.assetId\}/);
+  assert.match(sheet, /A guide\. AMES confirms your price before you pay anything\./); assert.doesNotMatch(sheet.replace(/^\/\/.*$/gm, ''), /hurry|only \d|last chance|was P|ends (in|soon)|line-through/i);
 });

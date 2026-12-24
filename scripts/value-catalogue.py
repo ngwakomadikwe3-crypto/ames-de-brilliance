@@ -14,9 +14,10 @@ own supplier quotes would replace them.
 import itertools, json, math, statistics, sys
 
 # ---- market prices (USD), 24 Dec 2026 ------------------------------------------------------------------
-GOLD_24K_G = 117.4          # spot gold (BullionVault, 24 Dec 2026)
-PLATINUM_G = 44.3           # $1,379/oz (Kitco, 24 Dec 2026)
-SILVER_G = 1.38             # $43.0/oz (SD Bullion, 24 Dec 2026)
+MARKET_DAY = '2026-12-24'   # the close these are taken at; shown to the customer beside the price, so change it with them
+GOLD_24K_G = 117.36         # $3,650.30/oz (JM Bullion, 24 Dec 2026, 17:09 New York)
+PLATINUM_G = 44.81          # $1,393.60/oz (same)
+SILVER_G = 1.394            # $43.35/oz (same)
 USD_BWP = 14.51             # mid-market, 23 Dec 2026
 
 METALS = {   # name: (price per gram of the alloy, density g/cm3, finishing extra $)
@@ -321,7 +322,7 @@ if '--starting' in sys.argv:
             table.setdefault('stones', []).append({'key': k, 'choices': choices, 'axes': [a[0] for a in some], 'add': [o0(o, c) for o in grid(some) for c in choices]})
         json.dump(table, open(os.path.join(arg('--grids'), code + '.json'), 'w'), separators=(',', ':'))
     rows = ''.join(f"  {json.dumps(k)}: {json.dumps(v)},\n" for k, v in out.items())
-    open(arg('--starting'), 'w').write(f"// Made by scripts/value-catalogue.py --starting: do not edit by hand. Pula, before any engraving. (The house's cut stays in that script: this file reaches the customer's browser.)\nexport const CURRENCY = 'BWP', AS_OF = '2026-12-25';\nexport const FROM: Record<string, {{ silver?: number; gold?: number; platinum?: number; only?: number }}> = {{\n{rows}}};\n"); print({k: list(v.values()) for k, v in out.items()}); sys.exit()
+    open(arg('--starting'), 'w').write(f"// Made by scripts/value-catalogue.py --starting: do not edit by hand. Pula, before any engraving. (The house's cut stays in that script: this file reaches the customer's browser.)\nexport const CURRENCY = 'BWP', AS_OF = '2026-12-25';\n/** The metal market the prices rest on: pula for a gram of the pure metal, at that day's close. */\nexport const MARKET = {{ day: '{MARKET_DAY}', gold: {round(GOLD_24K_G * USD_BWP)}, platinum: {round(PLATINUM_G * USD_BWP)}, silver: {round(SILVER_G * USD_BWP)} }};\nexport const FROM: Record<string, {{ silver?: number; gold?: number; platinum?: number; only?: number }}> = {{\n{rows}}};\n"); print({k: list(v.values()) for k, v in out.items()}); sys.exit()
 
 # ---- every combination --------------------------------------------------------------------------------------
 rows, grand_n, grand_v = [], 0, 0.0

@@ -11,6 +11,6 @@ export default function PiecePrice({ code, choice, note = true, size = 22 }: { c
   const live = table?.code === code ? table.t : null;
   return <div className="text-white" data-piece-price={code} aria-live="polite">
     {live ? <span className="block" style={{ fontSize: size, lineHeight: 1.2 }} data-live-price>{priceWords(live, choice)}</span> : <FromPrice code={code} metal={choice.metal} className="text-[17px]" />}
-    {note && <span className="mt-0.5 block text-[13px]">{live ? t('As you have chosen it.') : ''} {t('A guide. AMES confirms your price before you pay anything.')}</span>}
+    {note && <span className="mt-0.5 block text-[13px]">{t('A guide. AMES confirms your price before you pay anything.')}</span>}
   </div>;
 }

@@ -10,6 +10,7 @@ import EngravingField from './EngravingField';
 import { ENGRAVABLE, cleanEngraving, engravingKind, withEngraving, type Engraving } from '../lib/engraving';
 import AccessoryExtras, { useLiveEngraving } from './AccessoryExtras';
 import PiecePrice from './PiecePrice';
+import TodaysPrice from './TodaysPrice';
 import { STORIES } from '../lib/accessory-story';
 import { WishHeart } from './Wishlist';
 import ShareLook from './ShareLook';
@@ -214,6 +215,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
   const live = designLiveUrl(design, choice);   // metal, accents and strap shown on the piece as they are chosen
   // choices about looks that this model cannot show: said plainly beside them, so nobody expects to see them change
   const unseen = activeOptions(design, choice).filter(o => !NOT_A_LOOK.has(o.key) && o.choices.every(c => designLiveUrl(design, { ...choice, [o.key]: c }) === live));
+  const quote = <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, kind)} stone={design.name} subject={design.category === 'accessory' || design.category === 'cufflinks' ? design.name.replace(/^The /, '') : undefined} setting={design.category} cut="" metal={choice.metal ?? ''} />;
   const canTryOn = TRY_ON_ENABLED && !!design.glb && TRY_ON_CATEGORIES.has(design.category);
   const canLiveTryOn = !!design.glb && liveTryOnFor(design.category);   // watches and bracelets: the live camera try-on
   return (
@@ -232,8 +234,8 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
       <div className="ames-piece-info mx-auto w-full shrink-0 px-6 pb-7 pt-4" style={{ maxWidth: 720 }}>
         {/* minimal: the name, the piece and its choices; the summary stays in the data (search, alt text, SAME) */}
         <PieceDetails title={t(design.name)} primary={<>
-        <MakeItYours onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [kind === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
-          <div className="pt-1"><PiecePrice code={design.code} choice={choice} note={false} /></div>
+        <TodaysPrice code={design.code} choice={choice} onChoose={(key, value) => setChoice(v => ({ ...v, [key]: value }))} quote={quote} />
+        <MakeItYours price={<PiecePrice code={design.code} choice={choice} note={false} size={18} />} onDone={() => describeRef.current?.()} summary={[...configurationWords(activeOptions(design, choice).map(o => [o.label, choice[o.key] ?? o.choices[0]])).map(v => t(v)), ...(engraving?.text.trim() ? [kind === 'accessory' ? `${t('Padded leather')} “${engraving.text.trim().toUpperCase()}”` : `${t('Engraved')} “${engraving.text.trim()}”`] : [])].join(' · ')}>
           {wornFirst && engravingBox}
           <div className="space-y-4 pt-4">
             {activeOptions(design, choice).map(o => (
@@ -255,7 +257,6 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
         </>} action={<WishHeart kind="design" code={design.code} name={design.name} image={`/atelier/designs/${design.code}/tile-v5.webp`} setting={design.category} options={configuration} choice={choice} />}>
 
         <PieceVoice code={design.code} choice={choice} speakRef={describeRef} />
-        <div className="mt-4"><PiecePrice code={design.code} choice={choice} /></div>
         {design.convertible && (
           <section className="mt-4 rounded-2xl p-4" style={{ border: '1px solid rgba(238,247,244,0.18)' }} data-convertible={design.code}>
             <h3 style={{ fontFamily: 'var(--font-satoshi)', fontSize: 19, color: '#ffffff' }}>{t('One pair, two looks')}</h3>
@@ -279,7 +280,7 @@ export function DesignDetail({ design, onClose, onAskSame, initialChoice, initia
             </div>}
 
 
-        <SampleQuote key={configuration} configuration={withEngraving(configuration, engraving, kind)} stone={design.name} subject={design.category === 'accessory' || design.category === 'cufflinks' ? design.name.replace(/^The /, '') : undefined} setting={design.category} cut="" metal={choice.metal ?? ''} />
+        {quote}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <ShareLook stage={stage} name={t(design.name)} configuration={configuration} link={() => wishLink(location.origin, { kind: 'design', code: design.code, choice })} />
           {!STORIES[design.code] && <DropHint name={t(design.name)} configuration={configuration} link={sharedLink} />}

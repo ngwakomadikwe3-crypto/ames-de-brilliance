@@ -1,7 +1,9 @@
 // The least each piece can cost, in the metal asked for (the owner, 24 Dec 2026: "starting prices for now according to
 // market prices and our cut"). Worked out by scripts/value-catalogue.py from metal, stones, making and the house's cut;
 // a guide: the quote gives the price that counts. A page's "from" is always a piece the customer can really choose.
-import { FROM } from './starting-prices';
+import { FROM, MARKET } from './starting-prices';
+/** Whether the metal market behind the prices is recent enough to be called today's: under a week old. */
+export const marketIsFresh = (now: Date) => { const days = (now.getTime() - Date.parse(MARKET.day + 'T00:00:00Z')) / 864e5; return days >= -1 && days < 7; };
 export const pula = (n: number) => `P\u00a0${n.toLocaleString('en-US')}`;   // as the engraving fee and the quotes write it
 /** The cheapest way to own the piece. */
 export function startsFrom(code: string): { price: string; metal: string } | null {

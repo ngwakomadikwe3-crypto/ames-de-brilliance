@@ -9,7 +9,7 @@ import {useAtelierLanguage} from './AtelierLanguage';
 const bubble = {background: '#ffffff', color: '#0c3b2e'};
 const noop = () => () => {};
 
-export default function MakeItYours({summary, children, onOpen, onDone, open: controlled, onOpenChange}: {summary: string; children: ReactNode; onOpen?: () => void;
+export default function MakeItYours({summary, price, children, onOpen, onDone, open: controlled, onOpenChange}: {summary: string; /** the price as chosen, kept in sight while choosing */ price?: ReactNode; children: ReactNode; onOpen?: () => void;
   /** optional: runs inside the Done tap itself (not on Escape), so a voice may start there — phones only allow sound from a tap */
   onDone?: () => void;
   /** optional: open the sheet from elsewhere on the page (e.g. tapping a piece of a collection) */
@@ -36,8 +36,9 @@ export default function MakeItYours({summary, children, onOpen, onDone, open: co
     {inBrowser && createPortal(
       <div hidden={!open} className="fixed inset-x-0 bottom-0 z-[70]" data-make-it-yours-sheet>
         <div role="dialog" aria-label={t('Make it yours')} className="ames-silk-sheet mx-auto w-full overflow-y-auto rounded-t-3xl px-6 pb-8 pt-4 text-white shadow-2xl backdrop-blur" style={{maxWidth: 620, maxHeight: '48dvh'}}>
-          <div className="ames-silk-sheet sticky top-0 z-10 -mx-6 mb-1 flex items-center justify-between px-6 pb-2">
+          <div className="ames-silk-sheet sticky -top-4 z-10 -mx-6 -mt-4 mb-1 flex items-center justify-between gap-3 px-6 pb-2 pt-4">
             <p style={{fontFamily: 'var(--font-satoshi)', fontSize: 18}}>{t('Make it yours')}</p>
+            {price && <span className="ml-auto">{price}</span>}
             <button type="button" onClick={() => { setOpen(false); onDone?.(); }} className="min-h-11 rounded-full px-5 text-sm font-medium" style={bubble} data-make-it-yours-done>{t('Done')}</button>
           </div>
           {children}

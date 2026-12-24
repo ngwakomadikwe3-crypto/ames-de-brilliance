@@ -1201,6 +1201,8 @@ html[data-silk]:not([data-silk=emerald]) header:has(.house-navigation){backgroun
 .ames-app-shell :is([data-design-detail], [data-collection]) > .ames-piece-info { margin-top: -14px; }
 /* the page-turn corner sits at the right edge just above the category bar: the Make it yours line keeps clear of it */
 .ames-app-shell [data-piece-primary], .ames-app-shell [data-collection] .ames-piece-info [data-choice-summary] { padding-right: 44px; }
+/* the worn photograph is centred on the page, not on the column that leaves room for the side arrow */
+.ames-app-shell [data-piece-primary] > [data-accessory-extras] { margin-right: -44px; padding-right: 0; }
 /* the studio frames a piece a little above the stage's centre: the name rises into the space left under it */
 .ames-app-shell [data-gem-detail] > .ames-piece-info { margin-top: -84px; }
 /* a phone held upright: a ring or bracelet is as wide as the screen, so the stage is about as tall as it is wide */
@@ -1420,3 +1422,8 @@ html[data-silk] body:not(:has(.ames-app-shell)) .border-border{border-color:colo
   background-color: rgba(0,0,0,.18); border-color: rgba(255,255,255,.3); box-shadow: none;
 }
 .ames-app-shell:not([data-silk=white]) [data-stone-quiz] button { box-shadow: none; }
+
+/* the price button (25 Dec 2026): one soft light crosses it as it arrives, then it is still */
+.ames-price-button::after { content: ''; position: absolute; inset: 0; transform: translateX(-110%); background: linear-gradient(105deg, transparent 35%, rgba(12, 59, 46, .13) 50%, transparent 65%); animation: ames-price-light 1.5s ease-out .9s 2; pointer-events: none; }
+@keyframes ames-price-light { to { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .ames-price-button::after { animation: none; } }

@@ -3,6 +3,7 @@
 // why and from how much, in the customer's own metal, and on Accessories with their initials; kept on this device.
 // The piece most people have hearted leads its section.
 import { useId, type ReactNode } from 'react';
+import { PriceBubble } from './TodaysPrice';
 import { useAtelierLanguage } from './AtelierLanguage';
 import { WishHeart } from './Wishlist';
 import { STORIES, TONES, toneOf, wornPhoto, type Tone } from '../lib/accessory-story';
@@ -100,9 +101,9 @@ function WornTile({ piece: p, taste, eager, hero, shelf }: { piece: Worn; taste:
       {hero && hero.loved > 0 && <span className="block text-[14px] text-white" data-most-loved={hero.loved}>{t('Most loved')} · {hero.loved} {t('hearts')}</span>}
       <span className="block" style={{ fontFamily: 'var(--font-satoshi)', fontSize: hero ? 28 : 22, lineHeight: 1.25, color: '#ffffff' }}>{t(p.name)}</span>
       <span className="mt-0.5 block text-[14px] text-white">{t(STORIES[p.code]?.hook ?? '')}</span>
-      <FromPrice code={p.code} metal={p.metal} className="mt-1 text-[14px]" />
       {hero && <span className="mt-3 inline-flex min-h-11 items-center rounded-full px-6 text-[14px] font-medium shadow-lg" style={{ background: '#ffffff', color: '#0c3b2e' }}>{t('Make it yours')}</span>}
     </button>
+    <PriceBubble code={p.code} metal={p.metal} onOpen={p.open} />
     <span className="absolute right-3 top-3 z-10">{p.heart}</span>
   </div>;
 }

@@ -295,7 +295,7 @@ def tweezers(code):
     ms = [o for o in bpy.data.objects if o not in before and o.type == 'MESH' and len(o.data.vertices)]; P = cloud(ms); c = (P.min(0) + P.max(0)) / 2; size = np.ptp(P, 0); T = Matrix.Scale(min(9.0 / float(np.sort(size)[1]), 12.2 / float(size.max())), 4) @ Matrix.Translation(-Vector(c.tolist()))
     T = Matrix.Rotation(rad(90), 4, 'X') @ T                   # table (up in the model) to the camera
     for o in ms: o.data = o.data.copy(); o.data.transform(T @ o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4); o.data.update()
-    P = cloud(ms); e = float(np.sort(np.ptp(P, 0))[0]); pbr = mat.get('pbrMetallicRoughness', {}); col = pbr.get('baseColorFactor', [1, 1, 1, 1])[:3]; ext = mat.get('extensions', {}); own = {'stone-amber': ([.95, .46, .06], 1.54), 'stone-padparadscha-sapphire': ([.96, .40, .27], 1.765), 'stone-rubellite-tourmaline': ([.74, .035, .19], 1.63)}.get(code); ior = own[1] if own else ext.get('KHR_materials_ior', {}).get('ior', 1.6); col = own[0] if own else col; clear = ext.get('KHR_materials_transmission', {}).get('transmissionFactor', 0) > .5 or code in ('stone-padparadscha-sapphire', 'stone-rubellite-tourmaline', 'stone-amber')
+    P = cloud(ms); e = float(np.sort(np.ptp(P, 0))[0]); pbr = mat.get('pbrMetallicRoughness', {}); col = pbr.get('baseColorFactor', [1, 1, 1, 1])[:3]; ext = mat.get('extensions', {}); own = {'stone-amber': ([.80, .20, .008], 1.54), 'stone-padparadscha-sapphire': ([.96, .40, .27], 1.765), 'stone-rubellite-tourmaline': ([.74, .035, .19], 1.63)}.get(code); ior = own[1] if own else ext.get('KHR_materials_ior', {}).get('ior', 1.6); col = own[0] if own else col; clear = ext.get('KHR_materials_transmission', {}).get('transmissionFactor', 0) > .5 or code in ('stone-padparadscha-sapphire', 'stone-rubellite-tourmaline', 'stone-amber')
     if code in studio.MINERALS: m = studio.mineral(code)
     elif code == 'stone-black-diamond': m, nt, b = studio.material('black diamond'); b.inputs['Base Color'].default_value = (.004, .004, .005, 1); b.inputs['Roughness'].default_value = .015; b.inputs['IOR'].default_value = 2.417
     elif code in studio.STONES: m = studio.stone(code, e)
@@ -305,6 +305,7 @@ def tweezers(code):
         rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .42, .58; rp.color_ramp.elements[0].color = (*[1 - q / top for q in k0], 1); rp.color_ramp.elements[1].color = (*[1 - q / top for q in k], 1); nt.links.new(rp.outputs[0], v.inputs['Color'])
     elif clear: m = studio.stone(None, e, (ior, .044 if 'diamond' in code else .057 if 'demantoid' in code else .028 if 'garnet' in code else .015, None if min(col) > .85 else [min(.97, max(.012, q ** .8)) for q in col]))
     else: m = None
+    if code == 'stone-amber': next(x for x in m.node_tree.nodes if x.type == 'VOLUME_ABSORPTION').inputs['Density'].default_value *= 2.6      # a smooth pebble passes the light straight through: its honey needs a deeper body than a cut stone
     for o in ms:
         for sl in o.material_slots:
             m0 = sl.material; sl.link = 'OBJECT'; sl.material = m or m0; b = m0.node_tree.nodes.get('Principled BSDF') if not m and m0 and m0.node_tree else None
