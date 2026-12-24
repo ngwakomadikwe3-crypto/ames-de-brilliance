@@ -50,3 +50,8 @@ test('the stage and the living metal are laid in on every build, after the stone
   assert.match(shade, /AMES_DEPTH/); assert.match(shade, /vAmesAt/); assert.match(studio, /amesStageNecklace/); assert.match(studio, /amesWhole\(root,bounds/);
   assert.match(readFileSync('src/components/EngineJewelryViewer.tsx', 'utf8'), /amesStageNecklace/);
 });
+
+test('every build starts from a clean engine, so a kept node_modules never holds an older look', () => {
+  const p = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
+  for (const k of ['predev', 'prebuild']) assert.ok(p[k].startsWith('node scripts/restore-engine.mjs && '), k);
+});
