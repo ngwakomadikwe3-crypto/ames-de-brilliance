@@ -26,7 +26,7 @@ test('a new metal on a still piece is drawn: materials count as a change, patche
   assert.ok(read('node_modules/ames-engine/src/engine/renderer/StudioBloom.tsx').includes('amesLook'));
 });
 test('no diamonds on the dial, cleared last in every build', () => {
-  for (const k of ['predev', 'prebuild']) assert.ok(pkg.scripts[k].endsWith('scripts/iced-watch/clear-dial.mjs'), k);
+  for (const k of ['predev', 'prebuild']) assert.ok(pkg.scripts[k].replace(' && node scripts/verify-look.mjs', '').endsWith('scripts/iced-watch/clear-dial.mjs'), k)   /* the check of the finished look follows it */;
   for (const s of ['square', 'slim', 'round', 'pink-yellow']) { const f = `public/ames-engine/ames-iced-watch/web/watch-${s}.glb`; if (!existsSync(f)) continue;
     const b = readFileSync(f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); assert.ok(!j.nodes.some(n => /^Dial diamond/.test(n.name ?? '')), s); }
 });
