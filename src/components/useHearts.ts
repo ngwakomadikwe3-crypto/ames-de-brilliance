@@ -13,15 +13,9 @@ export function useHearts(): Hearts {
   return useSyncExternalStore(f => { heard.add(f); return () => heard.delete(f); }, () => hearts, () => NONE);
 }
 
-// Gemstones have hearts too (they are not things to order, so they are not on the wishlist).
-const GEMS = 'ames-gem-hearts', EMPTY: string[] = []; let raw: string | null = null, gems: string[] = EMPTY; const gemHeard = new Set<() => void>();
-const readGems = () => { let now: string | null = null; try { now = localStorage.getItem(GEMS); } catch {} if (now !== raw) { raw = now; try { gems = cleanHearts(JSON.parse(now ?? '[]')); } catch { gems = EMPTY; } } return gems; };
-export const useGemHearts = () => useSyncExternalStore(f => { gemHeard.add(f); return () => gemHeard.delete(f); }, readGems, () => EMPTY);
-export function toggleGem(id: string) { const list = readGems(); try { localStorage.setItem(GEMS, JSON.stringify(list.includes(id) ? list.filter(x => x !== id) : [...list, id])); } catch {} gemHeard.forEach(f => f()); }
-
 /** Once, near the top of the app: sends this device's hearts when they differ from the last sent. */
 export function useSendHearts() {
-  const list = useWishlist(), stones = useGemHearts(), key = JSON.stringify(cleanHearts([...list.map(w => w.code), ...stones]));
+  const list = useWishlist(), key = JSON.stringify(cleanHearts(list.map(w => w.code)));
   useEffect(() => {
     let sent: string | null = null; try { sent = localStorage.getItem('ames-hearts-sent'); } catch { return; }
     if (key === (sent ?? '[]')) return;

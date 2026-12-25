@@ -177,6 +177,9 @@ def ring(cm3, making, centre=None, sides=(), shoulders_key=None):
         vol = cm3(o) if callable(cm3) else cm3
         return retail(o['Metal'], vol, making, setting, s)
     return price
+def more_centres(o, ct, n, each):
+    """Centre stones beyond the one ring() counts, with the house's cut and their setting (25 Dec 2026: they were going at cost)."""
+    return STONE_MARKUP * stone(o['Centre stone'], ct, n, stone_or(o['Centre stone'], o['Stones'])) + MAKING_MARKUP * each * n
 SIZE5 = ['0.5 ct', '0.75 ct', '1 ct', '1.5 ct', '2 ct']
 STN = [('Stones', ['Moissanite', 'Natural diamond'])]
 design('R1', 'The Solitaire', [('Metal', M), ('Centre cut', ['Round', 'Oval', 'Cushion', 'Princess', 'Emerald']), ('Centre size', list(CT)),
@@ -218,7 +221,7 @@ design('N3', 'The Horizon Necklace', [('Metal', M), ('Length', ['45 cm', '42 cm'
        ring(lambda o: (42.0 + (int(o['Length'][:2]) - 45) * .75) / 15.5, 650, lambda o: 2.1, [(1.6, 2), (1.1, 2), (.7, 2), (.45, 2), (.27, 2)]))
 design('B3', 'The River Cuff', [('Metal', M)] + STN + TWO, ring(56.89 / 15.5, 420, lambda o: .62, [(.5, 4), (.3, 6), (.1, 8)]), free=8)
 design('E4', 'The Graduated Hoops', [('Metal', M)] + STN + TWO, ring(2 * 10.26 / 15.5, 320, lambda o: .42, [(.16, 22)]))
-design('E5', 'The Long Drop', [('Metal', M)] + STN + TWO, lambda o: ring(2 * 3.82 / 15.5, 260, lambda o: 2.3, [(.35, 2), (.08, 2)])(o) + stone(o['Centre stone'], 2.3, 1, stone_or(o['Centre stone'], o['Stones'])), free=2)   # a pair: two centre stones
+design('E5', 'The Long Drop', [('Metal', M)] + STN + TWO, lambda o: ring(2 * 3.82 / 15.5, 260, lambda o: 2.3, [(.35, 2), (.08, 2)])(o) + more_centres(o, 2.3, 1, SET_CENTRE), free=2)   # a pair: two centre stones
 
 # more watches, bracelets, necklaces and accessories (19 Dec 2026): weights from moderns-report.json and create_house_lines.py
 STRAP = ('Strap', ['Iced bracelet', 'Leather strap']); ACC = ('Accent stones', ['None'] + STONES)
@@ -277,7 +280,7 @@ for code, name, grams, make, n, mm, colour, extra in (
         ('S10', 'The Marula Drops', 4.21 * 2, 160, 12, 2.6, 'Stones', 0), ('S11', 'The Family Tree', 18.84, 170, 5, 2.4, 'Stones', .3), ('S12', 'The Marula Blossom Brooch', 23.94, 200, 6, 3.0, 'Stones', 0), ('S13', 'The Jubilee Ring', 8.47, 120, 7, 2.6, 'Stones', 0),
         ('S14', 'The Cross', 7.28, 90, 1, 3.0, 'Stone', .3), ('S15', 'The Crest Lapel Pin', 7.32, 110, 3, 2.3, 'Stones', 0), ('S16', 'The Milestone Band', 13.31, 120, 3, 2.0, 'Stones', 0), ('S17', 'The Initial Cufflinks', 9.58 * 2, 150, 2, 2.4, 'Stone', 0)):
     design(code, name, [('Metal', M)] + STN + [('Colour', STONES)], small(G18(grams), make, n, CTMM(mm), 'Colour', 'Stones', extra))
-design('A6', 'The Monogram Cufflinks', [('Metal', M)] + STN + TWO, lambda o: ring(9.72 * 2 / 15.5, 200, None, [(CTMM(1.8), 4), (CTMM(1.5), 4)])(o) + stone(o['Centre stone'], CTMM(2.1), 2, stone_or(o['Centre stone'], o['Stones'])))
+design('A6', 'The Monogram Cufflinks', [('Metal', M)] + STN + TWO, lambda o: ring(9.72 * 2 / 15.5, 200, None, [(CTMM(1.8), 4), (CTMM(1.5), 4)])(o) + more_centres(o, CTMM(2.1), 2, SET_MELEE))
 for code, name, metal_cm3, small_ in (('K17', 'The First Watch', 22.0, 0), ('S18', 'The Easy-Read Watch', 22.5, 0)):
     design(code, name, [('Metal', M), ('Case', ['36 mm']), STRAP] + STN, lambda o, v=metal_cm3: retail(o['Metal'], v if o['Strap'] == 'Iced bracelet' else 10, 400, SET_MELEE * (60 if o['Strap'] == 'Iced bracelet' else 1), stone('Diamond', .06, 60 if o['Strap'] == 'Iced bracelet' else 1, o['Stones']), 650 + (0 if o['Strap'] == 'Iced bracelet' else 120)))
 

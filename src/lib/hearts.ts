@@ -4,7 +4,7 @@
 export const LOVED_AT = 5;                 // hearts from this many devices before the page says "Most loved"
 export type Hearts = Record<string, number>;
 const CODE = /^(?:[A-Z]\d{1,2}|[a-z][a-z0-9-]{3,60})$/;
-/** What a device may send: piece codes and gemstones, each once. */
+/** What a device may send: piece codes, each once. */
 export const cleanHearts = (list: unknown): string[] => Array.isArray(list) ? [...new Set(list.filter((c): c is string => typeof c === 'string' && CODE.test(c)))].sort().slice(0, 120) : [];
 export function countHearts(devices: string[][]): Hearts {
   const out: Hearts = {}; for (const d of devices) for (const c of new Set(d)) out[c] = (out[c] ?? 0) + 1; return out;

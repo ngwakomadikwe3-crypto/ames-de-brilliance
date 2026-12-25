@@ -1085,10 +1085,6 @@ body:has(.ames-account-shell) > footer { display: none; }
 .ames-app-shell [data-catalogue-panel] button.ames-stone-option { display:grid; justify-items:center; align-content:end; padding:.25rem; background:transparent; border:0; border-bottom:1px solid rgb(255 255 255 / .18); border-radius:0; box-shadow:none; font-family:var(--font-satoshi); }
 .ames-stone-option img { width:100%; height:clamp(104px,16dvh,150px); object-fit:contain; padding:6px; }   /* the stones are the page: large and bright (19 Dec 2026) */
 .ames-stone-option span { padding-bottom:.35rem; font-size:.9rem; }
-/* the gemstones photographed in the tweezers (24 Dec 2026): the picture is the tile */
-.ames-app-shell [data-catalogue-panel] button.ames-stone-option[data-gem-photo] { width:100%; padding:0; border:0; align-content:start; }
-.ames-stone-option[data-gem-photo] img { height:auto; aspect-ratio:4/5; object-fit:cover; padding:0; border-radius:18px; background:rgba(0,0,0,.22); }
-.ames-stone-option[data-gem-photo] span { padding:.5rem 0 0; }
 
 .ames-object-display[data-model-source*="watch"] [data-bracelet-measure] {
   left: auto;

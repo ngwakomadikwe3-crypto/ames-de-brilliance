@@ -16,5 +16,5 @@ export function priceOf(t: PriceTable, choice: Record<string, string>): number {
   return tidy(sum);
 }
 const held = new Map<string, Promise<PriceTable | null>>();
-export const priceTable = (code: string) => { let p = held.get(code); if (!p) { p = fetch(`/atelier/prices/${code}.json?v=20261225b`).then(r => (r.ok ? (r.json() as Promise<PriceTable>) : null)).catch(() => null); held.set(code, p); } return p; };
+export const priceTable = (code: string) => { let p = held.get(code); if (!p) { p = fetch(`/atelier/prices/${code}.json?v=20261225c`).then(r => (r.ok ? (r.json() as Promise<PriceTable>) : null)).catch(() => null); held.set(code, p); } return p; };
 export const priceWords = (t: PriceTable, choice: Record<string, string>) => pula(priceOf(t, choice));

@@ -1,12 +1,12 @@
 // node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-worn-boutique.mjs
-// Every section of the Boutique, and the gemstones, photographed (24 Dec 2026), with starting prices and a hero chosen by hearts.
+// Every section of the Boutique, photographed (24 Dec 2026), with starting prices and a hero chosen by hearts.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync, statSync } from 'node:fs';
 import { CUSTOM_DESIGNS, defaultChoice } from '../src/lib/custom-designs.ts';
-import { PHOTO_STONE, STORIES, TONES, gemPhoto, wornPhoto } from '../src/lib/accessory-story.ts';
+import { PHOTO_STONE, STORIES, TONES, wornPhoto } from '../src/lib/accessory-story.ts';
 import { pula, startsFrom, startsIn } from '../src/lib/starting-price.ts';
 import { LOVED_AT, cleanHearts, countHearts, heroOf } from '../src/lib/hearts.ts';
 import { CURRENCY, FROM } from '../src/lib/starting-prices.ts';
-const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), prices = { from: FROM, currency: CURRENCY }, gems = [...JSON.parse(read('src/lib/house-gemstones.json')).map(g => g.id), ...[...read('src/lib/gem-gallery-list.ts').matchAll(/id: '(stone-[a-z-]+)'/g)].map(m => m[1])];
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), prices = { from: FROM, currency: CURRENCY };
 test('every piece in the shop is photographed worn, in yellow, rose and white', () => {
   for (const d of [...CUSTOM_DESIGNS, ...['demo-pave-solitaire', 'ames-iced-watch', 'ames-pear-drop-earrings', 'ames-pear-fringe-necklace', 'ames-tennis-bracelet'].map(code => ({ code, name: '' }))]) {
     const s = STORIES[d.code]; assert.ok(s, d.code); assert.ok(s.hook.length <= 48, `${d.code}: one short line`); assert.ok(s.worn.includes(d.name.replace(/^The /, '')), d.code);
@@ -14,7 +14,7 @@ test('every piece in the shop is photographed worn, in yellow, rose and white', 
   }
 });
 test('the photograph shows the stone the piece opens with', () => { for (const d of CUSTOM_DESIGNS) { const c = defaultChoice(d), stone = c.accent ?? c.colour; assert.equal(PHOTO_STONE[d.code] ?? 'Diamond', !stone || stone === 'None' ? 'Diamond' : stone, d.code); } });
-test('every gemstone is photographed', () => { for (const g of gems) { const f = 'public' + gemPhoto(g); assert.ok(existsSync(f), f); assert.ok(statSync(f).size < 260_000, f); } });
+test('Gemstones keeps its own stones: no photographs, hearts or hero there (the owner, 25 Dec 2026)', () => { assert.doesNotMatch(read('src/components/EngineCataloguePanel.tsx'), /atelier\/worn|useHearts|heroOf|data-hero/); });
 test('no line claims sales, scarcity or popularity: only real hearts may say a piece is loved', () => {
   assert.doesNotMatch(Object.values(STORIES).map(s => s.hook).join(' | '), /best.?sell|selling|only \d|hurry|last chance|trending|viral|everyone|most loved|\d+ (people|customers)|limited|%/i);
 });
@@ -57,4 +57,7 @@ test('the price is a button on every tile and page, true to its market day, and 
   const on = n => new Date(Date.parse(MARKET.day + 'T12:00:00Z') + n * 864e5); assert.ok(marketIsFresh(on(0)) && marketIsFresh(on(5))); assert.ok(!marketIsFresh(on(8)), 'an old market is not called today');
   assert.match(read('src/components/AccessoryFeed.tsx'), /<PriceBubble code=\{p\.code\}/); assert.match(read('src/components/CustomDesigns.tsx'), /<TodaysPrice code=\{design\.code\} choice=\{choice\} onChoose/); assert.match(read('src/components/EngineBoutiquePanel.tsx'), /<TodaysPrice code=\{piece\.assetId\}/);
   assert.match(sheet, /A guide\. AMES confirms your price before you pay anything\./); assert.doesNotMatch(sheet.replace(/^\/\/.*$/gm, ''), /hurry|only \d|last chance|was P|ends (in|soon)|line-through/i);
+});
+test('every stone in every design carries the house cut: no stone is added to a price by itself', () => {
+  const py = read('scripts/value-catalogue.py'), designs = py.slice(py.indexOf('SIZE5 = '), py.indexOf("if '--starting' in sys.argv")); assert.doesNotMatch(designs, /\)\(o\) \+ stone\(/); assert.equal((designs.match(/\+ more_centres\(o, /g) ?? []).length, 2);
 });

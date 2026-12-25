@@ -106,6 +106,4 @@ export const STORIES: Record<string, AccessoryStory> = {
 export const PHOTO_STONE: Record<string, string> = { A3: 'Sapphire', A5: 'Sapphire', S17: 'Sapphire', S15: 'Ruby', A1: 'Cognac', A6: 'Emerald',
   R2: 'Sapphire', R6: 'Emerald', R10: 'Morganite', R12: 'Sapphire', R13: 'Pink sapphire', B5: 'Emerald', B7: 'Tanzanite', W4: 'Sapphire', W5: 'Emerald', N3: 'Emerald', N5: 'Aquamarine', N6: 'Pink sapphire', E5: 'Aquamarine',
   K11: 'Pink sapphire', K12: 'Pink sapphire', K13: 'Sapphire', K16: 'Sapphire', S11: 'Emerald' };
-/** Each gemstone, in the tweezers. */
-export const gemPhoto = (id: string) => `/atelier/worn/${id}.webp`;
 export const wornPhoto = (code: string, metal?: string) => (STORIES[code] ? `/atelier/worn/${code}-${code === 'A1' ? 'gold' : toneOf(metal)}.webp` : null);
