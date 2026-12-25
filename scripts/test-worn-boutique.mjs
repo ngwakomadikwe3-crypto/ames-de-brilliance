@@ -61,3 +61,10 @@ test('the price is a button on every tile and page, true to its market day, and 
 test('every stone in every design carries the house cut: no stone is added to a price by itself', () => {
   const py = read('scripts/value-catalogue.py'), designs = py.slice(py.indexOf('SIZE5 = '), py.indexOf("if '--starting' in sys.argv")); assert.doesNotMatch(designs, /\)\(o\) \+ stone\(/); assert.equal((designs.match(/\+ more_centres\(o, /g) ?? []).length, 2);
 });
+test('a gold watch is priced at a real watch\'s weight, and its case size and pavé dial change the price', async () => {
+  const { priceOf } = await import('../src/lib/live-price.ts'), table = c => JSON.parse(read(`public/atelier/prices/${c}.json`)), py = read('scripts/value-catalogue.py'), at = (c, o) => priceOf(table(c), { ...defaultChoice(CUSTOM_DESIGNS.find(d => d.code === c)), metal: '18k yellow gold', ...o });
+  assert.match(py, /^HEAD_G, BRACELET_G, BUCKLE_G = 55, 125, 5$/m); const pulaAGram = 117.36 * .75 * 1.1 * 14.51 * 2.4;
+  for (const d of CUSTOM_DESIGNS.filter(x => x.category === 'watch')) { const sizes = d.options.find(o => o.key === 'case').choices, by = [...sizes].sort((a, b) => parseInt(a) - parseInt(b)).map(s => at(d.code, { case: s, stones: 'Moissanite', strap: 'Leather strap' })); assert.ok(by.every((p, i) => !i || p > by[i - 1]), `${d.code}: a larger case costs more`);
+    const silver = at(d.code, { metal: '925 silver, rhodium plated', strap: 'Leather strap' }), gold = at(d.code, { strap: 'Leather strap' }); assert.ok((gold - silver) / pulaAGram < 95, `${d.code}: no more gold on leather than a real watch holds`); }
+  assert.ok(at('W1', { dial: 'Pavé' }) > at('W1', { dial: 'White lacquer' }));
+});

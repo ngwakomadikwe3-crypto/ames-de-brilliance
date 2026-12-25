@@ -99,10 +99,21 @@ CT = {'0.5 ct': .5, '0.75 ct': .75, '1 ct': 1, '1.5 ct': 1.5, '2 ct': 2, '3 ct':
 FANCY_SHAPE = {'Round': 1.0, 'Oval': .92, 'Pear': .9, 'Cushion': .85, 'Princess': .85, 'Emerald': .8}
 
 # watches: case, movement, dial and strap parts on top of the case and bracelet metal
-def watch(cm3_iced, cm3_strap, total_ct_iced, total_ct_strap, each_ct, case_scale):
+# What a solid watch of each size weighs (25 Dec 2026: the models' own volumes gave 300-350 g and 155 g on leather, about twice a real
+# watch). The yardstick is a Rolex Day-Date 40: 4 1/3 oz of pure gold = 180 g of 18k, 55 g in the head and 125 g in the bracelet
+# (Luxury Bazaar's breakdown; dealers weigh the whole watch at 200-210 g). A man's gold watch on leather holds 40-60 g. The head
+# goes with the face's area, the bracelet with its width. A workshop's own weights replace these.
+HEAD_G, BRACELET_G, BUCKLE_G = 55, 125, 5
+def gold_g(size, bracelet):
+    """Grams of 18k for a case of (width, height, shape) in mm; an oval counts as round."""
+    w, h, shape = size
+    head = HEAD_G * (w * h * (math.pi / 4 if shape == 'round' else .93 if shape == 'cushion' else 1)) / (math.pi / 4 * 40 * 40)
+    return head + (BRACELET_G * w / 40 if bracelet else BUCKLE_G)
+
+def watch(sizes, total_ct_iced, total_ct_strap, each_ct, case_scale):
     def price(o):
         iced = o['Strap'] == 'Iced bracelet'
-        cm3 = (cm3_iced if iced else cm3_strap) * case_scale[o['Case']]
+        cm3 = gold_g(sizes[o['Case']], iced) / 15.5
         ct = (total_ct_iced if iced else total_ct_strap) * case_scale[o['Case']] + (1.5 if 'Pavé' in o.get('Dial', '') else 0)
         n = ct / each_ct
         accent_share = 0 if o['Accent stones'] == 'None' else .25
@@ -111,12 +122,12 @@ def watch(cm3_iced, cm3_strap, total_ct_iced, total_ct_strap, each_ct, case_scal
         return retail(o['Metal'], cm3, 400, SET_MELEE * n, s, parts)
     return price
 
-design('W1', 'The Classic Pavé', [('Metal', M), ('Case', ['40 mm', '42 mm', '44 mm']), ('Dial', ['White lacquer, Roman numerals', 'White lacquer, baguette markers', 'Pavé, Roman numerals']),
+design('W1', 'The Classic Pavé', [('Metal', M), ('Case', ['40 mm', '42 mm', '44 mm']), ('Dial', ['White lacquer', 'Pavé']),
        ('Strap', ['Iced bracelet', 'Leather strap']), ('Stones', ['Moissanite', 'Natural diamond']), ('Accent stones', ['None'] + STONES)],
-       watch(23.6, 10.5, 18, 6, .22, {'40 mm': .92, '42 mm': 1, '44 mm': 1.08}), free=8)
+       watch({f'{d} mm': (d, d, 'round') for d in (40, 42, 44)}, 18, 6, .22, {'40 mm': .92, '42 mm': 1, '44 mm': 1.08}), free=8)
 design('W2', 'The Square Boutique', [('Metal', M), ('Case', ['34 mm', '38 mm']), ('Frame', ['Braided pavé', 'Plain pavé']), ('Strap', ['Iced bracelet', 'Leather strap']),
        ('Stones', ['Moissanite', 'Natural diamond']), ('Accent stones', ['None'] + STONES)],
-       watch(21.8, 9.5, 7, 3, .11, {'34 mm': .9, '38 mm': 1.05}), free=8)
+       watch({f'{d} mm': (d, d, 'square') for d in (34, 38)}, 7, 3, .11, {'34 mm': .9, '38 mm': 1.05}), free=8)
 
 def accents(o, total_ct, each_ct):
     n = total_ct / each_ct; share = 0 if o['Accent stones'] == 'None' else .25
@@ -225,8 +236,8 @@ design('E5', 'The Long Drop', [('Metal', M)] + STN + TWO, lambda o: ring(2 * 3.8
 
 # more watches, bracelets, necklaces and accessories (19 Dec 2026): weights from moderns-report.json and create_house_lines.py
 STRAP = ('Strap', ['Iced bracelet', 'Leather strap']); ACC = ('Accent stones', ['None'] + STONES)
-for code, name, cases, ct in (('W3', 'The Oval', ['36 × 44 mm', '32 × 39 mm'], 17), ('W4', 'The Emerald Cushion', ['36 mm', '40 mm'], 19), ('W5', 'The Deco', ['36 × 49 mm', '30 × 41 mm'], 16), ('W6', 'The Snow', ['36 mm', '40 mm'], 14)):
-    design(code, name, [('Metal', M), ('Case', cases), STRAP] + STN + [ACC], watch(22.5, 10, ct, ct - 11, .12, dict(zip(cases, (1, .85 if '×' in cases[0] else 1.1)))), free=8)
+for code, name, cases, ct, shape in (('W3', 'The Oval', ['36 × 44 mm', '32 × 39 mm'], 17, 'round'), ('W4', 'The Emerald Cushion', ['36 mm', '40 mm'], 19, 'cushion'), ('W5', 'The Deco', ['36 × 49 mm', '30 × 41 mm'], 16, 'square'), ('W6', 'The Snow', ['36 mm', '40 mm'], 14, 'round')):
+    design(code, name, [('Metal', M), ('Case', cases), STRAP] + STN + [ACC], watch({c: (*[int(x) for x in (c[:-3].split(' × ') * 2)[:2]], shape) for c in cases}, ct, ct - 11, .12, dict(zip(cases, (1, .85 if '×' in cases[0] else 1.1)))), free=8)
 for code, name, grams, make, centre, sides, free in (
         ('B4', 'The Collar Line', 23.3, 420, .5, [(.5, 24)], 5), ('B5', 'The Toi et Moi Bangle', 26.15, 260, 1.8, [(.9, 1)], 4), ('B6', 'The Horizon Bangle', 36.19, 480, 1.0, [(.7, 4), (.35, 4), (.2, 4)], 4),
         ('B7', 'The Oval Stations', 25.4, 380, 2.4, [(1.6, 2), (1.0, 2)], 5), ('N4', 'The Golden Rivière', 35.3, 650, 1.4, [(1.1, 6), (.6, 10), (.2, 14)], 3), ('N5', 'The Lariat', 18.2, 360, 2.3, [(1.6, 1), (.3, 1), (.15, 1)], 4),
@@ -281,14 +292,14 @@ for code, name, grams, make, n, mm, colour, extra in (
         ('S14', 'The Cross', 7.28, 90, 1, 3.0, 'Stone', .3), ('S15', 'The Crest Lapel Pin', 7.32, 110, 3, 2.3, 'Stones', 0), ('S16', 'The Milestone Band', 13.31, 120, 3, 2.0, 'Stones', 0), ('S17', 'The Initial Cufflinks', 9.58 * 2, 150, 2, 2.4, 'Stone', 0)):
     design(code, name, [('Metal', M)] + STN + [('Colour', STONES)], small(G18(grams), make, n, CTMM(mm), 'Colour', 'Stones', extra))
 design('A6', 'The Monogram Cufflinks', [('Metal', M)] + STN + TWO, lambda o: ring(9.72 * 2 / 15.5, 200, None, [(CTMM(1.8), 4), (CTMM(1.5), 4)])(o) + more_centres(o, CTMM(2.1), 2, SET_MELEE))
-for code, name, metal_cm3, small_ in (('K17', 'The First Watch', 22.0, 0), ('S18', 'The Easy-Read Watch', 22.5, 0)):
-    design(code, name, [('Metal', M), ('Case', ['36 mm']), STRAP] + STN, lambda o, v=metal_cm3: retail(o['Metal'], v if o['Strap'] == 'Iced bracelet' else 10, 400, SET_MELEE * (60 if o['Strap'] == 'Iced bracelet' else 1), stone('Diamond', .06, 60 if o['Strap'] == 'Iced bracelet' else 1, o['Stones']), 650 + (0 if o['Strap'] == 'Iced bracelet' else 120)))
+for code, name, cases in (('K17', 'The First Watch', ['28 mm', '30 mm', '32 mm']), ('S18', 'The Easy-Read Watch', ['40 mm', '36 mm', '42 mm'])):
+    design(code, name, [('Metal', M), ('Case', cases), STRAP] + STN, lambda o: retail(o['Metal'], gold_g((int(o['Case'][:2]), int(o['Case'][:2]), 'round'), o['Strap'] == 'Iced bracelet') / 15.5, 400, SET_MELEE * (60 if o['Strap'] == 'Iced bracelet' else 1), stone('Diamond', .06, 60 if o['Strap'] == 'Iced bracelet' else 1, o['Stones']), 650 + (0 if o['Strap'] == 'Iced bracelet' else 120)))
 
 # the ready-made house pieces, weighed from their models
 for code, name, cm3, make, setting, centre, sides in (
         ('demo-pave-solitaire', 'Pavé solitaire', .22, 130, 0, [(1.2, 1)], [(.005, 24)]), ('ames-pear-drop-earrings', 'Pear drop earrings', .26, 150, 0, [(5.2, 2), (.5, 2), (.25, 2)], []),
         ('ames-pear-fringe-necklace', 'Pear-drop fringe necklace', .75, 380, 0, [(.3, 6), (.24, 18)], [(.06, 101)]), ('ames-tennis-bracelet', 'Diamond tennis bracelet', .85, 250, 0, [(.129, 49)], []),
-        ('ames-iced-watch', 'AMES iced watch', 20.5, 400, 0, [], [(.012, 740)])):
+        ('ames-iced-watch', 'AMES iced watch', gold_g((40, 40, 'round'), True) / 15.5, 400, 0, [], [(.012, 740)])):
     design(code, name, [('Metal', M)] + STN, lambda o, v=cm3, k=make, q=centre + sides, w=code: retail(o['Metal'], v, k, sum(n * (SET_CENTRE if c > .2 else SET_MELEE) for c, n in q), sum(stone('Diamond', c, n, o['Stones']) for c, n in q), 650 if 'watch' in w else 0))
 
 # Children's sizes added to the general designs the kids' lists share (src/lib/custom-designs.ts, CHILD_SIZES): new count / old count
